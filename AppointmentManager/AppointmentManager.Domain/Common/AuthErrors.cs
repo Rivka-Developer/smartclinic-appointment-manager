@@ -56,5 +56,18 @@ namespace AppointmentManager.Domain.Common
         /// ErrorType.NotFound = HTTP 404 Not Found.
         /// </summary>
         public static Error GoogleAccountNotFound => Error.NotFound("Auth.GoogleAccountNotFound", "לא נמצא חשבון עם כתובת המייל הזו. יש להירשם דרך טופס ההרשמה.");
+
+        /// <summary>
+        /// שגיאה: ניסיון הרשמה עם מספר טלפון שהמנהלת לא הזינה מראש.
+        /// ההרשמה סגורה - רק מי שהמנהלת הוסיפה (כ-ManagedClient) יכולה להירשם.
+        /// ErrorType.Validation = HTTP 400 Bad Request.
+        /// </summary>
+        public static Error PhoneNotApproved => Error.Validation("Auth.PhoneNotApproved", "מספר הטלפון אינו מורשה להרשמה. יש לפנות למנהלת כדי שתוסיף אותו.");
+
+        /// <summary>
+        /// שגיאה: ניסיון הרשמה עם מספר טלפון שכבר נרשם (קיים חשבון Client עם המספר).
+        /// ErrorType.Conflict = HTTP 409 Conflict.
+        /// </summary>
+        public static Error PhoneAlreadyRegistered => Error.Conflict("Auth.PhoneAlreadyRegistered", "מספר הטלפון הזה כבר רשום במערכת. יש להתחבר עם האימייל והסיסמה.");
     }
 }

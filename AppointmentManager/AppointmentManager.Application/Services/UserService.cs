@@ -6,10 +6,13 @@
 // =====================================
 
 using AppointmentManager.Application.DTOs;
+using AppointmentManager.Domain;
 using AppointmentManager.Domain.Common;
+using AppointmentManager.Domain.Entities;
 using AppointmentManager.Domain.Interfaces;
 using AutoMapper;
 using AppointmentManager.Application.Interfaces;
+using BC = BCrypt.Net.BCrypt; // לסיסמה אקראית ל-ManagedClient
 
 namespace AppointmentManager.Application.Services;
 
@@ -69,4 +72,43 @@ public class UserService(IUnitOfWork uow, IMapper mapper) : IUserService
         await uow.SaveChangesAsync();
         return Result.Success();
     }
+
+    /// <summary>
+    /// מוסיף לקוחה מראש כ-ManagedClient (שם + טלפון בלבד).
+    /// הלקוחה תוכל אחר כך להירשם בעצמה עם אותו מספר טלפון - ואז הרשומה תשודרג ל-Client.
+    /// </summary>
+    public async Task<Result<UserResponse>> CreateManagedClientAsync(CreateClientRequest request)
+    {
+        // מניעת כפילות: מספר הטלפון הוא המפתח לזיהוי הלקוחה בהרשמה
+        var existing = await uow.Users.FindByPhoneAsync(request.PhoneNumber);
+        if (existing != null)
+            return Result.Failure<UserResponse>(PhoneExists);
+
+        // אותו מבנה כמו ManagedClient שנוצר בקביעת תור ידנית:
+        // אימייל פנימי ייחודי (השדה חובה וייחודי) וסיסמה אקראית שאיש לא יודע - אי אפשר להתחבר עד ההרשמה.
+        var client = new User
+        {
+            FullName = request.FullName,
+            PhoneNumber = request.PhoneNumber,
+            Email = $"managed_{Guid.NewGuid():N}@internal.local",
+            PasswordHash = BC.HashPassword(Guid.NewGuid().ToString()),
+            Role = UserRole.ManagedClient
+        };
+
+        await uow.Users.AddAsync(client);
+        try
+        {
+            await uow.SaveChangesAsync();
+        }
+        catch (UniqueConstraintViolationException)
+        {
+            // לחיצה כפולה / יצירה מקבילה (למשל בקביעת תור ידנית) - האינדקס הייחודי על הטלפון חסם כפילות
+            return Result.Failure<UserResponse>(PhoneExists);
+        }
+
+        return Result.Success(mapper.Map<UserResponse>(client));
+    }
+
+    /// <summary>שגיאה: כבר קיימת לקוחה עם מספר הטלפון.</summary>
+    private static Error PhoneExists => Error.Conflict("User.PhoneExists", "כבר קיימת לקוחה עם מספר הטלפון הזה.");
 }

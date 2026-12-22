@@ -14,7 +14,7 @@ import { Injectable, signal, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { UserResponse, UserHistoryResponse } from '../models';
+import { UserResponse, UserHistoryResponse, CreateClientRequest } from '../models';
 import { environment } from '../../../environments/environment';
 import { loadSignal } from '../utils/signal.utils';
 
@@ -85,5 +85,15 @@ export class UsersService {
    */
   deleteUser(id: string): Observable<void> {
     return this.http.delete<void>(`${this.BASE}/${id}`);
+  }
+
+  /**
+   * מוסיף לקוחה מראש (שם + טלפון). רק לקוחה שנוספה כך יכולה להירשם בעצמה.
+   * POST /users/clients
+   *
+   * @param body – שם וטלפון הלקוחה
+   */
+  createClient(body: CreateClientRequest): Observable<UserResponse> {
+    return this.http.post<UserResponse>(`${this.BASE}/clients`, body);
   }
 }

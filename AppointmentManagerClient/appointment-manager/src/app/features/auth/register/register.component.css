@@ -9,3 +9,11 @@
 }
 
 .auth-link { color: var(--primary); }
+
+/* הסבר מתחת לשדה הטלפון: ההרשמה פתוחה רק למספרים שהמנהלת הזינה */
+.form-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}

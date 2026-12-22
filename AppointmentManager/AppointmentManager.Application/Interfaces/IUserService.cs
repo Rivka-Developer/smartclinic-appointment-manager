@@ -36,4 +36,12 @@ public interface IUserService
     /// </summary>
     /// <param name="userId">מזהה הלקוח למחיקה</param>
     Task<Result> DeleteUserAsync(Guid userId);
+
+    /// <summary>
+    /// מוסיף לקוחה מראש (ManagedClient) לפי שם וטלפון.
+    /// רק לקוחה שנוספה כך יכולה להירשם בעצמה למערכת.
+    /// </summary>
+    /// <param name="request">שם וטלפון הלקוחה</param>
+    /// <returns>פרטי הלקוחה שנוצרה, או Conflict אם המספר כבר קיים</returns>
+    Task<Result<UserResponse>> CreateManagedClientAsync(CreateClientRequest request);
 }

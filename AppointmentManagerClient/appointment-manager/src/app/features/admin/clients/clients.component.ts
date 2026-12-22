@@ -81,6 +81,63 @@ export class ClientsComponent implements OnInit {
   /** האם בקשת המחיקה בתהליך? */
   deleting = signal(false);
 
+  // ─── הוספת לקוחה מראש ───────────────────────────────────────────────────
+  // רק לקוחה שהמנהלת הוסיפה (לפי טלפון) יכולה להירשם בעצמה למערכת.
+
+  /** האם דיאלוג הוספת לקוחה פתוח? */
+  showAddDialog = signal(false);
+
+  /** שם הלקוחה בטופס ההוספה */
+  newName = signal('');
+
+  /** טלפון הלקוחה בטופס ההוספה (כפי שהוקלד – ננקה מקפים ורווחים לפני השליחה) */
+  newPhone = signal('');
+
+  /** האם בקשת ההוספה בתהליך? */
+  adding = signal(false);
+
+  /** הטלפון לאחר ניקוי – ספרות בלבד */
+  private cleanPhone = computed(() => this.newPhone().replace(/\D/g, ''));
+
+  /** האם השם תקין (לפחות 2 תווים) */
+  nameValid = computed(() => this.newName().trim().length >= 2);
+
+  /** האם הטלפון תקין – אותה תבנית כמו בשרת */
+  phoneValid = computed(() => /^0[2-9]\d{7,8}$/.test(this.cleanPhone()));
+
+  /** פותח את דיאלוג ההוספה עם טופס ריק */
+  openAddDialog(): void {
+    this.newName.set('');
+    this.newPhone.set('');
+    this.showAddDialog.set(true);
+  }
+
+  /** שולח את הלקוחה החדשה לשרת ומרענן את הרשימה */
+  addClient(): void {
+    if (!this.nameValid() || !this.phoneValid() || this.adding()) return;
+
+    this.adding.set(true);
+    this.usersService.createClient({ fullName: this.newName().trim(), phoneNumber: this.cleanPhone() })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: c => {
+          this.snack.success(`${c.fullName} נוספה – עכשיו היא יכולה להירשם עם המספר שלה`);
+          this.adding.set(false);
+          this.showAddDialog.set(false);
+          this.usersService.loadClients();
+        },
+        error: err => {
+          this.snack.error(err?.error?.detail ?? 'שגיאה בהוספת הלקוחה');
+          this.adding.set(false);
+        }
+      });
+  }
+
+  /** האם הלקוחה הוזנה על ידי המנהלת ועדיין לא נרשמה בעצמה */
+  isPending(client: UserResponse): boolean {
+    return client.role === 'ManagedClient';
+  }
+
   /** טוען את רשימת הלקוחות בעת אתחול הקומפוננטה */
   ngOnInit(): void { this.usersService.loadClients(); }
 

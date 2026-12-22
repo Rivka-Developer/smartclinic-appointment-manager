@@ -82,6 +82,11 @@ namespace AppointmentManager.Infrastructure.Repositories
                 // המרת שגיאת EF לשגיאת הדומיין שלנו (ידועה לכל השכבות)
                 throw new ConcurrencyConflictException("A concurrency conflict occurred while saving changes.", ex);
             }
+            catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+            {
+                // ערך כפול באינדקס ייחודי (23505) - שתי בקשות במקביל עברו את בדיקת הכפילות בקוד
+                throw new UniqueConstraintViolationException("A unique constraint was violated while saving changes.", ex);
+            }
         }
 
         /// <summary>

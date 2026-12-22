@@ -4,9 +4,10 @@
 //
 // מאפשר ללקוחות חדשים ליצור חשבון עם:
 //   - שם מלא, טלפון, מייל, סיסמה (מינימום 6 תווים)
+//   - ההרשמה פתוחה רק למספרי טלפון שהמנהלת הזינה מראש
 //
 // לאחר הרשמה מוצלחת: AuthService._persist() מנתב לדף הבית של הלקוח.
-// בשגיאה: מציג הודעת snackbar (לרוב כשהמייל כבר קיים).
+// בשגיאה: מציג את הודעת השרת (מספר לא מורשה / כבר רשום / אימייל תפוס).
 //
 // קבצים:
 //   register.component.html – תבנית הטופס
@@ -71,12 +72,14 @@ export class RegisterComponent {
     this.auth.register({
       fullName: v.fullName!,
       email: v.email!,
-      phoneNumber: v.phoneNumber!,
+      // ניקוי מקפים ורווחים: השרת מצפה לספרות בלבד, ומזהה את הלקוחה לפי המספר שהמנהלת הזינה
+      phoneNumber: v.phoneNumber!.replace(/\D/g, ''),
       password: v.password!
     }).subscribe({
       next: () => this.showPolicy.set(true),
-      error: () => {
-        this.snack.error('שגיאה בהרשמה. ייתכן שהאימייל כבר קיים');
+      error: err => {
+        // השרת מחזיר הודעה מפורטת בעברית (מספר לא מורשה / כבר רשום / אימייל תפוס)
+        this.snack.error(err?.error?.detail ?? 'שגיאה בהרשמה. נסי שוב');
         this.loading.set(false);
       }
     });

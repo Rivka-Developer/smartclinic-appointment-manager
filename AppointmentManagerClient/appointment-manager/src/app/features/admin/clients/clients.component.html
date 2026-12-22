@@ -11,6 +11,11 @@
       <!-- מספר הלקוחות הכולל (לא המסוננות) -->
       <p class="page-sub">{{ usersService.clients().length }} לקוחות רשומות</p>
     </div>
+    <!-- הוספת לקוחה מראש: רק לקוחה שנוספה כאן יכולה להירשם בעצמה -->
+    <button class="btn btn-accent add-client-btn" (click)="openAddDialog()">
+      <app-icon name="plus" [size]="16"></app-icon>
+      הוספת לקוחה
+    </button>
     <!-- חיפוש בזמן אמת: מעדכן searchQuery ו-filteredClients מחשב מחדש -->
     <div class="search-box">
       <app-icon name="search" class="search-icon"></app-icon>
@@ -35,6 +40,7 @@
             <th>שם מלא</th>
             <th>טלפון</th>
             <th>אימייל</th>
+            <th>סטטוס</th>
             <th>סה"כ תורים</th>
             <th>פעולות</th>
           </tr>
@@ -55,7 +61,19 @@
                 <span dir="ltr">{{ client.phoneNumber }}</span>
               </td>
               <td>
-                <span dir="ltr" class="text-muted">{{ client.email }}</span>
+                <!-- ללקוחה שטרם נרשמה יש רק אימייל פנימי – לא מציגים אותו -->
+                @if (isPending(client)) {
+                  <span class="text-muted">—</span>
+                } @else {
+                  <span dir="ltr" class="text-muted">{{ client.email }}</span>
+                }
+              </td>
+              <td>
+                @if (isPending(client)) {
+                  <span class="badge badge-warning">ממתינה להרשמה</span>
+                } @else {
+                  <span class="badge badge-success">רשומה</span>
+                }
               </td>
               <td>
                 <span class="badge badge-muted">{{ client.totalAppointments }} תורים</span>
@@ -93,7 +111,7 @@
           <!-- הודעה כאשר אין תוצאות לחיפוש -->
           @if (filteredClients().length === 0) {
             <tr>
-              <td colspan="5" class="text-center text-muted" style="padding: 32px;">
+              <td colspan="6" class="text-center text-muted" style="padding: 32px;">
                 לא נמצאו לקוחות
               </td>
             </tr>
@@ -218,6 +236,65 @@
           }
         </button>
       </div>
+    </div>
+  </div>
+}
+
+<!-- ─── דיאלוג הוספת לקוחה מראש ──────────────────────────────────────────── -->
+<!-- רק לקוחה שהמנהלת הוסיפה (לפי מספר טלפון) יכולה להירשם בעצמה למערכת -->
+@if (showAddDialog()) {
+  <div class="dialog-overlay" (click)="showAddDialog.set(false)">
+    <div class="dialog-panel add-client-panel" (click)="$event.stopPropagation()">
+      <div class="dialog-title">
+        <app-icon name="plus" [size]="18"></app-icon>
+        הוספת לקוחה
+      </div>
+
+      <p class="add-client-hint">
+        לאחר ההוספה הלקוחה תוכל להירשם למערכת עם מספר הטלפון הזה.
+      </p>
+
+      <form (ngSubmit)="addClient()">
+        <div class="form-group">
+          <label class="form-label" for="newClientName">שם מלא</label>
+          <input
+            id="newClientName"
+            name="fullName"
+            type="text"
+            class="form-control"
+            placeholder="שם פרטי + משפחה"
+            [ngModel]="newName()" (ngModelChange)="newName.set($event)"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="newClientPhone">מספר טלפון</label>
+          <input
+            id="newClientPhone"
+            name="phoneNumber"
+            type="tel"
+            class="form-control"
+            placeholder="05X-XXXXXXX"
+            dir="ltr"
+            [ngModel]="newPhone()" (ngModelChange)="newPhone.set($event)"
+          />
+          @if (newPhone() && !phoneValid()) {
+            <span class="form-error">מספר טלפון לא תקין</span>
+          }
+        </div>
+
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-ghost" (click)="showAddDialog.set(false)" [disabled]="adding()">ביטול</button>
+          <button type="submit" class="btn btn-accent" [disabled]="!nameValid() || !phoneValid() || adding()">
+            @if (!adding()) {
+              הוספה
+            }
+            @if (adding()) {
+              <span class="btn-loader-dark"></span>
+            }
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 }

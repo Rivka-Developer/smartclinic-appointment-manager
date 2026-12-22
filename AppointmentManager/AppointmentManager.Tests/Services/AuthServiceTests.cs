@@ -11,6 +11,7 @@
 using AppointmentManager.Application.DTOs.Auth;
 using AppointmentManager.Application.Services;
 using AppointmentManager.Domain;
+using AppointmentManager.Domain.Common;
 using AppointmentManager.Domain.Entities;
 using AppointmentManager.Domain.Interfaces;
 using Microsoft.Extensions.Configuration;
@@ -57,66 +58,127 @@ public class AuthServiceTests
     // ─── בדיקות RegisterAsync ─────────────────────────────────────────────────
 
     /// <summary>
-    /// בדיקה: הרשמה עם אימייל חדש צריכה להצליח ולהחזיר Token.
+    /// יוצר רשומת ManagedClient - לקוחה שהמנהלת הזינה מראש (שם + טלפון).
+    /// </summary>
+    private static User ManagedClient(string phone) => new()
+    {
+        FullName = "Admin Entered Name",
+        PhoneNumber = phone,
+        Email = "managed_x@internal.local",
+        PasswordHash = BC.HashPassword("random"),
+        Role = UserRole.ManagedClient
+    };
+
+    /// <summary>
+    /// בדיקה: הרשמה עם מספר שהמנהלת הזינה - מצליחה, משדרגת את הרשומה הקיימת ל-Client ומחזירה Token.
     /// </summary>
     [Fact]
-    public async Task RegisterAsync_NewEmail_ReturnsSuccessWithToken()
+    public async Task RegisterAsync_ApprovedPhone_UpgradesManagedClientAndReturnsToken()
     {
-        // === Arrange (הכנת תנאי הבדיקה) ===
-        // כשמחפשים את האימייל החדש - לא נמצא (null) = אימייל חופשי
+        var managed = ManagedClient("0501234567");
+        var originalId = managed.Id;
+        _usersMock.Setup(r => r.FindByPhoneAsync("0501234567")).ReturnsAsync(managed);
         _usersMock.Setup(r => r.GetByEmailAsync("new@test.com")).ReturnsAsync((User?)null);
-        // הוספת משתמש - לא עושה כלום (Task.CompletedTask)
-        _usersMock.Setup(r => r.AddAsync(It.IsAny<User>())).Returns(Task.CompletedTask);
-        // שמירה - לא עושה כלום
         _uowMock.Setup(u => u.SaveChangesAsync()).Returns(Task.CompletedTask);
 
-        // === Act (ביצוע הפעולה) ===
         var result = await _svc.RegisterAsync(new RegisterRequest("Test User", "new@test.com", "0501234567", "password123"));
 
-        // === Assert (אימות התוצאה) ===
-        Assert.True(result.IsSuccess);               // חייב להצליח
-        Assert.NotEmpty(result.Value.Token);          // Token לא יכול להיות ריק
-        Assert.Equal("Test User", result.Value.FullName); // שם נשמר נכון
-        Assert.Equal("Client", result.Value.Role);    // תפקיד ברירת מחדל = Client
+        Assert.True(result.IsSuccess);
+        Assert.NotEmpty(result.Value.Token);
+        Assert.Equal("Test User", result.Value.FullName);
+        Assert.Equal("Client", result.Value.Role);
+
+        // הרשומה הקיימת עודכנה (אותו מזהה - התורים נשארים מקושרים), ולא נוצר משתמש חדש
+        Assert.Equal(originalId, managed.Id);
+        Assert.Equal(UserRole.Client, managed.Role);
+        Assert.Equal("new@test.com", managed.Email);
+        Assert.True(BC.Verify("password123", managed.PasswordHash));
+        _usersMock.Verify(r => r.AddAsync(It.IsAny<User>()), Times.Never);
+        _uowMock.Verify(u => u.SaveChangesAsync(), Times.Once);
     }
 
     /// <summary>
-    /// בדיקה: הרשמה עם אימייל קיים צריכה להחזיר שגיאת Conflict.
+    /// בדיקה: הרשמה עם מספר שהמנהלת לא הזינה - נדחית ולא נשמר דבר.
     /// </summary>
     [Fact]
-    public async Task RegisterAsync_ExistingEmail_ReturnsConflict()
+    public async Task RegisterAsync_UnknownPhone_ReturnsPhoneNotApproved()
     {
-        // כשמחפשים את האימייל - נמצא משתמש קיים
-        var existingUser = new User { Email = "exists@test.com" };
-        _usersMock.Setup(r => r.GetByEmailAsync("exists@test.com")).ReturnsAsync(existingUser);
+        _usersMock.Setup(r => r.FindByPhoneAsync(It.IsAny<string>())).ReturnsAsync((User?)null);
+
+        var result = await _svc.RegisterAsync(new RegisterRequest("Test", "new@test.com", "0501234567", "password123"));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Auth.PhoneNotApproved", result.Error.Code);
+        _usersMock.Verify(r => r.AddAsync(It.IsAny<User>()), Times.Never);
+        _uowMock.Verify(u => u.SaveChangesAsync(), Times.Never);
+    }
+
+    /// <summary>
+    /// בדיקה: הרשמה עם מספר שכבר שייך ל-Client רשומה - נדחית עם Conflict.
+    /// </summary>
+    [Fact]
+    public async Task RegisterAsync_PhoneAlreadyRegistered_ReturnsConflict()
+    {
+        var registered = ManagedClient("0501234567");
+        registered.Role = UserRole.Client;
+        _usersMock.Setup(r => r.FindByPhoneAsync("0501234567")).ReturnsAsync(registered);
+
+        var result = await _svc.RegisterAsync(new RegisterRequest("Test", "other@test.com", "0501234567", "password123"));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Auth.PhoneAlreadyRegistered", result.Error.Code);
+        _uowMock.Verify(u => u.SaveChangesAsync(), Times.Never);
+    }
+
+    /// <summary>
+    /// בדיקה: מספר מאושר אבל האימייל תפוס על ידי משתמש אחר - Conflict, והרשומה לא משתנה.
+    /// </summary>
+    [Fact]
+    public async Task RegisterAsync_ApprovedPhoneButExistingEmail_ReturnsConflict()
+    {
+        var managed = ManagedClient("0501234567");
+        _usersMock.Setup(r => r.FindByPhoneAsync("0501234567")).ReturnsAsync(managed);
+        _usersMock.Setup(r => r.GetByEmailAsync("exists@test.com")).ReturnsAsync(new User { Email = "exists@test.com" });
 
         var result = await _svc.RegisterAsync(new RegisterRequest("Test", "exists@test.com", "0501234567", "password123"));
 
-        Assert.False(result.IsSuccess); // חייב להיכשל
-        Assert.Equal("Auth.UserAlreadyExists", result.Error.Code); // קוד שגיאה נכון
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Auth.UserAlreadyExists", result.Error.Code);
+        Assert.Equal(UserRole.ManagedClient, managed.Role);
+        _uowMock.Verify(u => u.SaveChangesAsync(), Times.Never);
     }
 
     /// <summary>
-    /// בדיקה: הרשמה עצמאית חייבת לשמור תפקיד Client (לא Admin).
+    /// בדיקה: הרשמה מקבילה כבר שדרגה את הרשומה (Concurrency Token על Role) - מחזיר PhoneAlreadyRegistered ולא קורס.
     /// </summary>
     [Fact]
-    public async Task RegisterAsync_SavesClientRole()
+    public async Task RegisterAsync_ConcurrentRegistration_ReturnsPhoneAlreadyRegistered()
     {
-        User? savedUser = null; // ישמור את המשתמש שנוסף
-
+        _usersMock.Setup(r => r.FindByPhoneAsync("0501234567")).ReturnsAsync(ManagedClient("0501234567"));
         _usersMock.Setup(r => r.GetByEmailAsync(It.IsAny<string>())).ReturnsAsync((User?)null);
+        _uowMock.Setup(u => u.SaveChangesAsync()).ThrowsAsync(new ConcurrencyConflictException());
 
-        // It.IsAny<User>() = כל User | Callback = קוד שרץ כשה-Mock מופעל
-        _usersMock.Setup(r => r.AddAsync(It.IsAny<User>()))
-            .Callback<User>(u => savedUser = u) // שמירת המשתמש שנשלח
-            .Returns(Task.CompletedTask);
-        _uowMock.Setup(u => u.SaveChangesAsync()).Returns(Task.CompletedTask);
+        var result = await _svc.RegisterAsync(new RegisterRequest("Test", "new@test.com", "0501234567", "password123"));
 
-        await _svc.RegisterAsync(new RegisterRequest("Admin Try", "admin@test.com", "0521234567", "password123"));
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Auth.PhoneAlreadyRegistered", result.Error.Code);
+    }
 
-        // Assert: המשתמש שנשמר חייב להיות Client (לא Admin)
-        Assert.NotNull(savedUser);
-        Assert.Equal(UserRole.Client, savedUser!.Role); // "!" = מבטיח שאינו null
+    /// <summary>
+    /// בדיקה: האימייל נתפס במקביל (האינדקס הייחודי דחה את השמירה) - מחזיר UserAlreadyExists ולא קורס.
+    /// </summary>
+    [Fact]
+    public async Task RegisterAsync_EmailTakenConcurrently_ReturnsUserAlreadyExists()
+    {
+        _usersMock.Setup(r => r.FindByPhoneAsync("0501234567")).ReturnsAsync(ManagedClient("0501234567"));
+        _usersMock.Setup(r => r.GetByEmailAsync(It.IsAny<string>())).ReturnsAsync((User?)null);
+        _uowMock.Setup(u => u.SaveChangesAsync())
+            .ThrowsAsync(new UniqueConstraintViolationException("dup", new Exception()));
+
+        var result = await _svc.RegisterAsync(new RegisterRequest("Test", "new@test.com", "0501234567", "password123"));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Auth.UserAlreadyExists", result.Error.Code);
     }
 
     // ─── בדיקות LoginAsync ────────────────────────────────────────────────────

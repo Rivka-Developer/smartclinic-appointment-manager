@@ -49,6 +49,19 @@ public class UsersController(IUserService userService) : ControllerBase
     }
 
     /// <summary>
+    /// מוסיף לקוחה מראש לפי שם וטלפון - רק לקוחה שנוספה כך יכולה להירשם בעצמה.
+    /// נתיב: POST api/users/clients
+    /// </summary>
+    [HttpPost("clients")]
+    [ProducesResponseType(200, Type = typeof(UserResponse))]
+    [ProducesResponseType(409)]
+    public async Task<IActionResult> CreateClient([FromBody] CreateClientRequest request)
+    {
+        var result = await userService.CreateManagedClientAsync(request);
+        return result.ToActionResult();
+    }
+
+    /// <summary>
     /// מחזיר פרטי לקוח ספציפי כולל כל היסטוריית התורים.
     /// נתיב: GET api/users/{id}/history
     /// </summary>

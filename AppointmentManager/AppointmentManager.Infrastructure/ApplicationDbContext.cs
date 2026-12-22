@@ -69,6 +69,16 @@ namespace AppointmentManager.Infrastructure
                 entity.HasIndex(u => u.Email)
                     .IsUnique();           // אינדקס ייחודי - מונע אימיילים כפולים
 
+                // טלפון ייחודי בין הלקוחות (Client + ManagedClient) - הוא המפתח לזיהוי הלקוחה בהרשמה.
+                // הפילטר מחריג את המנהלת (Role = 0) כדי שמספר שלה לא יחסום לקוחה עם אותו מספר.
+                entity.HasIndex(u => u.PhoneNumber)
+                    .IsUnique()
+                    .HasFilter("\"Role\" <> 0");
+
+                // Concurrency Token: עדכון משתמש נשמר רק אם התפקיד לא השתנה מאז שנקרא.
+                // מונע משתי הרשמות במקביל לאותה לקוחה מנוהלת לדרוס זו את זו (השנייה תקבל Conflict).
+                entity.Property(u => u.Role).IsConcurrencyToken();
+
                 entity.Property(u => u.FullName)
                     .IsRequired()          // שדה חובה
                     .HasMaxLength(100);    // מקסימום 100 תווים

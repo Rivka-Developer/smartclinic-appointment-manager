@@ -171,12 +171,17 @@ namespace AppointmentManager.Infrastructure.Migrations
                         .HasColumnType("text");
 
                     b.Property<int>("Role")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("PhoneNumber")
+                        .IsUnique()
+                        .HasFilter("\"Role\" <> 0");
 
                     b.ToTable("Users");
                 });

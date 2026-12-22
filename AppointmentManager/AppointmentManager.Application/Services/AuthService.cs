@@ -33,30 +33,48 @@ namespace AppointmentManager.Application.Services;
 public class AuthService(IUnitOfWork uow, IConfiguration config, ILogger<AuthService> logger) : IAuthService
 {
     /// <summary>
-    /// רושם משתמש חדש למערכת.
+    /// רושם לקוחה למערכת - רק אם המנהלת הזינה מראש את מספר הטלפון שלה.
+    /// המנהלת יוצרת רשומת ManagedClient (שם + טלפון); בהרשמה הרשומה הזו "משודרגת"
+    /// לחשבון Client מלא (אימייל + סיסמה). המזהה נשמר, כך שתורים שהמנהלת כבר קבעה
+    /// ללקוחה נשארים מקושרים אליה.
     /// </summary>
     public async Task<Result<AuthResponse>> RegisterAsync(RegisterRequest request)
     {
-        // בדיקה: האם כבר קיים משתמש עם אימייל זה?
+        // בדיקה ראשונה: האם המנהלת הזינה את מספר הטלפון?
+        // נבדק לפני האימייל, כדי לא לחשוף למי שאינה מורשית אילו אימיילים קיימים במערכת.
+        var user = await uow.Users.FindByPhoneAsync(request.PhoneNumber);
+        if (user == null)
+            return Result.Failure<AuthResponse>(AuthErrors.PhoneNotApproved); // המספר לא הוזן על ידי המנהלת
+
+        // קיים כבר חשבון Client עם המספר - הלקוחה כבר נרשמה בעבר
+        if (user.Role != UserRole.ManagedClient)
+            return Result.Failure<AuthResponse>(AuthErrors.PhoneAlreadyRegistered);
+
+        // בדיקה: האם האימייל כבר תפוס על ידי משתמש אחר?
         var existingUser = await uow.Users.GetByEmailAsync(request.Email);
         if (existingUser != null)
             return Result.Failure<AuthResponse>(AuthErrors.UserAlreadyExists); // שגיאה: אימייל קיים
 
-        // יצירת משתמש חדש עם הנתונים מהבקשה
-        var user = new User
+        // שדרוג הרשומה הקיימת לחשבון מלא (מחליף את האימייל הפנימי והסיסמה האקראית)
+        user.FullName = request.FullName;
+        user.Email = request.Email;
+        user.PasswordHash = BC.HashPassword(request.Password); // הצפנת הסיסמה - לא שומרים את הסיסמה המקורית!
+        user.Role = UserRole.Client; // רישום עצמאי מקבל תפקיד Client (לא Admin)
+
+        // שמירה בפועל לבסיס הנתונים (EF עוקב אחרי הישות ומזהה את השינויים).
+        // Role מוגדר כ-Concurrency Token: אם הרשמה מקבילה כבר שדרגה את הרשומה - נקבל Conflict ולא דריסה.
+        try
         {
-            FullName = request.FullName,
-            Email = request.Email,
-            PhoneNumber = request.PhoneNumber,
-            PasswordHash = BC.HashPassword(request.Password), // הצפנת הסיסמה - לא שומרים את הסיסמה המקורית!
-            Role = UserRole.Client // כל רישום עצמאי מקבל תפקיד Client (לא Admin)
-        };
-
-        // הוספת המשתמש לתור ה-Changes
-        await uow.Users.AddAsync(user);
-
-        // שמירה בפועל לבסיס הנתונים
-        await uow.SaveChangesAsync();
+            await uow.SaveChangesAsync();
+        }
+        catch (ConcurrencyConflictException)
+        {
+            return Result.Failure<AuthResponse>(AuthErrors.PhoneAlreadyRegistered); // הרשמה מקבילה הקדימה
+        }
+        catch (UniqueConstraintViolationException)
+        {
+            return Result.Failure<AuthResponse>(AuthErrors.UserAlreadyExists); // האימייל נתפס במקביל
+        }
 
         // יצירת JWT Token עבור המשתמש החדש
         var token = GenerateJwtToken(user);

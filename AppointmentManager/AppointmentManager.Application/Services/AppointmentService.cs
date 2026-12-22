@@ -137,6 +137,12 @@ public class AppointmentService(
             await uow.RollbackAsync();
             return Result.Failure(Error.Conflict("Concurrency.Conflict", "התור נתפס על ידי משתמש אחר."));
         }
+        catch (UniqueConstraintViolationException)
+        {
+            // לקוחה עם אותו טלפון נוצרה במקביל (למשל המנהלת הוסיפה אותה באותו רגע) - ניסיון חוזר ימצא אותה
+            await uow.RollbackAsync();
+            return Result.Failure(Error.Conflict("User.PhoneExists", "לקוחה עם מספר הטלפון הזה נוצרה זה עתה. נסי לקבוע שוב."));
+        }
         catch (Exception ex)
         {
             await uow.RollbackAsync();
