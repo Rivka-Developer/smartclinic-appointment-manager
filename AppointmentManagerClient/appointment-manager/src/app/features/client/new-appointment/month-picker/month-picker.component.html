@@ -1,0 +1,44 @@
+<!-- לוח חודש עברי קטן: איפה יש מקום, והקפצה לשבוע בלחיצה על יום -->
+<div class="month card" [class.is-loading]="loading()">
+  <div class="month-head">
+    <button type="button" class="nav-btn" aria-label="החודש הקודם" [disabled]="!canPrev()" (click)="prevMonth.emit()">❯</button>
+    <div class="month-title">
+      <span class="month-hebrew">{{ title() }}</span>
+      <span class="month-gregorian">{{ gregorianRange() }}</span>
+    </div>
+    <button type="button" class="nav-btn" aria-label="החודש הבא" [disabled]="!canNext()" (click)="nextMonth.emit()">❮</button>
+  </div>
+
+  <div class="grid">
+    @for (n of dayNames; track n) {
+      <span class="day-name" aria-hidden="true">{{ n }}</span>
+    }
+    @for (c of cells(); track c.key) {
+      <button type="button"
+              class="cell {{ c.level }}"
+              [class.out]="!c.inMonth"
+              [class.mine]="c.mine"
+              [class.in-week]="c.inWeek"
+              [class.selected]="c.selected"
+              [class.today]="c.today"
+              [disabled]="c.disabled"
+              [attr.aria-label]="c.aria"
+              [attr.aria-pressed]="c.selected"
+              (click)="pick(c)">
+        <span>{{ c.label }}</span>
+        <i aria-hidden="true"></i>
+      </button>
+    }
+  </div>
+
+  @if (failed()) {
+    <p class="failed" role="status">לא הצלחנו לטעון כמה מקום יש בכל יום. אפשר לבחור שעה בלוח השבועי.</p>
+  }
+
+  <div class="legend" aria-hidden="true">
+    <span><i class="dot many"></i>הרבה מקום</span>
+    <span><i class="dot few"></i>מעט מקום</span>
+    <span><i class="dot none"></i>אין מקום</span>
+    <span><i class="dot mine"></i>התור שלי</span>
+  </div>
+</div>

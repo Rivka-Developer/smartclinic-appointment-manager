@@ -3,36 +3,30 @@
 .ltr { direction: ltr; unicode-bidi: isolate; }
 .muted { color: var(--text-muted); font-size: 0.88rem; }
 
-/* ─── מחוון שלבים ─────────────────────────────────────────────────────────── */
-.steps { max-width: 1180px; margin: 0 auto; padding: 24px 24px 0; }
-.steps ol { list-style: none; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.step {
-  display: flex; align-items: center; gap: 8px;
-  font-size: 0.92rem; color: var(--text-muted);
-  &:not(:last-child)::after {
-    content: ''; width: 36px; height: 2px; background: var(--border-dark); margin-inline-start: 2px;
-  }
-}
-.step-num {
-  width: 30px; height: 30px; border-radius: 50%;
-  display: inline-flex; align-items: center; justify-content: center;
-  font-weight: 700; font-size: 0.88rem;
-  background: var(--border); color: var(--text-mid);
-}
-.step.active { color: var(--text-dark); font-weight: 700; }
-.step.active .step-num { background: var(--primary); color: white; }
-.step.done .step-num { background: var(--accent-hover); color: white; }
+.initial-loading { padding: 48px; text-align: center; color: var(--text-muted); }
+
+/* לוח החודש לצד הלוח השבועי */
+.month-side { flex: 0 1 300px; min-width: 260px; }
 
 /* ─── מעל הלוח ────────────────────────────────────────────────────────────── */
 .board-top { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
 .top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
-.duration-chip {
-  border: 1px solid #c7d2fe; background: var(--primary-50); color: var(--primary);
-  border-radius: 999px; padding: 6px 14px;
-  font-family: var(--font-body); font-size: 0.88rem; font-weight: 600; cursor: pointer;
-  &:hover { background: #e0e7ff; }
+/* שורת המשך: − 30 דק׳ + */
+.duration-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.duration-label { font-size: 0.9rem; font-weight: 600; color: var(--text-mid); }
+.step-btn {
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 1.5px solid var(--border-dark); background: white; color: var(--primary);
+  font-family: var(--font-body); font-size: 1.3rem; line-height: 1; cursor: pointer;
+  &:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-50); }
+  &:disabled { opacity: .35; cursor: default; }
 }
+.duration-value {
+  min-width: 72px; text-align: center;
+  font-family: var(--font-heading); font-size: 1.15rem; font-weight: 700; color: var(--primary);
+}
+.duration-hint { font-size: 0.82rem; color: var(--text-muted); }
 
 .filters { display: flex; gap: 4px; background: var(--border); padding: 4px; border-radius: var(--radius-md); }
 .filter-btn {
@@ -59,13 +53,16 @@
 
 /* אין מקום השבוע */
 .no-room {
-  background: #fff7ed; border: 1px solid #fdba74; border-radius: var(--radius-lg);
-  padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px;
+  background: var(--bg-light); border-inline-start: 3px solid var(--buffer);
+  border-radius: var(--radius-sm); padding: 8px 12px;
+  font-size: 0.88rem; color: var(--text-mid);
 }
-.no-room-title { font-weight: 700; font-size: 1.05rem; color: #9a3412; }
-.suggestion {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  background: white; border-radius: var(--radius-md); padding: 12px 14px; font-size: 0.95rem;
+.link-btn {
+  border: 0; background: none; padding: 0; cursor: pointer;
+  font: inherit; font-weight: 600; color: var(--primary); text-decoration: underline;
+  text-underline-offset: 3px;
+  &:hover { opacity: .8; }
 }
 
 /* ─── עמודת יום ───────────────────────────────────────────────────────────── */

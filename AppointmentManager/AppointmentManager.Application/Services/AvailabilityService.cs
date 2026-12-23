@@ -97,6 +97,37 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
             maxDurationThisWeek));
     }
 
+    /// <summary>הטווח הארוך ביותר שאפשר לבקש בבת אחת: לוח חודש מלא הוא עד 6 שבועות (42 ימים).</summary>
+    public const int MaxRangeDays = 42;
+
+    /// <summary>
+    /// לכל יום בטווח: מצב ומספר השעות הפנויות למשך המבוקש - ללוח החודשי.
+    /// שתי שאילתות לכל הטווח, ואותו חישוב בדיוק כמו בלוח השבועי (BuildDays).
+    /// </summary>
+    public async Task<Result<List<DayAvailability>>> GetRangeAvailabilityAsync(DateTime from, DateTime to, int durationMinutes)
+    {
+        if (!BookingRules.IsValidDuration(durationMinutes))
+            return Result.Failure<List<DayAvailability>>(Error.Validation("Duration.Invalid",
+                $"משך התור חייב להיות בין {BookingRules.MinDuration} ל-{BookingRules.MaxDuration} דקות, בקפיצות של {BookingRules.DurationStep}."));
+
+        var first = DateTimeHelpers.AsUtc(from.Date);
+        var dayCount = (int)(to.Date - from.Date).TotalDays + 1;
+        if (dayCount < 1 || dayCount > MaxRangeDays)
+            return Result.Failure<List<DayAvailability>>(Error.Validation("Range.Invalid",
+                $"הטווח חייב להיות בין יום אחד ל-{MaxRangeDays} ימים, ותאריך הסיום לא יכול להיות לפני תאריך ההתחלה."));
+
+        var settings = await GetCachedSettingsAsync();
+        if (settings == null)
+            return Result.Failure<List<DayAvailability>>(Error.NotFound("Settings.NotFound", "הגדרות מערכת לא נמצאו"));
+
+        var (shifts, apps) = await LoadRangeAsync(first, dayCount);
+        var days = BuildDays(first, dayCount, shifts, apps, settings, durationMinutes, IsraelClock.Now)
+            .Select(d => new DayAvailability(d.Date, d.Status, d.Times.Count))
+            .ToList();
+
+        return Result.Success(days);
+    }
+
     /// <summary>שאילתה אחת למשמרות ואחת לתורים עבור טווח של dayCount ימים מ-from.</summary>
     private async Task<(List<WorkShift> Shifts, List<Appointment> Apps)> LoadRangeAsync(DateTime from, int dayCount)
     {

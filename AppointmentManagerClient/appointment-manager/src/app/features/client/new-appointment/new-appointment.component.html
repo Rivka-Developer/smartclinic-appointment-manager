@@ -1,44 +1,21 @@
-<!-- קביעת תור ללקוחה: משך → בחירת מועד → אישור -->
+<!-- קביעת תור ללקוחה: משך + לוח חודשי + לוח שבועי → אישור -->
 
-<!-- מחוון שלבים -->
-<nav class="steps" aria-label="שלבי קביעת התור">
-  <ol>
-    @for (s of steps; track s.key; let idx = $index) {
-      <li class="step"
-          [class.active]="idx === stepIndex()"
-          [class.done]="idx < stepIndex()"
-          [attr.aria-current]="idx === stepIndex() ? 'step' : null">
-        <span class="step-num">{{ idx + 1 }}</span>
-        <span class="step-label">{{ s.label }}</span>
-      </li>
-    }
-  </ol>
-</nav>
-
-<!-- ═══ שלב 1: משך ═══ -->
-@if (step() === 'duration') {
-  <div class="page-wrapper">
-    <app-duration-picker
-      [duration]="duration()"
-      (durationChange)="onDurationChange($event)"
-      [previousDuration]="previousDuration()"
-      [eveningMax]="eveningMax()"
-      (continued)="goToPick()"
-    />
-  </div>
+@if (step() === 'pick' && !historyReady()) {
+  <div class="page-wrapper"><div class="initial-loading" role="status">טוען...</div></div>
 }
 
-<!-- ═══ שלב 2: לוח שבועי ═══ -->
-@if (step() === 'pick') {
+<!-- ═══ שלב 1: בחירת מועד ═══ -->
+@if (step() === 'pick' && historyReady()) {
   <app-week-calendar
-    title="בחרי מועד"
-    subtitle="לחצי על שעה כדי לקבוע את התור"
+    title="קביעת תור"
+    subtitle="בחרי יום בלוח החודשי, ואז שעה בלוח השבועי"
     [loading]="loading()"
     [hasAnyEvening]="false"
     [hideWeekend]="true"
     [minWeek]="0"
     [maxWeek]="MAX_WEEKS"
     [initialWeek]="weekOffset()"
+    [highlightDate]="selectedDate()"
     spinnerText="טוען שעות פנויות..."
     (weekBuilt)="onWeekBuilt($event)"
   >
@@ -46,9 +23,17 @@
     <!-- מעל הלוח: משך, סינון, מקרא והודעות -->
     <div calendarTop class="board-top">
       <div class="top-row">
-        <button type="button" class="duration-chip" (click)="goToDuration()">
-          משך: {{ duration() }} דקות · שינוי
-        </button>
+        <div class="duration-row" role="group" aria-labelledby="duration-label">
+          <span class="duration-label" id="duration-label">משך התור</span>
+          <button type="button" class="step-btn" aria-label="פחות 5 דקות"
+                  [disabled]="duration() <= MIN_DURATION" (click)="changeDuration(-DURATION_STEP)">−</button>
+          <output class="duration-value" aria-live="polite">{{ duration() }} דק׳</output>
+          <button type="button" class="step-btn" aria-label="עוד 5 דקות"
+                  [disabled]="duration() >= MAX_DURATION" (click)="changeDuration(DURATION_STEP)">+</button>
+          @if (previousDuration() === duration()) {
+            <span class="duration-hint">כמו בתור הקודם שלך</span>
+          }
+        </div>
 
         <div class="filters" role="group" aria-label="סינון לפי חלק היום">
           @for (f of filters; track f.key) {
@@ -79,35 +64,46 @@
         </div>
       }
 
-      <!-- אין מקום השבוע: הצעות -->
+      <!-- אין מקום השבוע: שורה שקטה עם קיצורי דרך, בלי להסתיר את הלוח -->
       @if (!loading() && week() && !hasAnyTime()) {
         <div class="no-room" role="status">
-          <div class="no-room-title">אין השבוע תור פנוי של {{ duration() }} דקות.</div>
+          <span>אין השבוע מקום לתור של {{ duration() }} דק׳.</span>
 
           @if (nextSuggestion(); as next) {
-            <div class="suggestion">
-              <span>{{ duration() }} דקות, הקרוב ביותר: <b>{{ next.text }}</b></span>
-              @if (next.reachable) {
-                <button type="button" class="btn btn-primary btn-sm" (click)="goToNextAvailable()">לשבוע הזה</button>
-              }
-            </div>
+            @if (next.reachable) {
+              <button type="button" class="link-btn" (click)="goToNextAvailable()">הקרוב ביותר: {{ next.text }}</button>
+            } @else {
+              <span>הקרוב ביותר: {{ next.text }}</span>
+            }
           }
 
           @if (week()!.maxDurationThisWeek; as shorter) {
-            <div class="suggestion">
-              <span>תור קצר יותר השבוע: <b>עד {{ shorter }} דקות</b></span>
-              <button type="button" class="btn btn-outline btn-sm" (click)="useShorterDuration(shorter)">
-                הציגי תורים של {{ shorter }} דק׳
-              </button>
-            </div>
+            <button type="button" class="link-btn" (click)="useShorterDuration(shorter)">יש השבוע מקום ל-{{ shorter }} דק׳</button>
           }
 
           @if (!nextSuggestion() && !week()!.maxDurationThisWeek) {
-            <p class="muted">לא מצאנו מקום גם בשבועות הקרובים. הזמינות מתעדכנת כל הזמן, כדאי לבדוק שוב מאוחר יותר.</p>
+            <span>גם בשבועות הקרובים אין כרגע מקום, כדאי לבדוק שוב מאוחר יותר.</span>
           }
         </div>
       }
     </div>
+
+    <!-- לצד הלוח: חודש עברי קטן -->
+    <app-month-picker calendarSide class="month-side"
+      [anchor]="monthAnchor()"
+      [days]="monthDays()"
+      [weekStart]="shownWeekStart()"
+      [selectedDate]="selectedDate()"
+      [mineDates]="mineDates()"
+      [maxDate]="maxDate()"
+      [canPrev]="canPrevMonth()"
+      [canNext]="canNextMonth()"
+      [loading]="monthLoading()"
+      [failed]="monthFailed()"
+      (dayPicked)="onDayPicked($event)"
+      (prevMonth)="prevMonth()"
+      (nextMonth)="nextMonth()"
+    />
 
     <!-- עמודת יום -->
     <ng-template #dayMorning let-day let-i="index">
@@ -171,7 +167,7 @@
   </app-week-calendar>
 }
 
-<!-- ═══ שלב 3: הצלחה ═══ -->
+<!-- ═══ שלב 2: הצלחה ═══ -->
 @if (step() === 'success' && bookedSlot(); as slot) {
   <div class="page-wrapper">
     <div class="success card" role="status">

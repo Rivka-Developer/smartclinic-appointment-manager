@@ -294,4 +294,100 @@ public class AvailabilityServiceWeekTests
         Assert.False(result.IsSuccess);
         Assert.Equal("Duration.Invalid", result.Error.Code);
     }
+
+    // ─── GetRangeAvailabilityAsync: סיכום ללוח החודשי ───────────────────────
+
+    /// <summary>
+    /// טסט עקביות: לטווח של שבועיים, מספר השעות הפנויות בכל יום שווה בדיוק
+    /// למספר השעות שהלוח השבועי מציג באותו יום, וגם המצב זהה.
+    /// </summary>
+    [Theory]
+    [InlineData(30)]
+    [InlineData(45)]
+    public async Task RangeAvailability_MatchesWeekStartTimes(int duration)
+    {
+        var sunday = FutureSunday();
+        var shifts = new List<WorkShift>();
+        var apps = new List<Appointment>();
+        for (int i = 0; i < 14; i++)
+        {
+            var day = sunday.AddDays(i);
+            if (i % 7 == 2) continue;                        // יום שלישי בלי משמרות
+            shifts.Add(Shift(day, 9, 13));
+            shifts.Add(Shift(day, 18, 21));
+            if (i % 7 == 1) apps.Add(App(day.AddHours(9), 230)); // שני: הבוקר מלא
+            apps.Add(App(day.AddHours(19), 30));
+        }
+
+        var svc = ServiceWith(shifts, apps, Settings);
+        var range = await svc.GetRangeAvailabilityAsync(sunday, sunday.AddDays(13), duration);
+        Assert.True(range.IsSuccess);
+        Assert.Equal(14, range.Value.Count);
+
+        for (int w = 0; w < 2; w++)
+        {
+            var week = (await svc.GetWeekStartTimesAsync(sunday.AddDays(7 * w), duration)).Value;
+            for (int i = 0; i < 7; i++)
+            {
+                var summary = range.Value[7 * w + i];
+                Assert.Equal(week.Days[i].Date, summary.Date);
+                Assert.Equal(week.Days[i].Status, summary.Status);
+                Assert.Equal(week.Days[i].Times.Count, summary.FreeCount);
+            }
+        }
+
+        Assert.Equal(DayBookingStatus.NoShifts, range.Value[2].Status);
+        Assert.Equal(DayBookingStatus.Weekend, range.Value[5].Status);
+        Assert.Contains(range.Value, d => d.FreeCount > 0);
+    }
+
+    [Fact]
+    public async Task RangeAvailability_DayFullyBooked_IsFullWithZero()
+    {
+        var sunday = FutureSunday();
+        var monday = sunday.AddDays(1);
+        var svc = ServiceWith([Shift(monday, 9, 10)], [App(monday.AddHours(9), 60)], Settings);
+
+        var result = await svc.GetRangeAvailabilityAsync(monday, monday, 30);
+
+        Assert.True(result.IsSuccess);
+        var day = Assert.Single(result.Value);
+        Assert.Equal(DayBookingStatus.Full, day.Status);
+        Assert.Equal(0, day.FreeCount);
+    }
+
+    [Theory]
+    [InlineData(-1)]                                   // סיום לפני התחלה
+    [InlineData(AvailabilityService.MaxRangeDays)]     // 43 ימים
+    public async Task RangeAvailability_InvalidRange_Fails(int extraDays)
+    {
+        var svc = ServiceWith([], [], Settings);
+        var from = FutureSunday();
+        var result = await svc.GetRangeAvailabilityAsync(from, from.AddDays(extraDays), 30);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Range.Invalid", result.Error.Code);
+    }
+
+    [Fact]
+    public async Task RangeAvailability_FullMonthGrid_IsAllowed()
+    {
+        var svc = ServiceWith([], [], Settings);
+        var from = FutureSunday();
+        var result = await svc.GetRangeAvailabilityAsync(from, from.AddDays(AvailabilityService.MaxRangeDays - 1), 30);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(AvailabilityService.MaxRangeDays, result.Value.Count);
+    }
+
+    [Fact]
+    public async Task RangeAvailability_InvalidDuration_Fails()
+    {
+        var svc = ServiceWith([], [], Settings);
+        var from = FutureSunday();
+        var result = await svc.GetRangeAvailabilityAsync(from, from.AddDays(6), 7);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Duration.Invalid", result.Error.Code);
+    }
 }

@@ -2,6 +2,10 @@
 
 .week-nav { display: flex; align-items: center; gap: 12px; }
 
+/* לוח + תוכן צדדי אופציונלי (calendarSide). הלוח לוקח את כל המקום שנשאר */
+.cal-layout { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.cal-main   { flex: 999 1 640px; min-width: 0; }
+
 /* גלילה אופקית במסכים צרים */
 .cal-card { overflow-x: auto; }
 
@@ -27,6 +31,7 @@
   &.first-col  { border-inline-start: none; }
   &:hover      { background: var(--primary-50); }
   &.today      { background: var(--primary-50); border-bottom-color: var(--primary); }
+  &.selected   { background: #e0e7ff; border-bottom: 3px solid var(--primary); }
   &.past       { background: #f3f4f6; border-bottom-color: #d1d5db; }
   &.weekend {
     background: repeating-linear-gradient(

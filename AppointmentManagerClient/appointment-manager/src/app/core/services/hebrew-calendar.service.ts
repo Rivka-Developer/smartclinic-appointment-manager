@@ -75,6 +75,55 @@ export class HebrewCalendarService {
    * @param date – תאריך לועזי
    * @returns מחרוזת בעברית כגון "ט\"ז שבט"
    */
+  /**
+   * החודש העברי שהתאריך נמצא בו: היום הראשון, היום האחרון ושם להצגה.
+   * דוגמה: 23/12/2026 → { start: 11/12/2026, end: 8/1/2027, title: 'טבת תשפ"ז' }
+   *
+   * חודש עברי הוא תמיד בן 29 או 30 ימים, ולכן מספיק לבדוק אם היום ה-30 הוא כבר א' בחודש הבא.
+   */
+  monthOf(date: Date): { start: Date; end: Date; title: string } {
+    const day = this.hebrewDayOfMonth(date);
+    const start = new Date(date.getFullYear(), date.getMonth(), date.getDate() - (day - 1));
+    const day30 = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 29);
+    const length = this.hebrewDayOfMonth(day30) === 1 ? 29 : 30;
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + length - 1);
+
+    const parts = this.monthYearFmt.formatToParts(start);
+    const monthName = parts.find(p => p.type === 'month')?.value ?? '';
+    const year = parseInt(parts.find(p => p.type === 'year')?.value ?? '0', 10);
+    return { start, end, title: `${monthName} ${this.yearLetters(year)}` };
+  }
+
+  /** שם חודש ושנה בלוח העברי (השנה מגיעה כמספר, למשל 5787) */
+  private readonly monthYearFmt = new Intl.DateTimeFormat('he-IL-u-ca-hebrew', { month: 'long', year: 'numeric' });
+
+  /** היום בחודש העברי (1–30) */
+  private hebrewDayOfMonth(date: Date): number {
+    const dayRaw = this.engFmt.formatToParts(date).find(p => p.type === 'day')?.value ?? '1';
+    return parseInt(dayRaw, 10);
+  }
+
+  /**
+   * שנה עברית באותיות, בלי האלפים: 5787 → 'תשפ"ז'.
+   * ט"ו וט"ז נכתבות כמו בתאריכים (ולא י"ה / י"ו).
+   */
+  private yearLetters(year: number): string {
+    let n = year % 1000;
+    let letters = '';
+    for (const [value, letter] of [[400, 'ת'], [300, 'ש'], [200, 'ר'], [100, 'ק']] as const) {
+      while (n >= value) { letters += letter; n -= value; }
+    }
+    const tens = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'];
+    const ones = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
+    if (n === 15) letters += 'טו';
+    else if (n === 16) letters += 'טז';
+    else letters += tens[Math.floor(n / 10)] + ones[n % 10];
+
+    return letters.length > 1
+      ? `${letters.slice(0, -1)}"${letters.slice(-1)}`
+      : `${letters}'`;
+  }
+
   formatDateStr(isoStr: string): string {
     return this.formatDate(new Date(isoStr));
   }

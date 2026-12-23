@@ -37,6 +37,12 @@ namespace AppointmentManager.Application.Interfaces
         Task<Result<WeekStartTimesResponse>> GetWeekStartTimesAsync(DateTime weekStart, int durationMinutes);
 
         /// <summary>
+        /// מחזיר לכל יום בטווח (כולל שני הקצוות) את מצבו ואת מספר השעות הפנויות למשך המבוקש - ללוח החודשי.
+        /// הטווח מוגבל ל-MaxRangeDays ימים.
+        /// </summary>
+        Task<Result<List<DayAvailability>>> GetRangeAvailabilityAsync(DateTime from, DateTime to, int durationMinutes);
+
+        /// <summary>
         /// מחשב את חלונות הזמן הפנויים מתוך משמרות ותורים קיימים.
         /// זהו האלגוריתם הבסיסי שכל שאר המתודות מסתמכות עליו.
         /// נחשף בממשק כדי לאפשר שימוש ישיר ובדיקות יחידה.

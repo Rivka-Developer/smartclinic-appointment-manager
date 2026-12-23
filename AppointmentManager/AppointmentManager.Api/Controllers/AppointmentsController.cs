@@ -101,6 +101,18 @@ namespace AppointmentManager.Api.Controllers
         }
 
         /// <summary>
+        /// סיכום לכל יום בטווח (מצב ומספר שעות פנויות) - ללוח החודשי בקביעת תור.
+        /// נתיב: GET api/appointments/range-availability?from=2026-12-06&to=2027-01-09&durationMinutes=30
+        /// הטווח כולל את שני הקצוות, עד 42 ימים.
+        /// </summary>
+        [HttpGet("range-availability")]
+        public async Task<IActionResult> GetRangeAvailability([FromQuery] DateTime from, [FromQuery] DateTime to, [FromQuery] int durationMinutes)
+        {
+            var result = await availabilityService.GetRangeAvailabilityAsync(DateTimeHelpers.AsUtc(from), DateTimeHelpers.AsUtc(to), durationMinutes);
+            return result.IsSuccess ? Ok(result.Value) : result.ToActionResult();
+        }
+
+        /// <summary>
         /// שליפת הזמנים התפוסים ביום - לתצוגת "לקוח" (בלוקים מאוחדים).
         /// נתיב: GET api/appointments/client-view?date=2026-06-01
         /// </summary>

@@ -1,10 +1,13 @@
 // src/app/features/client/new-appointment/new-appointment.component.ts
 // ─────────────────────────────────────────────────────────────────────────────
-// קביעת תור ללקוחה – שלושה שלבים:
-//   1. duration – בחירת משך (ממולא מראש: 30 ללקוחה חדשה, או משך התור האחרון שלא בוטל)
-//   2. pick     – לוח שבועי (ראשון–חמישי) עם שעות מוכנות ללחיצה, מקריאה אחת לשבוע
-//                 (GET /appointments/week-start-times). לחיצה על שעה פותחת חלון אישור.
-//   3. success  – מסך "התור נקבע!"
+// קביעת תור ללקוחה – שני שלבים:
+//   1. pick    – שורת משך מעל הלוחות (ממולאת מראש: 30 ללקוחה חדשה, או משך התור האחרון
+//                שלא בוטל), לוח חודש עברי קטן שמראה איפה יש מקום
+//                (GET /appointments/range-availability), ולצדו לוח שבועי (ראשון–חמישי)
+//                עם שעות מוכנות ללחיצה (GET /appointments/week-start-times).
+//                לחיצה על יום בחודש מקפיצה את הלוח השבועי לשבוע שלו; לחיצה על שעה פותחת חלון אישור.
+//                שינוי המשך טוען מחדש את החודש ואת השבוע.
+//   2. success – מסך "התור נקבע!"
 //
 // כשאין מקום בשבוע: תיבת הצעות (השעה הקרובה ביותר / תור קצר יותר השבוע).
 // לחיצה על "התור שלי" פותחת חלון פרטים, ומשם אפשר לבטל.
@@ -24,19 +27,31 @@ import { HebrewCalendarService } from '../../../core/services/hebrew-calendar.se
 import { WeekCalendarComponent } from '../../../shared/components/week-calendar/week-calendar.component';
 import { CancelConfirmDialogComponent } from '../../../shared/components/cancel-confirm-dialog/cancel-confirm-dialog.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
-import { DurationPickerComponent, clampDuration } from './duration-picker/duration-picker.component';
+import { MonthPickerComponent } from './month-picker/month-picker.component';
 import { BookingConfirmDialogComponent } from './booking-confirm-dialog/booking-confirm-dialog.component';
 import {
-  AppointmentResponse, DayPart, DayStartTimes, StartTimeOption, WeekStartTimesResponse
+  AppointmentResponse, DayAvailability, DayPart, DayStartTimes, StartTimeOption, WeekStartTimesResponse
 } from '../../../core/models';
-import { WeekBuiltEvent, formatTime, toLocalISOStr, toMinutes } from '../../../core/utils/calendar.utils';
+import { WeekBuiltEvent, formatTime, toLocalDateStr, toLocalISOStr, toMinutes } from '../../../core/utils/calendar.utils';
 import { performCancel } from '../../../core/utils/signal.utils';
 
-type Step = 'duration' | 'pick' | 'success';
+type Step = 'pick' | 'success';
 type PartFilter = 'all' | DayPart;
 
 /** משך ברירת מחדל ללקוחה בלי תורים קודמים */
 const DEFAULT_DURATION = 30;
+export const MIN_DURATION = 5;
+export const MAX_DURATION = 120;
+export const DURATION_STEP = 5;
+/** כמה זמן מחכים אחרי לחיצה על −/+ לפני טעינה מחדש (כדי לא לטעון בכל לחיצה) */
+const DURATION_RELOAD_DELAY_MS = 350;
+
+/** מצמיד משך לטווח החוקי ולכפולה של 5 */
+export function clampDuration(value: number): number {
+  if (!Number.isFinite(value)) return MIN_DURATION;
+  const rounded = Math.round(value / DURATION_STEP) * DURATION_STEP;
+  return Math.min(MAX_DURATION, Math.max(MIN_DURATION, rounded));
+}
 /** כמה שעות מוצגות בכל חלק יום לפני "עוד N שעות" */
 const TIMES_SHOWN = 4;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -60,7 +75,7 @@ interface PeriodView {
   standalone: true,
   imports: [
     RouterLink, WeekCalendarComponent, CancelConfirmDialogComponent, IconComponent,
-    DurationPickerComponent, BookingConfirmDialogComponent
+    MonthPickerComponent, BookingConfirmDialogComponent
   ],
   templateUrl: './new-appointment.component.html',
   styleUrls: ['./new-appointment.component.css']
@@ -75,24 +90,40 @@ export class NewAppointmentComponent implements OnInit {
   @ViewChild(WeekCalendarComponent) private weekCal?: WeekCalendarComponent;
 
   readonly MAX_WEEKS = 8;
+  readonly MIN_DURATION = MIN_DURATION;
+  readonly MAX_DURATION = MAX_DURATION;
+  readonly DURATION_STEP = DURATION_STEP;
   readonly formatTime = formatTime;
 
   // ─── מצב כללי ────────────────────────────────────────────────────────────
-  readonly step = signal<Step>('duration');
-  readonly steps: { key: Step; label: string }[] = [
-    { key: 'duration', label: 'משך הטיפול' },
-    { key: 'pick',     label: 'בחירת מועד' },
-    { key: 'success',  label: 'אישור' }
-  ];
-  readonly stepIndex = computed(() => this.steps.findIndex(s => s.key === this.step()));
+  readonly step = signal<Step>('pick');
 
-  // ─── שלב 1: משך ──────────────────────────────────────────────────────────
+  // ─── משך ─────────────────────────────────────────────────────────────────
   readonly duration = signal(DEFAULT_DURATION);
   readonly previousDuration = signal<number | null>(null);
-  /** האם הלקוחה כבר שינתה את המשך (אז לא דורסים אותו כשההיסטוריה נטענת) */
-  private durationTouched = false;
+  /** ההיסטוריה נטענה (או נכשלה): רק אז מציגים את הלוחות, כדי לטעון מיד עם המשך הנכון */
+  readonly historyReady = signal(false);
+  private durationReloadTimer?: ReturnType<typeof setTimeout>;
 
-  // ─── שלב 2: לוח שבועי ────────────────────────────────────────────────────
+  // ─── לוח חודשי ───────────────────────────────────────────────────────────
+  /** תאריך כלשהו בחודש העברי המוצג */
+  readonly monthAnchor  = signal(startOfToday());
+  readonly monthDays    = signal<ReadonlyMap<string, DayAvailability>>(new Map());
+  readonly monthLoading = signal(false);
+  readonly monthFailed = signal(false);
+  /** היום שנבחר בלוח החודשי (מודגש גם בלוח השבועי) */
+  readonly selectedDate = signal<Date | null>(null);
+  /** יום ראשון של השבוע שמוצג בלוח השבועי */
+  readonly shownWeekStart = signal<Date | null>(null);
+  private monthSub?: Subscription;
+
+  /** היום האחרון בשבוע האחרון שאפשר להגיע אליו */
+  readonly maxDate = computed(() => addDays(sundayOf(startOfToday()), this.MAX_WEEKS * 7 + 6));
+  private readonly shownMonth = computed(() => this.hebrewCalendar.monthOf(this.monthAnchor()));
+  readonly canPrevMonth = computed(() => this.shownMonth().start > startOfToday());
+  readonly canNextMonth = computed(() => this.shownMonth().end < this.maxDate());
+
+  // ─── לוח שבועי ───────────────────────────────────────────────────────────
   readonly week      = signal<WeekStartTimesResponse | null>(null);
   readonly loading   = signal(false);
   readonly loadError = signal(false);
@@ -129,6 +160,10 @@ export class NewAppointmentComponent implements OnInit {
     return this.apptService.myAppointments()
       .filter(a => a.status !== 'Cancelled' && new Date(a.endTime).getTime() > now);
   });
+
+  /** הימים שיש בהם תור של הלקוחה, לסימון בלוח החודשי */
+  readonly mineDates = computed<ReadonlySet<string>>(() =>
+    new Set(this.upcomingMine().map(a => toLocalDateStr(new Date(a.startTime)))));
 
   /** האם יש לפחות שעה אחת בשבוע הזה */
   readonly hasAnyTime = computed(() => this.week()?.days.some(d => d.times.length > 0) ?? false);
@@ -172,11 +207,19 @@ export class NewAppointmentComponent implements OnInit {
         if (last) {
           const prev = clampDuration(last.durationMinutes);
           this.previousDuration.set(prev);
-          if (!this.durationTouched) this.duration.set(prev);
+          this.duration.set(prev);
         }
+        this.onHistoryReady();
       },
-      error: () => { /* בלי היסטוריה נשארים עם ברירת המחדל */ }
+      error: () => this.onHistoryReady() // בלי היסטוריה נשארים עם ברירת המחדל
     });
+
+    this.destroyRef.onDestroy(() => clearTimeout(this.durationReloadTimer));
+  }
+
+  private onHistoryReady(): void {
+    this.historyReady.set(true);
+    this.loadMonth(); // הלוח השבועי נבנה ופולט weekBuilt → loadWeek()
   }
 
   // ─── Esc: סגירת חלון הפרטים (שאר החלונות מטפלים בעצמם) ──────────────────
@@ -185,36 +228,90 @@ export class NewAppointmentComponent implements OnInit {
     if (this.detailsAppt()) this.detailsAppt.set(null);
   }
 
-  // ─── שלבים ───────────────────────────────────────────────────────────────
-  onDurationChange(value: number): void {
-    this.durationTouched = true;
-    this.duration.set(value);
-  }
-
-  goToPick(): void {
-    this.week.set(null);
+  // ─── משך ─────────────────────────────────────────────────────────────────
+  /** −/+ בשורת המשך. המספר מתעדכן מיד, והלוחות נטענים מחדש אחרי הפסקה קצרה בלחיצות */
+  changeDuration(delta: number): void {
+    const next = clampDuration(this.duration() + delta);
+    if (next === this.duration()) return;
+    this.duration.set(next);
     this.expanded.set(new Set());
-    this.step.set('pick');
-    // הלוח נבנה מחדש ופולט weekBuilt → loadWeek()
+    clearTimeout(this.durationReloadTimer);
+    this.durationReloadTimer = setTimeout(() => this.reloadAll(), DURATION_RELOAD_DELAY_MS);
   }
 
-  goToDuration(): void {
-    this.weekSub?.unsubscribe();
-    this.selectedStart.set(null);
-    this.step.set('duration');
+  private reloadAll(): void {
+    this.loadWeek();
+    this.loadMonth();
   }
 
   restart(): void {
     this.bookedSlot.set(null);
+    this.selectedDate.set(null);
     this.weekOffset.set(0);
-    this.goToDuration();
+    this.monthAnchor.set(startOfToday());
+    this.week.set(null);
+    this.expanded.set(new Set());
+    this.step.set('pick');
+    this.loadMonth(); // הלוח השבועי נבנה מחדש ופולט weekBuilt → loadWeek()
+  }
+
+  // ─── לוח חודשי ───────────────────────────────────────────────────────────
+  loadMonth(): void {
+    const { start, end } = this.shownMonth();
+    const from = sundayOf(start);
+    const to = addDays(sundayOf(end), 6);   // עד 6 שבועות = 42 ימים, המקסימום של השרת
+
+    this.monthSub?.unsubscribe();
+    this.monthLoading.set(true);
+    this.monthFailed.set(false);
+    this.monthSub = this.apptService.getRangeAvailability(from, to, this.duration())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: days => {
+          this.monthDays.set(new Map(days.map(d => [d.date.substring(0, 10), d])));
+          this.monthLoading.set(false);
+        },
+        // החודש הוא עזר לניווט: אם נכשל, הלוח השבועי עדיין עובד
+        error: () => { this.monthDays.set(new Map()); this.monthLoading.set(false); this.monthFailed.set(true); }
+      });
+  }
+
+  prevMonth(): void {
+    this.monthAnchor.set(addDays(this.shownMonth().start, -1));
+    this.loadMonth();
+  }
+
+  nextMonth(): void {
+    this.monthAnchor.set(addDays(this.shownMonth().end, 1));
+    this.loadMonth();
+  }
+
+  /** לחיצה על יום בחודש: מסמנים אותו ומקפיצים את הלוח השבועי לשבוע שלו */
+  onDayPicked(date: Date): void {
+    this.selectedDate.set(date);
+    const offset = weekOffsetOf(date);
+    if (offset !== this.weekOffset()) this.weekCal?.goToWeek(offset);
   }
 
   // ─── טעינת השבוע ─────────────────────────────────────────────────────────
   onWeekBuilt(event: WeekBuiltEvent): void {
     this.weekOffset.set(event.weekOffset);
     this.weekStart = event.weekStart;
+    this.shownWeekStart.set(event.weekStart);
     this.expanded.set(new Set());
+
+    const workDays = event.days.filter(d => !d.isWeekend).map(d => d.date);
+    const selected = this.selectedDate();
+    if (selected && !workDays.some(d => d.toDateString() === selected.toDateString()))
+      this.selectedDate.set(null);
+
+    // החודש עוקב אחרי השבוע: אם אף יום עבודה בשבוע לא בחודש המוצג, עוברים לחודש של השבוע
+    const { start, end } = this.shownMonth();
+    if (!workDays.some(d => d >= start && d <= end)) {
+      this.monthAnchor.set(workDays[0]);
+      this.loadMonth();
+    }
+
     this.loadWeek();
   }
 
@@ -240,10 +337,10 @@ export class NewAppointmentComponent implements OnInit {
 
   /** הצעה: תור קצר יותר באותו שבוע */
   useShorterDuration(minutes: number): void {
-    this.durationTouched = true;
+    clearTimeout(this.durationReloadTimer);
     this.duration.set(minutes);
     this.expanded.set(new Set());
-    this.loadWeek();
+    this.reloadAll();
   }
 
   // ─── בניית עמודת יום ─────────────────────────────────────────────────────
@@ -327,7 +424,7 @@ export class NewAppointmentComponent implements OnInit {
   onSlotTaken(): void {
     this.selectedStart.set(null);
     this.snack.error('השעה הזו נתפסה הרגע. הנה השעות המעודכנות.');
-    this.loadWeek();
+    this.reloadAll();
   }
 
   // ─── התור שלי: פרטים וביטול ──────────────────────────────────────────────
@@ -355,7 +452,7 @@ export class NewAppointmentComponent implements OnInit {
         this.confirmAppt.set(null);
         this.apptService.myAppointments.update(list =>
           list.map(a => a.id === appt.id ? { ...a, status: 'Cancelled' as const } : a));
-        this.loadWeek();
+        this.reloadAll();
       },
       () => this.snack.error('שגיאה בביטול התור'),
       this.destroyRef
@@ -371,6 +468,20 @@ export class NewAppointmentComponent implements OnInit {
   longDate(iso: string): string {
     return new Date(iso).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   }
+}
+
+function startOfToday(): Date {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+function addDays(d: Date, n: number): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+}
+
+function sundayOf(d: Date): Date {
+  return addDays(d, -d.getDay());
 }
 
 /** מספר השבועות בין השבוע הנוכחי לשבוע של התאריך (0 = השבוע הנוכחי) */

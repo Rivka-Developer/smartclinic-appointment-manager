@@ -20,6 +20,7 @@ import {
   AppointmentRequest,
   AppointmentResponse,
   AvailableSlotsResponse,
+  DayAvailability,
   PlacementOptionsResponse,
   WeekStartTimesResponse
 } from '../models';
@@ -73,6 +74,18 @@ export class AppointmentsService {
       .set('weekStart', toLocalDateStr(weekStart))
       .set('durationMinutes', durationMinutes);
     return this.http.get<WeekStartTimesResponse>(`${this.BASE}/week-start-times`, { params });
+  }
+
+  /**
+   * GET /appointments/range-availability?from=YYYY-MM-DD&to=YYYY-MM-DD&durationMinutes=30
+   * לכל יום בטווח (כולל שני הקצוות, עד 42 ימים): מצב ומספר השעות הפנויות – ללוח החודשי.
+   */
+  getRangeAvailability(from: Date, to: Date, durationMinutes: number): Observable<DayAvailability[]> {
+    const params = new HttpParams()
+      .set('from', toLocalDateStr(from))
+      .set('to', toLocalDateStr(to))
+      .set('durationMinutes', durationMinutes);
+    return this.http.get<DayAvailability[]>(`${this.BASE}/range-availability`, { params });
   }
 
   /**

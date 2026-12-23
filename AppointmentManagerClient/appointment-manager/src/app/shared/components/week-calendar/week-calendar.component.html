@@ -18,6 +18,11 @@
   <!-- תוכן מה-parent שמוצג מעל הלוח (סינון, הודעות) -->
   <ng-content select="[calendarTop]"></ng-content>
 
+  <!-- תוכן מה-parent שמוצג לצד הלוח (למשל לוח חודשי). בלי תוכן כזה הלוח תופס את כל הרוחב -->
+  <div class="cal-layout">
+  <ng-content select="[calendarSide]"></ng-content>
+
+  <div class="cal-main">
   <app-spinner [show]="loading" [text]="spinnerText" />
 
   @if (!loading) {
@@ -32,6 +37,7 @@
             class="day-header"
             [class.first-col]="col === 0"
             [class.today]="day.isToday"
+            [class.selected]="isHighlighted(day.date)"
             [class.past]="day.isPast"
             [class.weekend]="day.isWeekend"
             (click)="onDayHeaderClick(day, i)"
@@ -98,6 +104,8 @@
       </div>
     </div>
   }
+  </div>
+  </div>
 
   <!-- תוכן נוסף מה-parent (empty-state וכו') -->
   <ng-content></ng-content>

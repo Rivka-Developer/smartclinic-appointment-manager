@@ -29,6 +29,8 @@ export class WeekCalendarComponent implements OnInit {
   @Input() hideWeekend = false;
   /** השבוע שמוצג בטעינה הראשונה (0 = השבוע הנוכחי) */
   @Input() initialWeek = 0;
+  /** יום להדגשה בכותרת (למשל היום שנבחר בלוח החודשי) */
+  @Input() highlightDate: Date | null = null;
 
   @Output() weekBuilt      = new EventEmitter<WeekBuiltEvent>();
   @Output() dayHeaderClick = new EventEmitter<{ day: WeekDayBase; index: number }>();
@@ -83,6 +85,10 @@ export class WeekCalendarComponent implements OnInit {
     if (!day.isPast && !day.isWeekend) {
       this.dayHeaderClick.emit({ day, index });
     }
+  }
+
+  isHighlighted(date: Date): boolean {
+    return !!this.highlightDate && this.highlightDate.toDateString() === date.toDateString();
   }
 
   /** מעבר ישיר לשבוע מסוים (0 = השבוע הנוכחי), בתוך הגבולות minWeek–maxWeek */

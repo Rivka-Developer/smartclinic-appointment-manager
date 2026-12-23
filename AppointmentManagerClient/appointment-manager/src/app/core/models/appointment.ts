@@ -142,3 +142,12 @@ export interface WeekStartTimesResponse {
   /** כשאין אף שעה בשבוע: המשך הארוך ביותר (קצר מהמבוקש) שנכנס השבוע */
   maxDurationThisWeek: number | null;
 }
+
+/** סיכום יום אחד ללוח החודשי (GET /appointments/range-availability) */
+export interface DayAvailability {
+  /** תאריך בפורמט ISO מקומי ("2026-12-27T00:00:00") */
+  date: string;
+  status: DayBookingStatus;
+  /** כמה שעות התחלה פנויות יש ביום למשך המבוקש (אותו מספר כמו בלוח השבועי) */
+  freeCount: number;
+}
