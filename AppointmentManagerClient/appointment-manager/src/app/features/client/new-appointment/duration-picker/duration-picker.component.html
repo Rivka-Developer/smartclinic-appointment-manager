@@ -1,0 +1,36 @@
+<!-- שלב 1: בחירת משך הטיפול -->
+<div class="duration-wrap">
+  <h1 class="page-title">כמה זמן תרצי?</h1>
+  <p class="page-sub">
+    @if (previousDuration() != null) {
+      מילאנו לפי התור הקודם שלך. אפשר לשנות בקפיצות של {{ STEP }} דקות.
+    } @else {
+      אפשר לשנות בקפיצות של {{ STEP }} דקות.
+    }
+  </p>
+
+  <div class="duration-card card">
+    <div class="stepper">
+      <button type="button" class="step-btn" aria-label="פחות 5 דקות" (click)="dec()" [disabled]="!canDec()">−</button>
+      <output class="duration-value" aria-live="polite">{{ duration() }} דקות</output>
+      <button type="button" class="step-btn" aria-label="עוד 5 דקות" (click)="inc()" [disabled]="!canInc()">+</button>
+    </div>
+
+    <label class="slider">
+      <span class="visually-hidden">משך הטיפול בדקות</span>
+      <input type="range" [min]="MIN" [max]="MAX" [step]="STEP" [value]="duration()" (input)="onSlide($event)" />
+      <span class="slider-scale"><span>{{ MIN }} דק׳</span><span>שעתיים</span></span>
+    </label>
+
+    @if (previousDuration() != null) {
+      <div class="note">התור הקודם שלך: {{ previousDuration() }} דקות</div>
+    }
+    @if (eveningNote()) {
+      <div class="note note-warn">{{ eveningNote() }}</div>
+    }
+  </div>
+
+  <button type="button" class="btn btn-primary btn-lg btn-full continue-btn" (click)="continued.emit()">
+    המשך עם {{ duration() }} דקות
+  </button>
+</div>

@@ -15,4 +15,6 @@ export interface SystemSettingsDto {
   bufferTime: number;
   /** מרווח מינימלי שנוצר בין תורים שיחשב לגיטימי (דקות) */
   minGapSize: number;
+  /** כמה שעות לפני התור עוד אפשר לבטל */
+  cancellationDeadlineHours?: number;
 }

@@ -20,7 +20,8 @@ import {
   AppointmentRequest,
   AppointmentResponse,
   AvailableSlotsResponse,
-  PlacementOptionsResponse
+  PlacementOptionsResponse,
+  WeekStartTimesResponse
 } from '../models';
 import { environment } from '../../../environments/environment';
 import { toLocalDateStr, toLocalISOStr } from '../utils/calendar.utils';
@@ -57,6 +58,21 @@ export class AppointmentsService {
     // HttpParams בונה query string: ?date=YYYY-MM-DD
     const params = new HttpParams().set('date', toLocalDateStr(date));
     return this.http.get<AvailableSlotsResponse>(`${this.BASE}/available-slots`, { params });
+  }
+
+  /**
+   * מקבל לשבוע שלם את שעות ההתחלה שאפשר לקבוע בהן תור באורך durationMinutes.
+   * GET /appointments/week-start-times?weekStart=YYYY-MM-DD&durationMinutes=30
+   * קריאה אחת לכל השבוע (במקום קריאה לכל יום).
+   *
+   * @param weekStart       – תאריך כלשהו בשבוע (השרת מנרמל ליום ראשון)
+   * @param durationMinutes – משך התור (5–120 בקפיצות של 5)
+   */
+  getWeekStartTimes(weekStart: Date, durationMinutes: number): Observable<WeekStartTimesResponse> {
+    const params = new HttpParams()
+      .set('weekStart', toLocalDateStr(weekStart))
+      .set('durationMinutes', durationMinutes);
+    return this.http.get<WeekStartTimesResponse>(`${this.BASE}/week-start-times`, { params });
   }
 
   /**

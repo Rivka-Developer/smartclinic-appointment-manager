@@ -97,3 +97,48 @@ export interface PlacementOptionsResponse {
   /** בדרך כלל מכיל אלמנט אחד – הבלוק שנבחר */
   availableBlocks: BlockPlacementOptions[];
 }
+
+// ─── לוח שבועי לקביעת תור (GET /appointments/week-start-times) ─────────────
+
+/** מצב יום מבחינת קביעת תור */
+export type DayBookingStatus = 'Open' | 'Full' | 'Past' | 'BookingClosed' | 'Weekend' | 'NoShifts';
+
+/** חלק היום של שעת התחלה */
+export type DayPart = 'Morning' | 'Evening';
+
+/** שעת התחלה אחת שאפשר ללחוץ עליה */
+export interface StartTimeOption {
+  /** תאריך ושעה בפורמט ISO מקומי, בלי אזור זמן ("2026-12-27T09:00:00") */
+  start: string;
+  part: DayPart;
+  /** צמודה לתחילת או לסוף רווח פנוי – לא משאירה חור ביומן */
+  isRecommended: boolean;
+}
+
+/** יום אחד בלוח השבועי */
+export interface DayStartTimes {
+  date: string;
+  status: DayBookingStatus;
+  times: StartTimeOption[];
+  /** יש משמרת בבוקר, אבל המשך ארוך מהמקסימום של הבוקר */
+  morningExceedsMax: boolean;
+  /** יש משמרת בערב, אבל המשך ארוך מהמקסימום של הערב */
+  eveningExceedsMax: boolean;
+}
+
+/** תשובה לשבוע שלם */
+export interface WeekStartTimesResponse {
+  weekStart: string;
+  durationMinutes: number;
+  morningMaxDuration: number;
+  eveningMaxDuration: number;
+  /** TimeSpan "HH:mm:ss" */
+  eveningStartTime: string;
+  lateBookingCutoffHour: number;
+  /** 7 ימים, ראשון עד שבת */
+  days: DayStartTimes[];
+  /** כשאין אף שעה בשבוע: השעה הקרובה ביותר בשבועות הבאים */
+  nextAvailable: string | null;
+  /** כשאין אף שעה בשבוע: המשך הארוך ביותר (קצר מהמבוקש) שנכנס השבוע */
+  maxDurationThisWeek: number | null;
+}
