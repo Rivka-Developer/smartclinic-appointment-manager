@@ -1,4 +1,4 @@
-﻿import {
+import {
   Component, Input, Output, EventEmitter,
   ContentChild, TemplateRef, inject, signal, computed, OnInit
 , ChangeDetectionStrategy} from '@angular/core';
@@ -25,6 +25,10 @@ export class WeekCalendarComponent implements OnInit {
   @Input() minWeek     = -Infinity;
   @Input() maxWeek     =  Infinity;
   @Input() spinnerText = 'טוען...';
+  /** הסתרת עמודות שישי-שבת (ברירת מחדל: מוצגות, כמו בלוח של המנהלת) */
+  @Input() hideWeekend = false;
+  /** השבוע שמוצג בטעינה הראשונה (0 = השבוע הנוכחי) */
+  @Input() initialWeek = 0;
 
   @Output() weekBuilt      = new EventEmitter<WeekBuiltEvent>();
   @Output() dayHeaderClick = new EventEmitter<{ day: WeekDayBase; index: number }>();
@@ -49,10 +53,19 @@ export class WeekCalendarComponent implements OnInit {
     return `${d[0].hebrewDate} – ${d[6].hebrewDate}`;
   });
 
+  /** הימים שמוצגים בפועל, עם האינדקס המקורי (0–6) כדי שהתבניות של ההורה יישארו מסונכרנות */
+  visibleDays = computed(() => {
+    const all = this.internalWeekDays().map((day, index) => ({ day, index }));
+    return this.hideWeekend ? all.filter(d => !d.day.isWeekend) : all;
+  });
+
+  gridColumns = computed(() => `repeat(${this.visibleDays().length || 7}, 1fr)`);
+
   canGoPrev = computed(() => this.weekOffset() > this.minWeek);
   canGoNext = computed(() => this.weekOffset() < this.maxWeek);
 
   ngOnInit(): void {
+    this.weekOffset.set(Math.min(this.maxWeek, Math.max(this.minWeek, this.initialWeek)));
     this.buildInternalWeek();
   }
 
@@ -70,6 +83,13 @@ export class WeekCalendarComponent implements OnInit {
     if (!day.isPast && !day.isWeekend) {
       this.dayHeaderClick.emit({ day, index });
     }
+  }
+
+  /** מעבר ישיר לשבוע מסוים (0 = השבוע הנוכחי), בתוך הגבולות minWeek–maxWeek */
+  goToWeek(offset: number): void {
+    const target = Math.min(this.maxWeek, Math.max(this.minWeek, offset));
+    this.weekOffset.set(target);
+    this.buildInternalWeek();
   }
 
   /** קריאה חיצונית מה-parent לאחר שינוי נתונים (ביטול תור, שמירת משמרת וכו') */

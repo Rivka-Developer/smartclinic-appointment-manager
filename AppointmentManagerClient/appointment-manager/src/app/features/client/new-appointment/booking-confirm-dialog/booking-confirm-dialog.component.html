@@ -1,0 +1,47 @@
+<!-- חלון אישור תור ללקוחה. לחיצה מחוץ לחלון או Esc סוגרות (אם לא באמצע שליחה). -->
+<div class="dialog-overlay" (click)="close()">
+  <div class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="confirm-title" (click)="$event.stopPropagation()">
+
+    <h2 class="dialog-title" id="confirm-title">
+      <app-icon name="calendar" [size]="20"></app-icon>
+      אישור התור
+    </h2>
+
+    <div class="details">
+      <div class="row">
+        <app-icon name="calendar" [size]="18"></app-icon>
+        <div class="dates">
+          <b>{{ hebrewDate() }}</b>
+          <span class="muted">{{ gregorianDate() }}</span>
+        </div>
+      </div>
+      <div class="row">
+        <app-icon name="clock" [size]="18"></app-icon>
+        <span class="ltr">{{ timeRange() }}</span>
+      </div>
+      <div class="row">
+        <app-icon name="info" [size]="18"></app-icon>
+        <span>{{ durationMinutes() }} דקות</span>
+      </div>
+    </div>
+
+    <p class="policy">ניתן לבטל עד {{ cancelHours() }} שעות לפני התור.</p>
+
+    @if (error()) {
+      <p class="form-error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" (click)="close()" [disabled]="booking()">ביטול</button>
+      <button type="button" class="btn btn-accent" (click)="book()" [disabled]="booking()">
+        @if (booking()) {
+          <span class="btn-loader-dark"></span>
+        } @else {
+          <span>קביעת התור</span>
+          <app-icon name="check" [size]="14"></app-icon>
+        }
+      </button>
+    </div>
+
+  </div>
+</div>

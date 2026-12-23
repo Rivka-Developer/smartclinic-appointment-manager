@@ -1,69 +1,124 @@
-/* CSS ייחודי לדף קביעת תור — layout משותף ב-week-calendar.component.css */
+/* קביעת תור ללקוחה. ה-layout של הלוח מגיע מ-week-calendar.component.css */
 
-/* ימים שעברו: שקיפות + פסים */
-:host ::ng-deep .day-morning.day-past,
-:host ::ng-deep .day-evening.day-past {
-  opacity: 0.55;
-  background: repeating-linear-gradient(-45deg, transparent, transparent 6px, rgba(0,0,0,0.03) 6px, rgba(0,0,0,0.03) 12px);
+.ltr { direction: ltr; unicode-bidi: isolate; }
+.muted { color: var(--text-muted); font-size: 0.88rem; }
+
+/* ─── מחוון שלבים ─────────────────────────────────────────────────────────── */
+.steps { max-width: 1180px; margin: 0 auto; padding: 24px 24px 0; }
+.steps ol { list-style: none; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.step {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.92rem; color: var(--text-muted);
+  &:not(:last-child)::after {
+    content: ''; width: 36px; height: 2px; background: var(--border-dark); margin-inline-start: 2px;
+  }
+}
+.step-num {
+  width: 30px; height: 30px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 0.88rem;
+  background: var(--border); color: var(--text-mid);
+}
+.step.active { color: var(--text-dark); font-weight: 700; }
+.step.active .step-num { background: var(--primary); color: white; }
+.step.done .step-num { background: var(--accent-hover); color: white; }
+
+/* ─── מעל הלוח ────────────────────────────────────────────────────────────── */
+.board-top { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+.duration-chip {
+  border: 1px solid #c7d2fe; background: var(--primary-50); color: var(--primary);
+  border-radius: 999px; padding: 6px 14px;
+  font-family: var(--font-body); font-size: 0.88rem; font-weight: 600; cursor: pointer;
+  &:hover { background: #e0e7ff; }
 }
 
-.past-badge {
-  position: absolute; top: 4px; left: 4px;
-  font-size: 0.6rem; font-weight: 700;
-  background: #9ca3af; color: white;
-  padding: 1px 5px; border-radius: 10px;
+.filters { display: flex; gap: 4px; background: var(--border); padding: 4px; border-radius: var(--radius-md); }
+.filter-btn {
+  border: 0; border-radius: var(--radius-sm); padding: 7px 16px;
+  font-family: var(--font-body); font-size: 0.88rem; cursor: pointer;
+  background: transparent; color: var(--text-mid);
+  &.active { background: white; color: var(--primary); font-weight: 700; box-shadow: var(--shadow-sm); }
 }
 
-.no-shifts { flex: 1; display: flex; align-items: center; justify-content: center; span { font-size: 0.7rem; color: var(--text-muted); font-style: italic; opacity: 0.6; } }
-.past-msg  { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #9ca3af; }
-.past-shift-block { border: 1.5px solid #d1d5db; border-radius: var(--radius-sm); padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; background: #f9fafb; cursor: not-allowed; }
-.past-shift-time  { font-size: 0.78rem; font-weight: 600; color: #9ca3af; direction: ltr; }
-.past-shift-label { font-size: 0.7rem; color: #9ca3af; }
+.legend { display: flex; gap: 16px; font-size: 0.8rem; color: var(--text-mid); align-items: center; flex-wrap: wrap; }
+.legend-item { display: inline-flex; gap: 6px; align-items: center; }
+.swatch { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+.swatch-rec  { background: var(--accent-light); border: 1.5px solid #047857; }
+.swatch-free { background: white; border: 1.5px solid var(--border-dark); }
 
-/* תורים קיימים של הלקוחה */
-.my-appt-block {
-  background: #ffffff;
-  border: 1.5px solid #1e5799;
-  border-radius: var(--radius-sm);
-  padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  cursor: pointer;
-  box-shadow: 0 1px 4px rgba(30,87,153,.12);
-  transition: all .2s;
-  &:hover { background: #f0f4fa; transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+.info-line { font-size: 0.82rem; color: var(--text-mid); }
+.info-warn { color: #92400e; }
+
+.alert {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  border-radius: var(--radius-md); padding: 12px 16px; font-size: 0.9rem;
+}
+.alert-error { background: var(--warn-light); color: #991b1b; }
+
+/* אין מקום השבוע */
+.no-room {
+  background: #fff7ed; border: 1px solid #fdba74; border-radius: var(--radius-lg);
+  padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;
+}
+.no-room-title { font-weight: 700; font-size: 1.05rem; color: #9a3412; }
+.suggestion {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  background: white; border-radius: var(--radius-md); padding: 12px 14px; font-size: 0.95rem;
 }
 
-.my-appt-badge {
-  font-size: 0.65rem;
-  font-weight: 700;
-  background: #1e5799;
-  color: white;
-  padding: 2px 7px;
-  border-radius: 10px;
-  align-self: flex-start;
-  letter-spacing: .3px;
+/* ─── עמודת יום ───────────────────────────────────────────────────────────── */
+.day-msg { padding: 20px 6px; text-align: center; color: var(--text-muted); font-size: 0.85rem; }
+
+.period { display: flex; flex-direction: column; gap: 6px; }
+.period + .period { margin-top: 8px; }
+.period-name { font-size: 0.75rem; font-weight: 700; color: var(--text-mid); margin: 0; }
+.period-empty { font-size: 0.8rem; color: var(--text-muted); padding: 4px 0; }
+
+.chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.chip {
+  height: 40px; border-radius: var(--radius-md);
+  font-family: var(--font-body); font-size: 0.95rem; font-weight: 600;
+  direction: ltr; cursor: pointer; transition: all .15s;
+  background: white; border: 1.5px solid var(--border-dark); color: var(--text-dark);
+  &:hover { border-color: var(--primary); background: var(--primary-50); }
+  &.recommended { background: var(--accent-light); border-color: #047857; color: #065f46; }
+  &.recommended:hover { background: #a7f3d0; }
 }
 
-.my-appt-time {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #1e5799;
-  direction: ltr;
+.more-btn {
+  border: 0; background: transparent; color: var(--primary);
+  font-family: var(--font-body); font-size: 0.8rem; font-weight: 600;
+  padding: 4px 0; text-decoration: underline; cursor: pointer; align-self: flex-start;
 }
 
-.my-appt-dur {
-  font-size: 0.72rem;
-  color: rgba(30,87,153,.75);
+.mine-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: var(--primary); color: white; border: 0; border-radius: var(--radius-md);
+  padding: 8px; font-family: var(--font-body); font-size: 0.85rem; cursor: pointer;
+  &:hover { background: var(--primary-light); }
 }
+.mine-badge { font-size: 0.7rem; font-weight: 700; opacity: .9; }
 
-/* בלוקים פנויים */
-.free-block {
-  background: #dbeafe; border: 1.5px solid #0369a1; border-radius: var(--radius-sm);
-  padding: 8px 10px; cursor: pointer; transition: all .2s; display: flex; flex-direction: column; gap: 2px;
-  &:hover { background: #bfdbfe; transform: translateY(-1px); box-shadow: var(--shadow-sm); }
-  &.evening { background: #d1fae5; border-color: #047857; &:hover { background: #a7f3d0; } }
+/* ─── מסך הצלחה ───────────────────────────────────────────────────────────── */
+.success {
+  max-width: 520px; margin: 24px auto 0; padding: 36px;
+  border-radius: var(--radius-xl);
+  display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center;
 }
-.block-time { font-size: 0.78rem; font-weight: 600; color: #0369a1; direction: ltr; .evening & { color: #047857; } }
-.block-dur  { font-size: 0.72rem; color: var(--text-muted); }
+.success-icon {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: var(--accent-light); color: #047857;
+  display: flex; align-items: center; justify-content: center;
+}
+.success-date { font-size: 1.15rem; font-weight: 600; }
+.success-time { font-size: 1.15rem; }
+.success-actions { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; justify-content: center; }
+
+/* ─── חלון פרטי התור שלי ──────────────────────────────────────────────────── */
+.details {
+  display: flex; flex-direction: column; gap: 6px;
+  background: var(--bg-light); border-radius: var(--radius-lg); padding: 16px; font-size: 1rem;
+}
+.details-note { margin-top: 12px; }

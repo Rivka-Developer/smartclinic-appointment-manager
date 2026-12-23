@@ -15,17 +15,22 @@
     </div>
   </div>
 
+  <!-- תוכן מה-parent שמוצג מעל הלוח (סינון, הודעות) -->
+  <ng-content select="[calendarTop]"></ng-content>
+
   <app-spinner [show]="loading" [text]="spinnerText" />
 
   @if (!loading) {
     <div class="cal-card card">
-      <div class="week-grid">
+      <div class="week-grid" [style.grid-template-columns]="gridColumns()">
 
         <!-- שורה 1: כותרות ימים -->
-        @for (day of internalWeekDays(); track day.date; let i = $index) {
+        @for (v of visibleDays(); track v.day.date; let col = $index) {
+          @let day = v.day;
+          @let i = v.index;
           <div
             class="day-header"
-            [class.first-col]="i === 0"
+            [class.first-col]="col === 0"
             [class.today]="day.isToday"
             [class.past]="day.isPast"
             [class.weekend]="day.isWeekend"
@@ -52,10 +57,12 @@
         }
 
         <!-- שורה 2: בוקר -->
-        @for (day of internalWeekDays(); track day.date; let i = $index) {
+        @for (v of visibleDays(); track v.day.date; let col = $index) {
+          @let day = v.day;
+          @let i = v.index;
           <div
             class="day-morning"
-            [class.first-col]="i === 0"
+            [class.first-col]="col === 0"
             [class.weekend]="day.isWeekend"
           >
             @if (dayMorningTpl) {
@@ -70,10 +77,12 @@
         <!-- שורה 3: ערב (אופציונלי) -->
         @if (hasAnyEvening) {
           <div class="period-divider-row"></div>
-          @for (day of internalWeekDays(); track day.date; let i = $index) {
+          @for (v of visibleDays(); track v.day.date; let col = $index) {
+            @let day = v.day;
+            @let i = v.index;
             <div
               class="day-evening"
-              [class.first-col]="i === 0"
+              [class.first-col]="col === 0"
               [class.weekend]="day.isWeekend"
             >
               @if (dayEveningTpl) {

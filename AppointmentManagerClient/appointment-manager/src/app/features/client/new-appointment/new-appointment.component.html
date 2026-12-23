@@ -1,95 +1,236 @@
-<app-week-calendar
-  title="קביעת תור חדש"
-  subtitle="בחרי בלוק זמן פנוי כדי להמשיך"
-  [loading]="loading()"
-  [hasAnyEvening]="hasAnyEveningBlocks()"
-  [minWeek]="0"
-  [maxWeek]="MAX_WEEKS"
-  spinnerText="טוען זמנים פנויים..."
-  (weekBuilt)="onWeekBuilt($event)"
->
+<!-- קביעת תור ללקוחה: משך → בחירת מועד → אישור -->
 
-  <!-- תג "עבר" בכותרת יום -->
-  <ng-template #dayHeaderExtra let-day>
-    @if (day.isPast) {
-      <span class="past-badge">עבר</span>
+<!-- מחוון שלבים -->
+<nav class="steps" aria-label="שלבי קביעת התור">
+  <ol>
+    @for (s of steps; track s.key; let idx = $index) {
+      <li class="step"
+          [class.active]="idx === stepIndex()"
+          [class.done]="idx < stepIndex()"
+          [attr.aria-current]="idx === stepIndex() ? 'step' : null">
+        <span class="step-num">{{ idx + 1 }}</span>
+        <span class="step-label">{{ s.label }}</span>
+      </li>
     }
-  </ng-template>
+  </ol>
+</nav>
 
-  <!-- תוכן בוקר -->
-  <ng-template #dayMorning let-day let-i="index">
-    @if (day.isWeekend) {
-      <div class="no-shifts"><span>סגור</span></div>
-    }
+<!-- ═══ שלב 1: משך ═══ -->
+@if (step() === 'duration') {
+  <div class="page-wrapper">
+    <app-duration-picker
+      [duration]="duration()"
+      (durationChange)="onDurationChange($event)"
+      [previousDuration]="previousDuration()"
+      [eveningMax]="eveningMax()"
+      (continued)="goToPick()"
+    />
+  </div>
+}
 
-    @if (!day.isWeekend && day.isPast) {
-      <div class="no-shifts past-msg">
-        <span>לא ניתן לקבוע תור לתאריך שעבר. אנא בחרי תאריך עתידי</span>
-      </div>
-    }
+<!-- ═══ שלב 2: לוח שבועי ═══ -->
+@if (step() === 'pick') {
+  <app-week-calendar
+    title="בחרי מועד"
+    subtitle="לחצי על שעה כדי לקבוע את התור"
+    [loading]="loading()"
+    [hasAnyEvening]="false"
+    [hideWeekend]="true"
+    [minWeek]="0"
+    [maxWeek]="MAX_WEEKS"
+    [initialWeek]="weekOffset()"
+    spinnerText="טוען שעות פנויות..."
+    (weekBuilt)="onWeekBuilt($event)"
+  >
 
-    @if (!day.isWeekend && !day.isPast) {
-      @if (weekDays()[i].loaded && (weekDays()[i].freeBlocks.length === 0 || isDateBlocked(day.date))) {
-        <div class="no-shifts">
-          @if (isDateBlocked(day.date)) {
-            <span>ניתן לתאם תורים החל מיום העסקים הבא בלבד (הרישום לכל יום נסגר ערב קודם בשעה 23:00)</span>
-          } @else {
-            <span>אין זמינות</span>
+    <!-- מעל הלוח: משך, סינון, מקרא והודעות -->
+    <div calendarTop class="board-top">
+      <div class="top-row">
+        <button type="button" class="duration-chip" (click)="goToDuration()">
+          משך: {{ duration() }} דקות · שינוי
+        </button>
+
+        <div class="filters" role="group" aria-label="סינון לפי חלק היום">
+          @for (f of filters; track f.key) {
+            <button type="button" class="filter-btn"
+                    [class.active]="filter() === f.key"
+                    [attr.aria-pressed]="filter() === f.key"
+                    (click)="filter.set(f.key)">{{ f.label }}</button>
           }
+        </div>
+
+        <div class="legend">
+          <span class="legend-item"><span class="swatch swatch-rec"></span>מומלץ (לא משאיר חור ביומן)</span>
+          <span class="legend-item"><span class="swatch swatch-free"></span>פנוי</span>
+        </div>
+      </div>
+
+      <p class="info-line">
+        הרישום לכל יום נסגר ערב קודם בשעה {{ week()?.lateBookingCutoffHour ?? 23 }}:00.
+      </p>
+      @for (note of maxNotes(); track note) {
+        <p class="info-line info-warn">{{ note }}</p>
+      }
+
+      @if (loadError()) {
+        <div class="alert alert-error" role="alert">
+          <span>לא הצלחנו לטעון את השעות הפנויות.</span>
+          <button type="button" class="btn btn-outline btn-sm" (click)="loadWeek()">נסי שוב</button>
         </div>
       }
 
-      @for (item of morningItems(weekDays()[i]); track $index) {
-        @if (item.kind === 'mine') {
-          <div class="my-appt-block" (click)="cancelAppt(item.appt)" title="לחצי לביטול התור">
-            <span class="my-appt-badge">✓ התור שלי</span>
-            <span class="my-appt-time">{{ formatTime(item.appt.startTime) }} – {{ formatTime(item.appt.endTime) }}</span>
-            <span class="my-appt-dur">{{ item.appt.durationMinutes }} דק׳</span>
-          </div>
-        } @else {
-          <div class="free-block" (click)="selectBlock(day.date, item.block)"
-               [title]="formatTime(item.block.start) + ' – ' + formatTime(item.block.end)">
-            <span class="block-time">{{ formatTime(item.block.start) }} – {{ formatTime(item.block.end) }}</span>
-            <span class="block-dur">{{ item.block.durationMinutes }} דקות</span>
-          </div>
+      <!-- אין מקום השבוע: הצעות -->
+      @if (!loading() && week() && !hasAnyTime()) {
+        <div class="no-room" role="status">
+          <div class="no-room-title">אין השבוע תור פנוי של {{ duration() }} דקות.</div>
+
+          @if (nextSuggestion(); as next) {
+            <div class="suggestion">
+              <span>{{ duration() }} דקות, הקרוב ביותר: <b>{{ next.text }}</b></span>
+              @if (next.reachable) {
+                <button type="button" class="btn btn-primary btn-sm" (click)="goToNextAvailable()">לשבוע הזה</button>
+              }
+            </div>
+          }
+
+          @if (week()!.maxDurationThisWeek; as shorter) {
+            <div class="suggestion">
+              <span>תור קצר יותר השבוע: <b>עד {{ shorter }} דקות</b></span>
+              <button type="button" class="btn btn-outline btn-sm" (click)="useShorterDuration(shorter)">
+                הציגי תורים של {{ shorter }} דק׳
+              </button>
+            </div>
+          }
+
+          @if (!nextSuggestion() && !week()!.maxDurationThisWeek) {
+            <p class="muted">לא מצאנו מקום גם בשבועות הקרובים. הזמינות מתעדכנת כל הזמן, כדאי לבדוק שוב מאוחר יותר.</p>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- עמודת יום -->
+    <ng-template #dayMorning let-day let-i="index">
+      @let data = dayData(i);
+      @if (data) {
+        @switch (data.status) {
+          @case ('Past') {
+            <div class="day-msg">עבר</div>
+          }
+          @case ('BookingClosed') {
+            <div class="day-msg">{{ day.isToday ? 'היום · הרישום סגור' : 'הרישום סגור' }}</div>
+          }
+          @case ('NoShifts') {
+            <div class="day-msg">אין תורים ביום הזה</div>
+          }
+        }
+
+        @if (data.status === 'Open' || data.status === 'Full' || mineOn(day.date).length > 0) {
+          @let dayPeriods = periods(i, day.date);
+          @for (p of dayPeriods; track p.key) {
+            <section class="period" [attr.aria-label]="p.name">
+              <h3 class="period-name">{{ p.name }}</h3>
+
+              @for (appt of p.mine; track appt.id) {
+                <button type="button" class="mine-btn" (click)="openDetails(appt)">
+                  <span class="mine-badge">התור שלי</span>
+                  <span class="ltr">{{ formatTime(appt.startTime) }}–{{ formatTime(appt.endTime) }}</span>
+                </button>
+              }
+
+              @if (p.times.length > 0) {
+                <div class="chips">
+                  @for (t of p.times; track t.start) {
+                    <button type="button" class="chip"
+                            [class.recommended]="t.isRecommended"
+                            [attr.aria-label]="timeAria(t)"
+                            (click)="selectTime(t)">{{ formatTime(t.start) }}</button>
+                  }
+                </div>
+              } @else if (p.mine.length === 0) {
+                <div class="period-empty">
+                  {{ p.exceedsMax ? 'המשך ארוך מהמותר בשעות האלה' : 'אין מקום' }}
+                </div>
+              }
+
+              @if (p.hiddenCount > 0) {
+                <button type="button" class="more-btn"
+                        [attr.aria-expanded]="p.expanded"
+                        (click)="toggleExpanded(p.key)">
+                  {{ p.expanded ? 'פחות שעות' : 'עוד ' + p.hiddenCount + ' שעות' }}
+                </button>
+              }
+            </section>
+          } @empty {
+            @if (data.status === 'Full') {
+              <div class="day-msg">אין מקום</div>
+            }
+          }
         }
       }
-    }
-  </ng-template>
+    </ng-template>
 
-  <!-- תוכן ערב -->
-  <ng-template #dayEvening let-day let-i="index">
-    @if (!day.isPast) {
-      @for (item of eveningItems(weekDays()[i]); track $index) {
-        @if (item.kind === 'mine') {
-          <div class="my-appt-block" (click)="cancelAppt(item.appt)" title="לחצי לביטול התור">
-            <span class="my-appt-badge">✓ התור שלי</span>
-            <span class="my-appt-time">{{ formatTime(item.appt.startTime) }} – {{ formatTime(item.appt.endTime) }}</span>
-            <span class="my-appt-dur">{{ item.appt.durationMinutes }} דק׳</span>
-          </div>
-        } @else {
-          <div class="free-block evening" (click)="selectBlock(day.date, item.block)"
-               [title]="formatTime(item.block.start) + ' – ' + formatTime(item.block.end)">
-            <span class="block-time">{{ formatTime(item.block.start) }} – {{ formatTime(item.block.end) }}</span>
-            <span class="block-dur">{{ item.block.durationMinutes }} דקות</span>
-          </div>
-        }
+  </app-week-calendar>
+}
+
+<!-- ═══ שלב 3: הצלחה ═══ -->
+@if (step() === 'success' && bookedSlot(); as slot) {
+  <div class="page-wrapper">
+    <div class="success card" role="status">
+      <div class="success-icon"><app-icon name="check" [size]="38" [strokeWidth]="2.5"></app-icon></div>
+      <h1 class="page-title">התור נקבע!</h1>
+      <div class="success-date">{{ hebrewCalendar.formatDateStr(slot.start) }}</div>
+      <div class="muted">{{ longDate(slot.start) }}</div>
+      <div class="success-time ltr">{{ timeRange(slot.start, slot.duration) }}</div>
+      <div class="muted">{{ slot.duration }} דקות · ניתן לבטל עד {{ cancelHours() }} שעות לפני התור</div>
+      <div class="success-actions">
+        <a class="btn btn-outline" routerLink="/client/my-appointments">לתורים שלי</a>
+        <button type="button" class="btn btn-primary" (click)="restart()">קביעת תור נוסף</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- חלון אישור תור -->
+@if (selectedStart(); as start) {
+  <app-booking-confirm-dialog
+    [start]="start"
+    [durationMinutes]="duration()"
+    [cancelHours]="cancelHours()"
+    (booked)="onBooked()"
+    (taken)="onSlotTaken()"
+    (closed)="selectedStart.set(null)"
+  />
+}
+
+<!-- חלון פרטי "התור שלי" -->
+@if (detailsAppt(); as appt) {
+  <div class="dialog-overlay" (click)="detailsAppt.set(null)">
+    <div class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="details-title" (click)="$event.stopPropagation()">
+      <h2 class="dialog-title" id="details-title">
+        <app-icon name="calendar" [size]="20"></app-icon>
+        התור שלי
+      </h2>
+      <div class="details">
+        <b>{{ hebrewCalendar.formatDateStr(appt.startTime) }}</b>
+        <span class="muted">{{ longDate(appt.startTime) }}</span>
+        <span class="ltr">{{ timeRange(appt.startTime, appt.durationMinutes) }}</span>
+        <span>{{ appt.durationMinutes }} דקות</span>
+      </div>
+      @if (!canCancel(appt)) {
+        <p class="muted details-note">לא ניתן לבטל פחות מ-{{ cancelHours() }} שעות לפני התור. לשינוי פני למרפאה.</p>
       }
-    }
-  </ng-template>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" (click)="detailsAppt.set(null)">סגירה</button>
+        @if (canCancel(appt)) {
+          <button type="button" class="btn btn-danger" (click)="askCancel(appt)">ביטול התור</button>
+        }
+      </div>
+    </div>
+  </div>
+}
 
-  <!-- Empty state -->
-  @if (!loading() && allEmpty()) {
-    <app-empty-state
-      icon="calendar"
-      title="לא נמצאו זמנים פנויים"
-      description="הזמינות עשויה להתעדכן בכל עת — כדאי לבדוק שוב מאוחר יותר או לנסות שבוע אחר"
-    />
-  }
-
-</app-week-calendar>
-
-<!-- דיאלוג ביטול תור -->
+<!-- חלון אישור ביטול -->
 @if (confirmAppt()) {
   <app-cancel-confirm-dialog
     [appointment]="confirmAppt()!"
@@ -97,16 +238,5 @@
     question="האם את בטוחה שברצונך לבטל את התור?"
     (confirmed)="confirmCancel()"
     (closed)="confirmAppt.set(null)"
-  />
-}
-
-<!-- דיאלוג קביעת תור (משותף) -->
-@if (showDialog() && selectedDate() && selectedBlock()) {
-  <app-booking-dialog
-    [date]="selectedDate()!"
-    [block]="selectedBlock()!"
-    [isAdmin]="false"
-    (booked)="onBooked()"
-    (closed)="showDialog.set(false)"
   />
 }
