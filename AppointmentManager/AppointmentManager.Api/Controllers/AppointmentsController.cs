@@ -89,6 +89,18 @@ namespace AppointmentManager.Api.Controllers
         }
 
         /// <summary>
+        /// שליפת שעות ההתחלה הפנויות לשבוע שלם, למשך תור מסוים - קריאה אחת לכל השבוע.
+        /// נתיב: GET api/appointments/week-start-times?weekStart=2026-12-27&durationMinutes=30
+        /// weekStart = תאריך כלשהו בשבוע (מנורמל ליום ראשון).
+        /// </summary>
+        [HttpGet("week-start-times")]
+        public async Task<IActionResult> GetWeekStartTimes([FromQuery] DateTime weekStart, [FromQuery] int durationMinutes)
+        {
+            var result = await availabilityService.GetWeekStartTimesAsync(DateTimeHelpers.AsUtc(weekStart), durationMinutes);
+            return result.IsSuccess ? Ok(result.Value) : result.ToActionResult();
+        }
+
+        /// <summary>
         /// שליפת הזמנים התפוסים ביום - לתצוגת "לקוח" (בלוקים מאוחדים).
         /// נתיב: GET api/appointments/client-view?date=2026-06-01
         /// </summary>

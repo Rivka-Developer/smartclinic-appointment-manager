@@ -43,17 +43,13 @@ public class AppointmentService(
         if (!validationResult.IsSuccess) return validationResult;
 
         // בדיקה: אין תורים בשישי ושבת
-        if (app.StartTime.DayOfWeek == DayOfWeek.Friday || app.StartTime.DayOfWeek == DayOfWeek.Saturday)
+        if (BookingRules.IsWeekend(app.StartTime))
             return Result.Failure(AppointmentErrors.WeekendNotAllowed);
 
         // תאריך T חסום להזמנה אם עברנו את שעת הסגירה שלו: (T - יום) ב-LateBookingCutoffHour
         var settings = await uow.Settings.GetSettingsAsync();
-        if (settings != null)
-        {
-            var cutoff = app.StartTime.Date.AddDays(-1).AddHours(settings.LateBookingCutoffHour);
-            if (DateTime.Now >= cutoff)
-                return Result.Failure(AppointmentErrors.LateNightCutoff);
-        }
+        if (settings != null && BookingRules.IsBookingClosed(app.StartTime, DateTime.Now, settings))
+            return Result.Failure(AppointmentErrors.LateNightCutoff);
 
         await uow.BeginTransactionAsync(IsolationLevel.ReadCommitted);
         try
@@ -93,7 +89,7 @@ public class AppointmentService(
         request = request with { StartTime = DateTimeHelpers.AsUtc(request.StartTime) };
 
         // בדיקה: אין תורים בשישי ושבת
-        if (request.StartTime.DayOfWeek == DayOfWeek.Friday || request.StartTime.DayOfWeek == DayOfWeek.Saturday)
+        if (BookingRules.IsWeekend(request.StartTime))
             return Result.Failure(AppointmentErrors.WeekendNotAllowed);
 
         await uow.BeginTransactionAsync(IsolationLevel.ReadCommitted);
@@ -162,8 +158,7 @@ public class AppointmentService(
         if (settings == null)
             return Result.Failure(AppointmentErrors.NotFound);
 
-        bool isEvening = app.StartTime.TimeOfDay >= settings.EveningStartTime;
-        int maxAllowed = isEvening ? settings.EveningMaxDuration : settings.MorningMaxDuration;
+        int maxAllowed = BookingRules.MaxDurationAt(app.StartTime.TimeOfDay, settings);
 
         if (app.DurationMinutes > maxAllowed)
         {

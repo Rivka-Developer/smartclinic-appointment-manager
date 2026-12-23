@@ -30,6 +30,13 @@ namespace AppointmentManager.Application.Interfaces
         Task<Result<AvailableSlotsResponse>> GetAvailableSlotsAsync(DateTime date);
 
         /// <summary>
+        /// מחזיר לשבוע שלם (ראשון עד שבת) את שעות ההתחלה שאפשר לקבוע בהן תור באורך durationMinutes.
+        /// כשאין אף שעה בשבוע: גם השעה הקרובה ביותר (עד 8 שבועות) והמשך הארוך ביותר שנכנס השבוע.
+        /// </summary>
+        /// <param name="weekStart">תאריך כלשהו בשבוע (מנורמל ליום ראשון)</param>
+        Task<Result<WeekStartTimesResponse>> GetWeekStartTimesAsync(DateTime weekStart, int durationMinutes);
+
+        /// <summary>
         /// מחשב את חלונות הזמן הפנויים מתוך משמרות ותורים קיימים.
         /// זהו האלגוריתם הבסיסי שכל שאר המתודות מסתמכות עליו.
         /// נחשף בממשק כדי לאפשר שימוש ישיר ובדיקות יחידה.

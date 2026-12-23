@@ -1,0 +1,296 @@
+// =====================================
+// קובץ: AvailabilityServiceWeekTests.cs
+// שכבה: Tests → Services
+// תפקיד: בדיקות לרשימת שעות ההתחלה השבועית (GetWeekStartTimesAsync / BuildDayStartTimes).
+//         כולל טסט עקביות: כל שעה שמוצגת ללקוחה עוברת גם את בדיקת ההזמנה (IsSlotAvailableAsync).
+// =====================================
+
+using AppointmentManager.Application.DTOs;
+using AppointmentManager.Application.Helpers;
+using AppointmentManager.Application.Services;
+using AppointmentManager.Domain;
+using AppointmentManager.Domain.Entities;
+using AppointmentManager.Domain.Interfaces;
+using Microsoft.Extensions.Caching.Memory;
+using Moq;
+
+namespace AppointmentManager.Tests.Services;
+
+public class AvailabilityServiceWeekTests
+{
+    private static readonly AvailabilityService PureSvc = new(null!, null!);
+
+    /// <summary>הגדרות בדיקה: באפר 10, חור מינימלי 15, ערב מ-16:00 עד 40 דקות.</summary>
+    private static SystemSettings Settings => new()
+    {
+        BufferTime = 10,
+        MinGapSize = 15,
+        MorningMaxDuration = 120,
+        EveningMaxDuration = 40,
+        EveningStartTime = new TimeSpan(16, 0, 0),
+        LateBookingCutoffHour = 23
+    };
+
+    // יום שני 1/6/2026, ו"עכשיו" רחוק לפניו - כדי שהיום לא ייחשב עבר או סגור
+    private static readonly DateTime Monday = new(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime LongBefore = new(2026, 5, 1, 12, 0, 0);
+
+    private static WorkShift Shift(DateTime date, int startHour, int endHour, int endMinute = 0) =>
+        new() { Date = date.Date, StartTime = new TimeSpan(startHour, 0, 0), EndTime = new TimeSpan(endHour, endMinute, 0) };
+
+    private static Appointment App(DateTime start, int duration) =>
+        new() { StartTime = start, DurationMinutes = duration, Status = AppointmentStatus.Scheduled };
+
+    /// <summary>יום ראשון עתידי (לפחות שבועיים קדימה), כדי שהטסטים לא יושפעו מהשעה בה הם רצים.</summary>
+    private static DateTime FutureSunday()
+    {
+        var d = DateTime.Now.Date.AddDays(14);
+        d = d.AddDays(-(int)d.DayOfWeek);
+        return DateTime.SpecifyKind(d, DateTimeKind.Utc);
+    }
+
+    // ─── BuildDayStartTimes: מצבי יום ─────────────────────────────────────────
+
+    [Fact]
+    public void BuildDay_Friday_IsWeekend()
+    {
+        var friday = Monday.AddDays(4);
+        var day = PureSvc.BuildDayStartTimes(friday, [Shift(friday, 9, 12)], [], Settings, 30, LongBefore);
+        Assert.Equal(DayBookingStatus.Weekend, day.Status);
+        Assert.Empty(day.Times);
+    }
+
+    [Fact]
+    public void BuildDay_DateBeforeToday_IsPast()
+    {
+        var day = PureSvc.BuildDayStartTimes(Monday, [Shift(Monday, 9, 12)], [], Settings, 30, Monday.AddDays(1).AddHours(10));
+        Assert.Equal(DayBookingStatus.Past, day.Status);
+    }
+
+    [Fact]
+    public void BuildDay_AfterCutoffOfPreviousDay_IsBookingClosed()
+    {
+        var sundayAt2300 = Monday.AddDays(-1).AddHours(23);
+        var day = PureSvc.BuildDayStartTimes(Monday, [Shift(Monday, 9, 12)], [], Settings, 30, sundayAt2300);
+        Assert.Equal(DayBookingStatus.BookingClosed, day.Status);
+    }
+
+    [Fact]
+    public void BuildDay_BeforeCutoffOfPreviousDay_IsOpen()
+    {
+        var sundayAt2255 = Monday.AddDays(-1).AddHours(22).AddMinutes(55);
+        var day = PureSvc.BuildDayStartTimes(Monday, [Shift(Monday, 9, 12)], [], Settings, 30, sundayAt2255);
+        Assert.Equal(DayBookingStatus.Open, day.Status);
+    }
+
+    [Fact]
+    public void BuildDay_NoShifts_IsNoShifts()
+    {
+        var day = PureSvc.BuildDayStartTimes(Monday, [], [], Settings, 30, LongBefore);
+        Assert.Equal(DayBookingStatus.NoShifts, day.Status);
+    }
+
+    // ─── BuildDayStartTimes: השעות עצמן ───────────────────────────────────────
+
+    /// <summary>
+    /// משמרת 09:00–12:00, תור 30 דק' + באפר 10 → התחלה אחרונה 11:20.
+    /// מוצגות: 09:00 (מומלצת), כל רבע שעה עד 11:00, ו-11:20 (מומלצת, צמודה לסוף).
+    /// 11:15 לא מוצגת: היא משאירה חור של 5 דקות (קטן מ-15).
+    /// </summary>
+    [Fact]
+    public void BuildDay_EmptyMorningShift_ReturnsRecommendedEdgesAndQuarterHours()
+    {
+        var day = PureSvc.BuildDayStartTimes(Monday, [Shift(Monday, 9, 12)], [], Settings, 30, LongBefore);
+
+        Assert.Equal(DayBookingStatus.Open, day.Status);
+        var starts = day.Times.Select(t => t.Start.TimeOfDay).ToList();
+
+        Assert.Equal(new TimeSpan(9, 0, 0), starts.First());
+        Assert.Equal(new TimeSpan(11, 20, 0), starts.Last());
+        Assert.Contains(new TimeSpan(11, 0, 0), starts);
+        Assert.DoesNotContain(new TimeSpan(11, 15, 0), starts);
+        Assert.DoesNotContain(new TimeSpan(9, 5, 0), starts); // לא רבע שעה ולא מומלצת
+        Assert.Equal(10, starts.Count);
+
+        Assert.True(day.Times.First().IsRecommended);
+        Assert.True(day.Times.Last().IsRecommended);
+        Assert.False(day.Times.Single(t => t.Start.TimeOfDay == new TimeSpan(10, 0, 0)).IsRecommended);
+        Assert.All(day.Times, t => Assert.Equal(DayPart.Morning, t.Part));
+    }
+
+    /// <summary>התור הקיים חוסם את השעות שלו ואת הבאפר שאחריו.</summary>
+    [Fact]
+    public void BuildDay_WithExistingAppointment_SkipsBusyTime()
+    {
+        var apps = new[] { App(Monday.AddHours(10), 30) }; // תפוס 10:00–10:40 כולל באפר
+        var day = PureSvc.BuildDayStartTimes(Monday, [Shift(Monday, 9, 12)], apps, Settings, 20, LongBefore);
+        var starts = day.Times.Select(t => t.Start.TimeOfDay).ToList();
+
+        Assert.Contains(new TimeSpan(10, 40, 0), starts);   // צמודה לסוף התור הקיים - מומלצת
+        Assert.DoesNotContain(new TimeSpan(10, 15, 0), starts);
+        Assert.Contains(new TimeSpan(9, 30, 0), starts);    // 09:30 + 30 = 10:00 בדיוק לפני התור
+    }
+
+    /// <summary>משמרת ערב בלבד ותור של 45 דק' (מעל מקסימום הערב 40) → אין שעות, ודגל חריגה בערב.</summary>
+    [Fact]
+    public void BuildDay_EveningOnly_DurationAboveEveningMax_IsFullWithFlag()
+    {
+        var day = PureSvc.BuildDayStartTimes(Monday, [Shift(Monday, 17, 20)], [], Settings, 45, LongBefore);
+
+        Assert.Equal(DayBookingStatus.Full, day.Status);
+        Assert.Empty(day.Times);
+        Assert.True(day.EveningExceedsMax);
+        Assert.False(day.MorningExceedsMax);
+    }
+
+    /// <summary>משמרת שחוצה את תחילת הערב: שעות ערב מסומנות Evening ונחסמות מעל המקסימום.</summary>
+    [Fact]
+    public void BuildDay_ShiftCrossingEveningStart_SplitsParts()
+    {
+        var day = PureSvc.BuildDayStartTimes(Monday, [Shift(Monday, 14, 18)], [], Settings, 30, LongBefore);
+
+        Assert.Contains(day.Times, t => t.Part == DayPart.Morning && t.Start.TimeOfDay < new TimeSpan(16, 0, 0));
+        Assert.Contains(day.Times, t => t.Part == DayPart.Evening && t.Start.TimeOfDay >= new TimeSpan(16, 0, 0));
+
+        var longDay = PureSvc.BuildDayStartTimes(Monday, [Shift(Monday, 14, 18)], [], Settings, 60, LongBefore);
+        Assert.All(longDay.Times, t => Assert.Equal(DayPart.Morning, t.Part));
+        Assert.True(longDay.EveningExceedsMax);
+    }
+
+    // ─── GetWeekStartTimesAsync עם בסיס נתונים מדומה ──────────────────────────
+
+    private static AvailabilityService ServiceWith(List<WorkShift> shifts, List<Appointment> apps, SystemSettings settings)
+    {
+        var shiftRepo = new Mock<IWorkShiftRepository>();
+        shiftRepo.Setup(r => r.GetByDateRangeAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
+            .ReturnsAsync((DateTime s, DateTime e) => shifts.Where(x => x.Date >= s && x.Date <= e).ToList());
+        shiftRepo.Setup(r => r.GetSortedShiftsByDateAsync(It.IsAny<DateTime>()))
+            .ReturnsAsync((DateTime d) => shifts.Where(x => x.Date.Date == d.Date).OrderBy(x => x.StartTime).ToList());
+
+        var appRepo = new Mock<IAppointmentRepository>();
+        appRepo.Setup(r => r.GetByDateRangeAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
+            .ReturnsAsync((DateTime s, DateTime e) => apps.Where(a => a.StartTime >= s && a.StartTime <= e).ToList());
+        appRepo.Setup(r => r.GetActiveAppointmentsByDateAsync(It.IsAny<DateTime>()))
+            .ReturnsAsync((DateTime d) => apps.Where(a => a.StartTime.Date == d.Date).OrderBy(a => a.StartTime).ToList());
+
+        var settingsRepo = new Mock<ISettingsRepository>();
+        settingsRepo.Setup(r => r.GetSettingsAsync()).ReturnsAsync(settings);
+
+        var uow = new Mock<IUnitOfWork>();
+        uow.Setup(u => u.Shifts).Returns(shiftRepo.Object);
+        uow.Setup(u => u.Appointments).Returns(appRepo.Object);
+        uow.Setup(u => u.Settings).Returns(settingsRepo.Object);
+
+        return new AvailabilityService(uow.Object, new MemoryCache(new MemoryCacheOptions()));
+    }
+
+    /// <summary>
+    /// טסט עקביות: לכל משך, כל שעה שהרשימה השבועית מציגה עוברת את כל בדיקות ההזמנה:
+    /// IsSlotAvailableAsync, Appointment.Validate, סופ"ש, שעת סגירה ומקסימום בוקר/ערב.
+    /// </summary>
+    [Theory]
+    [InlineData(5)]
+    [InlineData(15)]
+    [InlineData(30)]
+    [InlineData(40)]
+    [InlineData(45)]
+    [InlineData(90)]
+    [InlineData(120)]
+    public async Task WeekStartTimes_EveryListedTime_PassesBookingCheck(int duration)
+    {
+        var sunday = FutureSunday();
+        var settings = Settings;
+        var shifts = new List<WorkShift>();
+        var apps = new List<Appointment>();
+
+        for (int i = 0; i < 7; i++) // כולל שישי-שבת, שצריכים לצאת בלי שעות
+        {
+            var day = sunday.AddDays(i);
+            shifts.Add(Shift(day, 8, 13));
+            shifts.Add(Shift(day, 12, 14, 30));   // חופפת לקודמת
+            shifts.Add(Shift(day, 15, 21, 35));   // חוצה את תחילת הערב, סוף לא עגול
+            apps.Add(App(day.AddHours(9).AddMinutes(5), 25));
+            apps.Add(App(day.AddHours(10).AddMinutes(10), 50));
+            apps.Add(App(day.AddHours(17).AddMinutes(20), 15));
+        }
+
+        var svc = ServiceWith(shifts, apps, settings);
+        var result = await svc.GetWeekStartTimesAsync(sunday.AddDays(3), duration); // יום באמצע השבוע → מנורמל
+
+        Assert.True(result.IsSuccess);
+        var week = result.Value;
+        Assert.Equal(sunday, week.WeekStart);
+        Assert.Equal(7, week.Days.Count);
+        Assert.Equal(DayBookingStatus.Weekend, week.Days[5].Status);
+        Assert.Equal(DayBookingStatus.Weekend, week.Days[6].Status);
+
+        var allTimes = week.Days.SelectMany(d => d.Times).ToList();
+        Assert.NotEmpty(allTimes);
+
+        foreach (var t in allTimes)
+        {
+            var slot = await svc.IsSlotAvailableAsync(t.Start, duration);
+            Assert.True(slot.IsSuccess, $"{t.Start:yyyy-MM-dd HH:mm} למשך {duration} נדחתה: {slot.Error?.Code}");
+
+            var app = new Appointment { StartTime = t.Start, DurationMinutes = duration };
+            Assert.True(app.Validate().IsSuccess);
+            Assert.False(BookingRules.IsWeekend(t.Start));
+            Assert.False(BookingRules.IsBookingClosed(t.Start, DateTime.Now, settings));
+            Assert.True(duration <= BookingRules.MaxDurationAt(t.Start.TimeOfDay, settings));
+        }
+
+        // כשיש שעות בשבוע - לא מציעים חלופות
+        Assert.Null(week.NextAvailable);
+        Assert.Null(week.MaxDurationThisWeek);
+    }
+
+    /// <summary>
+    /// אין מקום לתור של 60 דק' השבוע (רק רווחים של 40 דק') →
+    /// MaxDurationThisWeek = 30 (30 + באפר 10 = 40), ו-NextAvailable = ראשון הבא 09:00.
+    /// </summary>
+    [Fact]
+    public async Task WeekStartTimes_NoRoomThisWeek_SuggestsShorterDurationAndNextSlot()
+    {
+        var sunday = FutureSunday();
+        var shifts = new List<WorkShift>
+        {
+            Shift(sunday, 9, 9, 40),                // השבוע: רק 40 דקות
+            Shift(sunday.AddDays(2), 9, 9, 40),
+            Shift(sunday.AddDays(7), 9, 12),        // שבוע הבא: מקום פנוי
+        };
+
+        var svc = ServiceWith(shifts, [], Settings);
+        var result = await svc.GetWeekStartTimesAsync(sunday, 60);
+
+        Assert.True(result.IsSuccess);
+        Assert.All(result.Value.Days, d => Assert.Empty(d.Times));
+        Assert.Equal(30, result.Value.MaxDurationThisWeek);
+        Assert.Equal(sunday.AddDays(7).AddHours(9), result.Value.NextAvailable);
+    }
+
+    [Fact]
+    public async Task WeekStartTimes_NothingInLookahead_ReturnsNulls()
+    {
+        var svc = ServiceWith([], [], Settings);
+        var result = await svc.GetWeekStartTimesAsync(FutureSunday(), 30);
+
+        Assert.True(result.IsSuccess);
+        Assert.Null(result.Value.NextAvailable);
+        Assert.Null(result.Value.MaxDurationThisWeek);
+        Assert.All(result.Value.Days.Take(5), d => Assert.Equal(DayBookingStatus.NoShifts, d.Status));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    [InlineData(125)]
+    [InlineData(-5)]
+    public async Task WeekStartTimes_InvalidDuration_Fails(int duration)
+    {
+        var svc = ServiceWith([], [], Settings);
+        var result = await svc.GetWeekStartTimesAsync(FutureSunday(), duration);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Duration.Invalid", result.Error.Code);
+    }
+}

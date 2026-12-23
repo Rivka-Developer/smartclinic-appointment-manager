@@ -40,6 +40,162 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
         return settings;
     }
 
+    /// <summary>כמה ימים קדימה מחפשים "השעה הקרובה ביותר" כשאין מקום בשבוע (8 שבועות).</summary>
+    private const int NextAvailableLookaheadDays = 56;
+
+    /// <summary>
+    /// מחזיר לשבוע שלם (ראשון עד שבת) את שעות ההתחלה שאפשר לקבוע בהן תור באורך durationMinutes.
+    /// שתי שאילתות לכל השבוע (משמרות + תורים). כשאין אף שעה בשבוע מחפש גם את
+    /// השעה הקרובה ביותר בשבועות הבאים ואת המשך הארוך ביותר שכן נכנס השבוע.
+    /// </summary>
+    public async Task<Result<WeekStartTimesResponse>> GetWeekStartTimesAsync(DateTime weekStart, int durationMinutes)
+    {
+        if (!BookingRules.IsValidDuration(durationMinutes))
+            return Result.Failure<WeekStartTimesResponse>(Error.Validation("Duration.Invalid",
+                $"משך התור חייב להיות בין {BookingRules.MinDuration} ל-{BookingRules.MaxDuration} דקות, בקפיצות של {BookingRules.DurationStep}."));
+
+        var settings = await GetCachedSettingsAsync();
+        if (settings == null)
+            return Result.Failure<WeekStartTimesResponse>(Error.NotFound("Settings.NotFound", "הגדרות מערכת לא נמצאו"));
+
+        // נרמול ליום ראשון של אותו שבוע
+        var sunday = DateTimeHelpers.AsUtc(weekStart.Date.AddDays(-(int)weekStart.DayOfWeek));
+
+        // אותו "עכשיו" שבדיקת ההזמנה משתמשת בו לשעת הסגירה (DateTime.Now ב-BookAppointmentAsync).
+        // לבדיקת "שעה שעברה" הוא מחמיר או שווה ל-DateTime.UtcNow של Appointment.Validate.
+        var now = DateTime.Now;
+
+        var (shifts, apps) = await LoadRangeAsync(sunday, 7);
+        var days = BuildDays(sunday, 7, shifts, apps, settings, durationMinutes, now);
+
+        DateTime? nextAvailable = null;
+        int? maxDurationThisWeek = null;
+
+        if (days.All(d => d.Times.Count == 0))
+        {
+            maxDurationThisWeek = FindLongestDurationWithStart(sunday, 7, shifts, apps, settings, durationMinutes, now);
+
+            var searchFrom = sunday.AddDays(7);
+            var today = DateTimeHelpers.AsUtc(now.Date);
+            if (searchFrom < today) searchFrom = today;
+
+            var (futureShifts, futureApps) = await LoadRangeAsync(searchFrom, NextAvailableLookaheadDays);
+            nextAvailable = BuildDays(searchFrom, NextAvailableLookaheadDays, futureShifts, futureApps, settings, durationMinutes, now)
+                .SelectMany(d => d.Times)
+                .Select(t => (DateTime?)t.Start)
+                .FirstOrDefault();
+        }
+
+        return Result.Success(new WeekStartTimesResponse(
+            sunday,
+            durationMinutes,
+            settings.MorningMaxDuration,
+            settings.EveningMaxDuration,
+            settings.EveningStartTime,
+            settings.LateBookingCutoffHour,
+            days,
+            nextAvailable,
+            maxDurationThisWeek));
+    }
+
+    /// <summary>שאילתה אחת למשמרות ואחת לתורים עבור טווח של dayCount ימים מ-from.</summary>
+    private async Task<(List<WorkShift> Shifts, List<Appointment> Apps)> LoadRangeAsync(DateTime from, int dayCount)
+    {
+        var lastDay = from.AddDays(dayCount - 1);
+        var shifts = await unitOfWork.Shifts.GetByDateRangeAsync(from, lastDay);
+        // תורים מתחילים תמיד בכפולות של 5 דקות, ולכן 23:59 מכסה את כל היום האחרון
+        var apps = await unitOfWork.Appointments.GetByDateRangeAsync(from, lastDay.AddHours(23).AddMinutes(59));
+        return (shifts.ToList(), apps.Where(a => a.Status == AppointmentStatus.Scheduled).ToList());
+    }
+
+    /// <summary>בונה את ימי הטווח מתוך נתונים שכבר נשלפו (ללא גישה לבסיס הנתונים).</summary>
+    public List<DayStartTimes> BuildDays(
+        DateTime from, int dayCount,
+        IEnumerable<WorkShift> shifts, IEnumerable<Appointment> apps,
+        SystemSettings settings, int durationMinutes, DateTime now)
+    {
+        // קיבוץ לפי יום - בדיוק כמו השליפה היומית שבדיקת ההזמנה עושה
+        var shiftsByDay = shifts.GroupBy(s => s.Date.Date).ToDictionary(g => g.Key, g => g.ToList());
+        var appsByDay = apps.GroupBy(a => a.StartTime.Date).ToDictionary(g => g.Key, g => g.ToList());
+
+        var days = new List<DayStartTimes>(dayCount);
+        for (int i = 0; i < dayCount; i++)
+        {
+            var date = from.Date.AddDays(i);
+            days.Add(BuildDayStartTimes(
+                DateTimeHelpers.AsUtc(date),
+                shiftsByDay.GetValueOrDefault(date) ?? [],
+                appsByDay.GetValueOrDefault(date) ?? [],
+                settings, durationMinutes, now));
+        }
+        return days;
+    }
+
+    /// <summary>
+    /// מחשב יום אחד: מצב, שעות התחלה חוקיות, ודגלי חריגה ממקסימום בוקר/ערב.
+    /// כל שעה ברשימה עוברת את אותם כללים שבדיקת ההזמנה בודקת (BookingRules).
+    /// מוצגות השעות המומלצות (צמודות לתחילת/סוף רווח) וכל רבע שעה עגול.
+    /// </summary>
+    public DayStartTimes BuildDayStartTimes(
+        DateTime date,
+        IReadOnlyCollection<WorkShift> dayShifts,
+        IReadOnlyCollection<Appointment> dayApps,
+        SystemSettings settings, int durationMinutes, DateTime now)
+    {
+        DayStartTimes Day(DayBookingStatus status, List<StartTimeOption>? times = null, bool morningExceeds = false, bool eveningExceeds = false) =>
+            new(date, status, times ?? [], morningExceeds, eveningExceeds);
+
+        if (date.Date < now.Date) return Day(DayBookingStatus.Past);
+        if (BookingRules.IsWeekend(date)) return Day(DayBookingStatus.Weekend);
+        if (BookingRules.IsBookingClosed(date, now, settings)) return Day(DayBookingStatus.BookingClosed);
+        if (dayShifts.Count == 0) return Day(DayBookingStatus.NoShifts);
+
+        bool hasMorning = dayShifts.Any(s => s.StartTime < settings.EveningStartTime);
+        bool hasEvening = dayShifts.Any(s => s.EndTime > settings.EveningStartTime);
+        bool morningExceeds = hasMorning && durationMinutes > settings.MorningMaxDuration;
+        bool eveningExceeds = hasEvening && durationMinutes > settings.EveningMaxDuration;
+
+        var freeBlocks = CalculateFreeBlocks(dayShifts, dayApps, settings);
+        var notBefore = DateTimeHelpers.RoundUpTo5Minutes(now);
+        var totalNeeded = durationMinutes + settings.BufferTime;
+        var times = new List<StartTimeOption>();
+
+        foreach (var block in freeBlocks)
+        {
+            var earliest = DateTimeHelpers.RoundUpTo5Minutes(block.Start < notBefore ? notBefore : block.Start);
+            earliest = DateTime.SpecifyKind(earliest, block.Start.Kind);
+            var latest = block.End.AddMinutes(-totalNeeded); // התחלה שמסיימת בדיוק בסוף הרווח
+
+            for (var t = earliest; t <= latest; t = t.AddMinutes(BookingRules.DurationStep))
+            {
+                if (durationMinutes > BookingRules.MaxDurationAt(t.TimeOfDay, settings)) continue;
+                if (!BookingRules.CheckSlotFit(freeBlocks, t, durationMinutes, settings).IsSuccess) continue;
+
+                bool isRecommended = t == block.Start || t == latest;
+                if (!isRecommended && t.Minute % 15 != 0) continue;
+
+                var part = BookingRules.IsEvening(t.TimeOfDay, settings) ? DayPart.Evening : DayPart.Morning;
+                times.Add(new StartTimeOption(t, part, isRecommended));
+            }
+        }
+
+        return Day(times.Count > 0 ? DayBookingStatus.Open : DayBookingStatus.Full, times, morningExceeds, eveningExceeds);
+    }
+
+    /// <summary>המשך הארוך ביותר שקצר מ-requestedDuration ויש לו לפחות שעה אחת בטווח, או null.</summary>
+    private int? FindLongestDurationWithStart(
+        DateTime from, int dayCount,
+        List<WorkShift> shifts, List<Appointment> apps,
+        SystemSettings settings, int requestedDuration, DateTime now)
+    {
+        for (int d = requestedDuration - BookingRules.DurationStep; d >= BookingRules.MinDuration; d -= BookingRules.DurationStep)
+        {
+            if (BuildDays(from, dayCount, shifts, apps, settings, d, now).Any(day => day.Times.Count > 0))
+                return d;
+        }
+        return null;
+    }
+
     /// <summary>
     /// מחשב ומחזיר את כל חלונות הזמן הפנויים עבור תאריך ספציפי.
     /// לימים שעברו מוצגים כל הבלוקים; להיום ועתיד מסננים לפי הזמן הנוכחי.
@@ -70,8 +226,7 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
                 int effectiveDuration = (int)(b.End - effectiveStart).TotalMinutes; // משך בפועל
 
                 // קביעת מקסימום לפי שעה ביום
-                bool isEvening = effectiveStart.TimeOfDay >= settings.EveningStartTime;
-                int maxAllowed = isEvening ? settings.EveningMaxDuration : settings.MorningMaxDuration;
+                int maxAllowed = BookingRules.MaxDurationAt(effectiveStart.TimeOfDay, settings);
 
                 // בניית רשימת משכים חוקיים (כפולות של 5 שמשאירות Gap מספיק)
                 var validDurations = new List<int>();
@@ -331,29 +486,8 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
         var shifts = await unitOfWork.Shifts.GetSortedShiftsByDateAsync(start.Date);
         var apps = await unitOfWork.Appointments.GetActiveAppointmentsByDateAsync(start.Date);
 
-        // חישוב חלונות פנויים
+        // חישוב חלונות פנויים ובדיקה לפי הכלל המשותף (אותו כלל שבונה את רשימת השעות השבועית)
         var freeBlocks = CalculateFreeBlocks(shifts, apps, settings);
-        var totalNeeded = durationMinutes + settings.BufferTime; // סך הזמן הנדרש
-        var endTimeWithBuffer = start.AddMinutes(totalNeeded);   // סוף התור כולל באפר
-
-        // חיפוש חלון שמכיל את הסלוט הנדרש לחלוטין
-        // start >= b.Start = התחלה תקינה | endTimeWithBuffer <= b.End = סוף תקין
-        var targetBlock = freeBlocks.FirstOrDefault(b => start >= b.Start && endTimeWithBuffer <= b.End);
-
-        if (targetBlock == null)
-            return Result.Failure(AppointmentErrors.NoSlotFound); // לא נמצא חלון מתאים
-
-        // בדיקת Gap: האם נוצרים חורים קטנים מדי לפני/אחרי התור?
-        double gapBefore = (start - targetBlock.Start).TotalMinutes;         // חור לפני
-        double gapAfter = (targetBlock.End - endTimeWithBuffer).TotalMinutes; // חור אחרי
-
-        // חור > 0 ו-< MinGapSize = חור בלתי-שימושי
-        if ((gapBefore > 0 && gapBefore < settings.MinGapSize) ||
-            (gapAfter > 0 && gapAfter < settings.MinGapSize))
-        {
-            return Result.Failure(AppointmentErrors.SmallGap);
-        }
-
-        return Result.Success(); // הכל תקין - הסלוט זמין
+        return BookingRules.CheckSlotFit(freeBlocks, start, durationMinutes, settings);
     }
 }
