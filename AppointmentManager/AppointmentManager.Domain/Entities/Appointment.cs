@@ -85,8 +85,8 @@ namespace AppointmentManager.Domain.Entities
         public Result Validate()
         {
             // בדיקה 1: האם זמן התחלת התור הוא בעבר?
-            // DateTime.UtcNow = הזמן הנוכחי בפורמט UTC
-            if (StartTime < DateTime.UtcNow)
+            // IsraelClock.Now = השעה הנוכחית בישראל, כמו שעות התורים
+            if (StartTime < IsraelClock.Now)
                 return Result.Failure(AppointmentErrors.PastDate); // שגיאה: לא ניתן לקבוע תור בעבר
 
             // בדיקה 2: האם הדקות הן כפולה של 5? (לדוגמה: 10:00, 10:05, 10:10... ולא 10:03)

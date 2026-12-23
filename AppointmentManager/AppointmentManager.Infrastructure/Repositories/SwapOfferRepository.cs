@@ -4,6 +4,7 @@
 // תפקיד: גישה לנתוני הצעות החלפת תורים.
 // =====================================
 
+using AppointmentManager.Domain.Common;
 using AppointmentManager.Domain;
 using AppointmentManager.Domain.Entities;
 using AppointmentManager.Domain.Interfaces;
@@ -23,7 +24,7 @@ namespace AppointmentManager.Infrastructure.Repositories
         /// </summary>
         public async Task<IEnumerable<SwapOffer>> GetActiveOffersAsync()
         {
-            var now = DateTime.UtcNow;
+            var now = IsraelClock.Now;
             var ceiling = now.AddHours(24);
 
             return await _context.SwapOffers

@@ -61,9 +61,8 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
         // נרמול ליום ראשון של אותו שבוע
         var sunday = DateTimeHelpers.AsUtc(weekStart.Date.AddDays(-(int)weekStart.DayOfWeek));
 
-        // אותו "עכשיו" שבדיקת ההזמנה משתמשת בו לשעת הסגירה (DateTime.Now ב-BookAppointmentAsync).
-        // לבדיקת "שעה שעברה" הוא מחמיר או שווה ל-DateTime.UtcNow של Appointment.Validate.
-        var now = DateTime.Now;
+        // שעון ישראל, כמו שעות התורים - אותו "עכשיו" שבדיקת ההזמנה משתמשת בו.
+        var now = IsraelClock.Now;
 
         var (shifts, apps) = await LoadRangeAsync(sunday, 7);
         var days = BuildDays(sunday, 7, shifts, apps, settings, durationMinutes, now);
@@ -211,8 +210,8 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
             return Result.Failure<AvailableSlotsResponse>(Error.NotFound("Settings.NotFound", "הגדרות מערכת לא נמצאו"));
 
         // לימים שעברו אין סינון (DateTime.MinValue = בלי סף); להיום ועתיד מסננים לפי הזמן הנוכחי
-        bool isPastDate = date.Date < DateTime.Today;
-        var notBefore = isPastDate ? DateTime.MinValue : DateTimeHelpers.RoundUpTo5Minutes(DateTime.UtcNow);
+        bool isPastDate = date.Date < IsraelClock.Now.Date;
+        var notBefore = isPastDate ? DateTime.MinValue : DateTimeHelpers.RoundUpTo5Minutes(IsraelClock.Now);
 
         // חישוב בלוקים פנויים (מסנן בלוקים שמסתיימים לפני notBefore)
         var freeBlocks = CalculateFreeBlocks(shifts, apps, settings, notBefore: notBefore);
@@ -289,8 +288,8 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
             return Result.Failure<PlacementOptionsResponse>(Error.NotFound("Block.NotFound", "הבלוק הנבחר כבר אינו פנוי במערכת"));
 
         // שלב 4: הצמדת תחילת הבלוק לזמן הנוכחי אם צריך (כמו ב-GetAvailableSlotsAsync)
-        bool isPastDate = date.Date < DateTime.Today;
-        var notBefore = isPastDate ? DateTime.MinValue : DateTimeHelpers.RoundUpTo5Minutes(DateTime.UtcNow);
+        bool isPastDate = date.Date < IsraelClock.Now.Date;
+        var notBefore = isPastDate ? DateTime.MinValue : DateTimeHelpers.RoundUpTo5Minutes(IsraelClock.Now);
         var effectiveStart = rawBlock.Start < notBefore ? notBefore : rawBlock.Start;
 
         if (effectiveStart >= rawBlock.End)

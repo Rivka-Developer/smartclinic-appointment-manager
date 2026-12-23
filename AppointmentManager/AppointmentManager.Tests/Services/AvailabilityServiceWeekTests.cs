@@ -5,6 +5,7 @@
 //         כולל טסט עקביות: כל שעה שמוצגת ללקוחה עוברת גם את בדיקת ההזמנה (IsSlotAvailableAsync).
 // =====================================
 
+using AppointmentManager.Domain.Common;
 using AppointmentManager.Application.DTOs;
 using AppointmentManager.Application.Helpers;
 using AppointmentManager.Application.Services;
@@ -44,7 +45,7 @@ public class AvailabilityServiceWeekTests
     /// <summary>יום ראשון עתידי (לפחות שבועיים קדימה), כדי שהטסטים לא יושפעו מהשעה בה הם רצים.</summary>
     private static DateTime FutureSunday()
     {
-        var d = DateTime.Now.Date.AddDays(14);
+        var d = IsraelClock.Now.Date.AddDays(14);
         d = d.AddDays(-(int)d.DayOfWeek);
         return DateTime.SpecifyKind(d, DateTimeKind.Utc);
     }
@@ -235,7 +236,7 @@ public class AvailabilityServiceWeekTests
             var app = new Appointment { StartTime = t.Start, DurationMinutes = duration };
             Assert.True(app.Validate().IsSuccess);
             Assert.False(BookingRules.IsWeekend(t.Start));
-            Assert.False(BookingRules.IsBookingClosed(t.Start, DateTime.Now, settings));
+            Assert.False(BookingRules.IsBookingClosed(t.Start, IsraelClock.Now, settings));
             Assert.True(duration <= BookingRules.MaxDurationAt(t.Start.TimeOfDay, settings));
         }
 

@@ -7,6 +7,7 @@
 //         ולכן לא ניתן להשתמש ב-Scoped Services ישירות - צריך ליצור scope חדש.
 // =====================================
 
+using AppointmentManager.Domain.Common;
 using AppointmentManager.Application.Helpers;
 using AppointmentManager.Application.Interfaces;
 using AppointmentManager.Domain.Interfaces;
@@ -37,7 +38,7 @@ public class BackgroundJobService(IServiceScopeFactory scopeFactory, ILogger<Bac
         var emailService = scope.ServiceProvider.GetRequiredService<IEmailService>();
 
         // חלון תזכורת: תורים שמתחילים בין 20 ל-28 שעות מעכשיו (~24 שעות לפני התור)
-        var now = DateTime.UtcNow;
+        var now = IsraelClock.Now;
         var windowStart = now.AddHours(20);
         var windowEnd = now.AddHours(28);
 
@@ -91,7 +92,7 @@ public class BackgroundJobService(IServiceScopeFactory scopeFactory, ILogger<Bac
         var settings = await uow.Settings.GetSettingsAsync();
         if (settings == null || string.IsNullOrWhiteSpace(settings.AdminContactEmail)) return;
 
-        var tomorrow = DateTime.UtcNow.AddDays(1).Date;
+        var tomorrow = IsraelClock.Now.AddDays(1).Date;
 
         // שליפת כל התורים למחר (כולל פרטי לקוחות לספירה)
         var apps = await uow.Appointments.GetWithClientsByDateRangeAsync(tomorrow, tomorrow);

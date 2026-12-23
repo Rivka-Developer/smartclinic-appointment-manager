@@ -56,7 +56,7 @@ public class SwapOfferService(
         if (appointment.Status != AppointmentStatus.Scheduled)
             return Result.Failure(SwapOfferErrors.AppointmentExpired);
 
-        var now = DateTime.UtcNow;
+        var now = IsraelClock.Now;
         if (appointment.StartTime <= now)
             return Result.Failure(SwapOfferErrors.AppointmentExpired);
 
@@ -108,7 +108,7 @@ public class SwapOfferService(
             }
 
             var appointment = await uow.Appointments.GetByIdAsync(offer.AppointmentId);
-            if (appointment == null || appointment.StartTime <= DateTime.UtcNow)
+            if (appointment == null || appointment.StartTime <= IsraelClock.Now)
             {
                 await uow.RollbackAsync();
                 return Result.Failure(SwapOfferErrors.AppointmentExpired);
@@ -203,7 +203,7 @@ public class SwapOfferService(
         if (appointment.Status != AppointmentStatus.Scheduled)
             return Result.Failure(SwapOfferErrors.AppointmentExpired);
 
-        var now = DateTime.UtcNow;
+        var now = IsraelClock.Now;
         if (appointment.StartTime <= now)
             return Result.Failure(SwapOfferErrors.AppointmentExpired);
 
@@ -240,7 +240,7 @@ public class SwapOfferService(
             if (offer.Status != SwapOfferStatus.Active) { await uow.RollbackAsync(); return Result.Failure(SwapOfferErrors.OfferNotActive); }
 
             var appointment = await uow.Appointments.GetByIdAsync(offer.AppointmentId);
-            if (appointment == null || appointment.StartTime <= DateTime.UtcNow)
+            if (appointment == null || appointment.StartTime <= IsraelClock.Now)
             {
                 await uow.RollbackAsync();
                 return Result.Failure(SwapOfferErrors.AppointmentExpired);
