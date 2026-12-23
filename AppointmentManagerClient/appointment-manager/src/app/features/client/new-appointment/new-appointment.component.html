@@ -162,9 +162,7 @@
               }
             </section>
           } @empty {
-            @if (data.status === 'Full') {
-              <div class="day-msg">אין מקום</div>
-            }
+            <div class="day-msg">{{ data.status === 'Full' ? 'אין מקום' : (filter() === 'Evening' ? 'אין שעות ערב' : 'אין שעות בוקר') }}</div>
           }
         }
       }

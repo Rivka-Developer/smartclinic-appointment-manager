@@ -15,6 +15,7 @@
 
 .step-btn {
   width: 56px; height: 56px;
+  flex: none; /* שלא יימעכו במסך צר */
   border-radius: var(--radius-lg);
   border: 1.5px solid var(--border-dark);
   background: var(--bg-white);
@@ -32,6 +33,12 @@
   color: var(--primary);
   min-width: 190px;
   text-align: center;
+}
+
+@media (max-width: 600px) {
+  .duration-card { padding: 20px; }
+  .stepper { gap: 8px; justify-content: space-between; }
+  .duration-value { font-size: 2rem; min-width: 0; }
 }
 
 .slider { display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; color: var(--text-mid); }

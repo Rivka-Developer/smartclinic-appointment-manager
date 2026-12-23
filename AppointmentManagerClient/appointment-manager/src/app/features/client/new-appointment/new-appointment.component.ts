@@ -138,10 +138,11 @@ export class NewAppointmentComponent implements OnInit {
     const w = this.week();
     if (!w) return [];
     const notes: string[] = [];
-    if (w.days.some(d => d.morningExceedsMax))
+    const morningExceeds = w.days.some(d => d.morningExceedsMax);
+    if (morningExceeds)
       notes.push(`בבוקר ניתן לקבוע תורים עד ${w.morningMaxDuration} דקות.`);
     if (w.days.some(d => d.eveningExceedsMax))
-      notes.push(`בערב ניתן לקבוע תורים עד ${w.eveningMaxDuration} דקות, ולכן מוצגות רק שעות בוקר.`);
+      notes.push(`בערב ניתן לקבוע תורים עד ${w.eveningMaxDuration} דקות${morningExceeds ? '' : ', ולכן מוצגות רק שעות בוקר'}.`);
     return notes;
   });
 
@@ -250,10 +251,12 @@ export class NewAppointmentComponent implements OnInit {
     return this.week()?.days[index] ?? null;
   }
 
-  /** תורים של הלקוחה ביום מסוים */
+  /** תורים של הלקוחה ביום מסוים, לפי סדר השעות */
   mineOn(date: Date): AppointmentResponse[] {
     const key = date.toDateString();
-    return this.upcomingMine().filter(a => new Date(a.startTime).toDateString() === key);
+    return this.upcomingMine()
+      .filter(a => new Date(a.startTime).toDateString() === key)
+      .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
   }
 
   /** חלקי היום (בוקר/ערב) להצגה, לפי הסינון */
