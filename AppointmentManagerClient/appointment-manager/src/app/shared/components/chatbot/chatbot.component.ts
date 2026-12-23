@@ -60,7 +60,7 @@ export class ChatbotComponent {
       error: () => {
         this.messages.update((msgs) => [
           ...msgs,
-          { role: 'assistant', content: 'מצטער, אירעה שגיאה. אנא נסה שנית.' },
+          { role: 'assistant', content: 'מצטער, אירעה שגיאה. אנא נסי שנית.' },
         ]);
         this.loading.set(false);
         this.scrollToBottom();

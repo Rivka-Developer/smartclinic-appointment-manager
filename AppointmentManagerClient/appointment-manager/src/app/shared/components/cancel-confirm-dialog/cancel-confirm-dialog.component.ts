@@ -12,7 +12,7 @@
 // @Output closed      – נפלט כאשר המשתמשת לוחצת "חזרה" או מחוץ לדיאלוג
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { Component, Input, Output, EventEmitter, inject , ChangeDetectionStrategy} from '@angular/core';
+import { Component, Input, Output, EventEmitter, inject, ChangeDetectionStrategy, HostListener } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { AppointmentResponse } from '../../../core/models';
 import { HebrewCalendarService } from '../../../core/services/hebrew-calendar.service';
@@ -34,4 +34,10 @@ export class CancelConfirmDialogComponent {
   @Output() closed    = new EventEmitter<void>();
 
   readonly hebrewCalendar = inject(HebrewCalendarService);
+
+  /** Esc סוגר את הדיאלוג (אלא אם הביטול באמצע) */
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (!this.cancelling) this.closed.emit();
+  }
 }

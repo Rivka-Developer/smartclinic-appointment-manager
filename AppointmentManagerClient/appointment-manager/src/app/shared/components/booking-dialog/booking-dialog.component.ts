@@ -12,7 +12,7 @@
 // @Output closed   – נפלט לסגירת הדיאלוג
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { Component, Input, Output, EventEmitter, inject, signal, computed, DestroyRef, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, inject, signal, computed, DestroyRef, OnInit, ChangeDetectionStrategy, HostListener } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -67,6 +67,12 @@ export class BookingDialogComponent implements OnInit {
   readonly formatTime     = formatTime;
   readonly formatTimeSpan = formatTimeSpan;
 
+  /** Esc סוגר את הדיאלוג (אלא אם באמצע שליחה) */
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (!this.booking()) this.closed.emit();
+  }
+
   ngOnInit(): void {
     if (this.prefilledName)  this.clientName.set(this.prefilledName);
     if (this.prefilledPhone) this.clientPhone.set(this.prefilledPhone);
@@ -81,10 +87,10 @@ export class BookingDialogComponent implements OnInit {
       'Appointment.CannotCancel':  'מועד הביטול עבר',
       'Appointment.SmallGap':      'הבחירה משאירה חור קטן מדי ביומן',
       'Appointment.InvalidInterval': 'הזמן חייב להיות בכפולות של 5 דקות',
-      'Appointment.LateNightCutoff': 'ההזמנות ליום זה נסגרו. לפרטים פני/ה למרפאה',
+      'Appointment.LateNightCutoff': 'ההזמנות ליום זה נסגרו. לפרטים פני למרפאה',
       'Auth.Unauthorized':         'אין הרשאה לבצע פעולה זו',
     };
-    return (code && map[code]) ?? 'שגיאה בקביעת התור, אנא נסה שנית';
+    return (code && map[code]) ?? 'שגיאה בקביעת התור, אנא נסי שנית';
   }
 
   // ─── Getters מבוססי @Input (לא computed כי @Input אינו signal) ────────
