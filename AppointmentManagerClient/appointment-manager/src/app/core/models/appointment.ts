@@ -1,4 +1,6 @@
 /** בקשה לקביעת תור חדש – נשלחת ב-POST /appointments/book */
+import { WorkShiftResponse } from './work-shift';
+
 export interface AppointmentRequest {
   /** מועד התחלת התור בפורמט ISO (למשל "2025-06-01T10:00:00") */
   startTime: string;
@@ -61,43 +63,6 @@ export interface AvailableSlotsResponse {
   freeBlocks: TimeBlockDto[];
 }
 
-/**
- * טווח שעות מוגדר על ידי שעת התחלה ושעת סיום.
- * נשמר כ-TimeSpan של .NET בפורמט "HH:mm:ss".
- */
-export interface TimeRangeDto {
-  /** שעת התחלה – פורמט TimeSpan: "HH:mm:ss" */
-  start: string;
-  /** שעת סיום – פורמט TimeSpan: "HH:mm:ss" */
-  end: string;
-}
-
-/**
- * אפשרויות מיקום תור בתוך בלוק פנוי.
- * מגדיר היכן ניתן "להצמיד" את התור בתוך הבלוק:
- * - `stickToStart` – הצמד לתחילת הבלוק
- * - `stickToEnd` – הצמד לסוף הבלוק
- * - `validOtherRanges` – טווחים נוספים שבהם ניתן להתחיל
- */
-export interface BlockPlacementOptions {
-  /** שעת תחילת הבלוק הפנוי */
-  blockStart: string;
-  /** שעת סיום הבלוק הפנוי */
-  blockEnd: string;
-  /** שעת התחלה אם מצמידים לתחילת הבלוק */
-  stickToStart: string;
-  /** שעת התחלה אם מצמידים לסוף הבלוק */
-  stickToEnd: string;
-  /** טווחים נוספים שבהם שעת ההתחלה תקפה (ללא יצירת מרווח קצר) */
-  validOtherRanges: TimeRangeDto[];
-}
-
-/** תשובת השרת לשאילתת אפשרויות מיקום – מכיל רשימת בלוקים עם האפשרויות שלהם */
-export interface PlacementOptionsResponse {
-  /** בדרך כלל מכיל אלמנט אחד – הבלוק שנבחר */
-  availableBlocks: BlockPlacementOptions[];
-}
-
 // ─── לוח שבועי לקביעת תור (GET /appointments/week-start-times) ─────────────
 
 /** מצב יום מבחינת קביעת תור */
@@ -150,4 +115,26 @@ export interface DayAvailability {
   status: DayBookingStatus;
   /** כמה שעות התחלה פנויות יש ביום למשך המבוקש (אותו מספר כמו בלוח השבועי) */
   freeCount: number;
+}
+
+/** יום ביומן המנהלת: משמרות וחלונות פנויים (GET /appointments/admin-week) */
+export interface AdminDay {
+  /** התאריך (ISO) */
+  date: string;
+  /** המשמרות ביום, ממוינות לפי שעת התחלה */
+  shifts: WorkShiftResponse[];
+  /** החלונות הפנויים ביום */
+  freeBlocks: TimeBlockDto[];
+}
+
+/** עומס של יום אחד ביומן המנהלת (GET /appointments/day-load) */
+export interface DayLoad {
+  /** התאריך (ISO) */
+  date: string;
+  /** סך דקות המשמרות ביום (0 = אין משמרת) */
+  shiftMinutes: number;
+  /** סך דקות התורים הפעילים */
+  bookedMinutes: number;
+  /** מספר התורים הפעילים */
+  appointmentCount: number;
 }

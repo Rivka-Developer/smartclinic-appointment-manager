@@ -17,11 +17,13 @@ import { Injectable, signal, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
+  AdminDay,
   AppointmentRequest,
   AppointmentResponse,
   AvailableSlotsResponse,
   DayAvailability,
-  PlacementOptionsResponse,
+  DayLoad,
+  StartTimeOption,
   WeekStartTimesResponse
 } from '../models';
 import { environment } from '../../../environments/environment';
@@ -77,6 +79,32 @@ export class AppointmentsService {
   }
 
   /**
+   * GET /appointments/admin-week?from&to (מנהלת בלבד) – משמרות וחלונות פנויים לכל יום בשבוע, בקריאה אחת
+   */
+  getAdminWeek(from: Date, to: Date): Observable<AdminDay[]> {
+    const params = new HttpParams().set('from', toLocalDateStr(from)).set('to', toLocalDateStr(to));
+    return this.http.get<AdminDay[]>(`${this.BASE}/admin-week`, { params });
+  }
+
+  /**
+   * GET /appointments/day-load?from=YYYY-MM-DD&to=YYYY-MM-DD (מנהלת בלבד, עד 42 ימים)
+   * עומס לכל יום – למפת העומס בלוח החודשי ביומן המנהלת.
+   */
+  getDayLoad(from: Date, to: Date): Observable<DayLoad[]> {
+    const params = new HttpParams().set('from', toLocalDateStr(from)).set('to', toLocalDateStr(to));
+    return this.http.get<DayLoad[]>(`${this.BASE}/day-load`, { params });
+  }
+
+  /**
+   * GET /appointments/next-start-times?durationMinutes=30&count=3 (מנהלת בלבד)
+   * השעה הראשונה בכל אחד מ-count הימים הקרובים שיש בהם מקום – לשיחת טלפון.
+   */
+  getNextStartTimes(durationMinutes: number, count = 3): Observable<StartTimeOption[]> {
+    const params = new HttpParams().set('durationMinutes', durationMinutes).set('count', count);
+    return this.http.get<StartTimeOption[]>(`${this.BASE}/next-start-times`, { params });
+  }
+
+  /**
    * GET /appointments/range-availability?from=YYYY-MM-DD&to=YYYY-MM-DD&durationMinutes=30
    * לכל יום בטווח (כולל שני הקצוות, עד 42 ימים): מצב ומספר השעות הפנויות – ללוח החודשי.
    */
@@ -86,23 +114,6 @@ export class AppointmentsService {
       .set('to', toLocalDateStr(to))
       .set('durationMinutes', durationMinutes);
     return this.http.get<DayAvailability[]>(`${this.BASE}/range-availability`, { params });
-  }
-
-  /**
-   * מקבל אפשרויות מיקום ספציפיות לבלוק מסוים שנבחר.
-   * GET /appointments/block-placement-options?date=...&durationMinutes=...&selectedBlockStart=...
-   *
-   * @param date               – תאריך התור
-   * @param durationMinutes    – משך התור בדקות
-   * @param selectedBlockStart – שעת תחילת הבלוק שנבחר (פורמט "HH:mm")
-   * @returns Observable עם אפשרויות המיקום לבלוק הספציפי
-   */
-  getBlockPlacementOptions(date: Date, durationMinutes: number, selectedBlockStart: string): Observable<PlacementOptionsResponse> {
-    const params = new HttpParams()
-      .set('date', toLocalDateStr(date))
-      .set('durationMinutes', durationMinutes)
-      .set('selectedBlockStart', selectedBlockStart); // מיקום הבלוק לחיפוש מדויק
-    return this.http.get<PlacementOptionsResponse>(`${this.BASE}/block-placement-options`, { params });
   }
 
   /**

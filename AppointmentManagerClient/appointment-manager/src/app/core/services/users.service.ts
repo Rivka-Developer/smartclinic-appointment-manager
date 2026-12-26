@@ -12,8 +12,8 @@
 
 import { Injectable, signal, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { EMPTY, Observable } from 'rxjs';
+import { expand, reduce } from 'rxjs/operators';
 import { UserResponse, UserHistoryResponse, CreateClientRequest } from '../models';
 import { environment } from '../../../environments/environment';
 import { loadSignal } from '../utils/signal.utils';
@@ -30,6 +30,9 @@ interface PagedResult<T> {
   pageSize: number;   // גודל דף (כמה פריטים בכל דף)
 }
 
+/** הגודל המרבי של דף שהשרת מאפשר */
+const CLIENTS_PAGE_SIZE = 100;
+
 @Injectable({ providedIn: 'root' })
 export class UsersService {
   private http = inject(HttpClient);
@@ -45,15 +48,20 @@ export class UsersService {
 
   /**
    * מקבל את רשימת כל הלקוחות הרשומים.
-   * GET /users/clients
+   * GET /users/clients?pageNumber=N&pageSize=100
    *
-   * השרת מחזיר PagedResult, אנחנו שולפים רק את items (רשימת הלקוחות עצמה).
+   * השרת מחזיר דף אחד בכל פעם (עד 100), ולכן מבקשים דפים עד שמגיעים לסך הכול (totalCount).
+   * כך גם החיפוש בדף הלקוחות וגם בחירת לקוחה בקביעת תור רואים את כולן, לא רק את ה-20 הראשונות.
    *
-   * @returns Observable עם מערך פרטי הלקוחות
+   * @returns Observable עם מערך פרטי כל הלקוחות
    */
   getAllClients(): Observable<UserResponse[]> {
-    return this.http.get<PagedResult<UserResponse>>(`${this.BASE}/clients`).pipe(
-      map(r => r.items) // פועל (operator) שמחלץ רק את רשימת הפריטים מהעטיפה
+    const page = (n: number) => this.http.get<PagedResult<UserResponse>>(
+      `${this.BASE}/clients`, { params: { pageNumber: n, pageSize: CLIENTS_PAGE_SIZE } });
+
+    return page(1).pipe(
+      expand(r => r.pageNumber * r.pageSize < r.totalCount && r.items.length > 0 ? page(r.pageNumber + 1) : EMPTY),
+      reduce((all, r) => all.concat(r.items), [] as UserResponse[])
     );
   }
 

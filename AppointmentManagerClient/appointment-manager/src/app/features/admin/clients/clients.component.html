@@ -80,14 +80,14 @@
               </td>
               <td>
                 <div class="actions-cell">
-                  <!-- קביעת תור עבור הלקוחה: עובר ליומן עם פרטיה מולאו מראש -->
+                  <!-- קביעת תור עבור הלקוחה: פותח את מסך קביעת התור כשהיא כבר בחורה -->
                   <button
                     class="btn btn-accent btn-sm"
                     (click)="bookFor(client)"
-                    title="קבע תור עבור {{ client.fullName }}"
+                    title="קביעת תור ל{{ client.fullName }}"
                   >
                     <app-icon name="calendar" [size]="14"></app-icon>
-                    קבע תור
+                    קביעת תור
                   </button>
                   <!-- לחיצה טוענת את היסטוריית התורים ופותחת דיאלוג -->
                   <button
@@ -100,7 +100,7 @@
                   <button
                     class="btn-icon-danger"
                     (click)="startDelete(client)"
-                    title="מחק לקוח וכל התורים שלו"
+                    title="מחיקת הלקוחה וכל התורים שלה"
                   >
                     <app-icon name="trash" [size]="14"></app-icon>
                   </button>
@@ -133,8 +133,10 @@
 
       <!-- פרטי קשר: טלפון + מייל -->
       <div class="history-meta">
-        <span><app-icon name="phone" [size]="14"></app-icon> {{ historyClient()!.phoneNumber }}</span>
-        <span><app-icon name="mail"  [size]="14"></app-icon> {{ historyClient()!.email }}</span>
+        <span><app-icon name="phone" [size]="14"></app-icon> <a dir="ltr" [href]="'tel:' + historyClient()!.phoneNumber">{{ historyClient()!.phoneNumber }}</a></span>
+        @if (historyEmail(); as email) {
+          <span><app-icon name="mail"  [size]="14"></app-icon> <span dir="ltr">{{ email }}</span></span>
+        }
       </div>
 
       <!-- ספינר בזמן טעינת הנתונים מה-API -->
@@ -190,7 +192,11 @@
       }
 
       <div class="dialog-actions">
-        <button class="btn btn-ghost" (click)="historyClient.set(null)">סגור</button>
+        <button class="btn btn-ghost" (click)="historyClient.set(null)">סגירה</button>
+        <button class="btn btn-accent" (click)="bookFromHistory()">
+          <app-icon name="calendar" [size]="14"></app-icon>
+          קביעת תור
+        </button>
       </div>
     </div>
   </div>
@@ -213,15 +219,19 @@
     <div class="dialog-panel delete-confirm-panel" (click)="$event.stopPropagation()">
       <div class="dialog-title">
         <app-icon name="warning" [size]="18"></app-icon>
-        מחיקת לקוח
+        מחיקת לקוחה
       </div>
 
       <p class="delete-confirm-text">
-        האם אתה בטוח שברצונך למחוק את
+        למחוק את
         <strong>{{ confirmDeleteClient()!.fullName }}</strong>?
       </p>
       <p class="delete-confirm-warning">
-        פעולה זו תמחק את הלקוח ואת <strong>כל {{ confirmDeleteClient()!.totalAppointments }} התורים</strong> שלו לצמיתות ולא ניתן לשחזר.
+        @switch (confirmDeleteClient()!.totalAppointments) {
+          @case (0) { הלקוחה תימחק לצמיתות, ואי אפשר יהיה לשחזר. }
+          @case (1) { הלקוחה ו<strong>התור שלה</strong> יימחקו לצמיתות, ואי אפשר יהיה לשחזר. }
+          @default { הלקוחה ו<strong>כל {{ confirmDeleteClient()!.totalAppointments }} התורים שלה</strong> יימחקו לצמיתות, ואי אפשר יהיה לשחזר. }
+        }
       </p>
 
       <div class="dialog-actions">
@@ -229,7 +239,7 @@
         <button class="btn btn-danger" (click)="confirmDelete()" [disabled]="deleting()">
           @if (!deleting()) {
             <app-icon name="trash" [size]="14"></app-icon>
-            כן, מחק לצמיתות
+            כן, למחוק לצמיתות
           }
           @if (deleting()) {
             <span class="btn-loader-dark"></span>

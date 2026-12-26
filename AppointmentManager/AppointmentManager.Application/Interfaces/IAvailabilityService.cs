@@ -1,4 +1,4 @@
-// =====================================
+﻿// =====================================
 // קובץ: IAvailabilityService.cs
 // שכבה: Application → Interfaces
 // תפקיד: מגדיר "חוזה" לשירות בדיקת זמינות - הלב האלגוריתמי של המערכת.
@@ -34,13 +34,28 @@ namespace AppointmentManager.Application.Interfaces
         /// כשאין אף שעה בשבוע: גם השעה הקרובה ביותר (עד 8 שבועות) והמשך הארוך ביותר שנכנס השבוע.
         /// </summary>
         /// <param name="weekStart">תאריך כלשהו בשבוע (מנורמל ליום ראשון)</param>
-        Task<Result<WeekStartTimesResponse>> GetWeekStartTimesAsync(DateTime weekStart, int durationMinutes);
+        Task<Result<WeekStartTimesResponse>> GetWeekStartTimesAsync(DateTime weekStart, int durationMinutes, bool ignoreBookingCutoff = false);
 
         /// <summary>
         /// מחזיר לכל יום בטווח (כולל שני הקצוות) את מצבו ואת מספר השעות הפנויות למשך המבוקש - ללוח החודשי.
         /// הטווח מוגבל ל-MaxRangeDays ימים.
         /// </summary>
-        Task<Result<List<DayAvailability>>> GetRangeAvailabilityAsync(DateTime from, DateTime to, int durationMinutes);
+        Task<Result<List<DayAvailability>>> GetRangeAvailabilityAsync(DateTime from, DateTime to, int durationMinutes, bool ignoreBookingCutoff = false);
+
+        /// <summary>
+        /// לכל יום בטווח: דקות משמרת, דקות תפוסות ומספר תורים – למפת העומס ביומן המנהלת.
+        /// </summary>
+        Task<Result<List<DayLoad>>> GetDayLoadAsync(DateTime from, DateTime to);
+
+        /// <summary>
+        /// לכל יום בטווח: המשמרות והחלונות הפנויים – ליומן המנהלת, בקריאה אחת לכל השבוע.
+        /// </summary>
+        Task<Result<List<AdminDay>>> GetAdminDaysAsync(DateTime from, DateTime to);
+
+        /// <summary>
+        /// השעות הפנויות הקרובות מעכשיו: השעה הראשונה בכל אחד מ-count הימים הקרובים שיש בהם מקום.
+        /// </summary>
+        Task<Result<List<StartTimeOption>>> GetNextStartTimesAsync(int durationMinutes, int count, bool ignoreBookingCutoff = false);
 
         /// <summary>
         /// מחשב את חלונות הזמן הפנויים מתוך משמרות ותורים קיימים.

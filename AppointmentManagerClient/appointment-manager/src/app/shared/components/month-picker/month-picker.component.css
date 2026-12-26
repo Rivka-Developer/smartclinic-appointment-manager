@@ -20,9 +20,9 @@
 .day-name { text-align: center; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); padding-bottom: 4px; }
 
 .cell {
-  height: 42px; padding: 0; border: 0; border-radius: var(--radius-sm);
+  height: 50px; padding: 0; border: 0; border-radius: var(--radius-sm);
   background: transparent; color: var(--text-dark);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   font-family: var(--font-body); font-size: 0.85rem; font-weight: 600; cursor: pointer;
 
   & i { width: 6px; height: 6px; border-radius: 50%; }
@@ -43,6 +43,10 @@
   &.selected i { background: white; border-color: white; }
 }
 
+/* התאריך הלועזי – קטן ושקט מתחת לתאריך העברי */
+.greg { font-size: 0.62rem; font-weight: 400; line-height: 1; color: var(--text-muted); }
+.cell.selected .greg { color: rgba(255,255,255,.85); }
+
 .legend {
   display: flex; flex-wrap: wrap; gap: 6px 14px;
   font-size: 0.75rem; color: var(--text-mid);
@@ -57,3 +61,37 @@
 .dot.mine { background: var(--primary); width: 14px; border-radius: 3px; }
 
 .failed { margin: 0; font-size: 0.8rem; color: var(--text-mid); background: var(--bg-light); border-radius: var(--radius-sm); padding: 8px 10px; }
+
+/* ─── מצב עומס (יומן המנהלת) ──────────────────────────────────────────────── */
+/* התא נשאר לבן; העומס מוצג בפס קטן מתחת לתאריך, כך שהוא לא מתנגש בהדגשת השבוע */
+.cell { position: relative; }
+
+/* פס תפוסה: מסילה אפורה = יש משמרת, המילוי = החלק התפוס */
+.bar {
+  display: block; width: 70%; height: 4px; border-radius: 2px;
+  background: var(--closed); overflow: hidden; flex: none;
+  & b { display: block; height: 100%; border-radius: 2px; background: var(--primary-light); }
+}
+.cell.load-l3 .bar b, .bar.full b { background: var(--buffer); }
+
+/* יום עבודה בלי משמרת: מסגרת מקווקוות עדינה, בלי פס */
+.cell.load-noshift {
+  outline: 1.5px dashed var(--border-dark); outline-offset: -3px;
+  color: var(--text-muted); font-weight: 500;
+}
+
+/* ימים שעברו: העומס מוצג חלש יותר */
+.cell:disabled .bar { opacity: .45; }
+
+/* השבוע המוצג: פס רציף עם קצוות מעוגלים (ראשון בימין, שבת בשמאל) */
+.cell.in-week:nth-child(7n + 1) { border-start-start-radius: var(--radius-md); border-end-start-radius: var(--radius-md); }
+.cell.in-week:nth-child(7n)     { border-start-end-radius: var(--radius-md);   border-end-end-radius: var(--radius-md); }
+
+/* יום נבחר */
+.cell.selected .bar { background: rgba(255,255,255,.3); }
+.cell.selected .bar b { background: white; }
+.cell.selected.load-noshift { outline-color: rgba(255,255,255,.6); color: white; }
+
+/* מקרא */
+.bar.sample { width: 22px; display: inline-block; }
+.swatch-noshift { width: 14px; height: 12px; border-radius: 3px; display: inline-block; border: 1.5px dashed var(--border-dark); }

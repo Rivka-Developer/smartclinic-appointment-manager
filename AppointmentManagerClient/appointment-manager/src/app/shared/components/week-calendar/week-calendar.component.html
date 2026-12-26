@@ -27,7 +27,7 @@
 
   @if (!loading) {
     <div class="cal-card card">
-      <div class="week-grid" [style.grid-template-columns]="gridColumns()">
+      <div class="week-grid" [class.compact]="compact" [style.grid-template-columns]="gridColumns()">
 
         <!-- שורה 1: כותרות ימים -->
         @for (v of visibleDays(); track v.day.date; let col = $index) {
@@ -43,7 +43,10 @@
             (click)="onDayHeaderClick(day, i)"
             [style.cursor]="dayHeaderClick.observed && !day.isPast && !day.isWeekend ? 'pointer' : 'default'"
           >
-            <span class="day-name">{{ day.label }}</span>
+            <span class="day-name">
+              {{ day.label }}
+              @if (day.isToday) { <span class="today-badge">היום</span> }
+            </span>
             <span class="day-hebrew">{{ day.hebrewDate }}</span>
             <span class="day-gregorian">{{ day.date | date:'d/M' }}</span>
             @if (day.holidays.length > 0) {
@@ -82,7 +85,9 @@
 
         <!-- שורה 3: ערב (אופציונלי) -->
         @if (hasAnyEvening) {
-          <div class="period-divider-row"></div>
+          <div class="period-divider-row" [class.labeled]="eveningLabel">
+            @if (eveningLabel) { <span class="period-label">{{ eveningLabel }}</span> }
+          </div>
           @for (v of visibleDays(); track v.day.date; let col = $index) {
             @let day = v.day;
             @let i = v.index;

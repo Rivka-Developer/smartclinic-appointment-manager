@@ -33,6 +33,12 @@ namespace AppointmentManager.Application.DTOs
         [Required][Range(0, 168, ErrorMessage = "מגבלת ביטול חייבת להיות בין 0 ל-168 שעות")]
         public int CancellationDeadlineHours { get; set; }
 
+        /// <summary>
+        /// השעה (ביום הקודם) שבה נסגר הרישום לכל יום. לקריאה בלבד: מוחזרת ללקוח,
+        /// אבל עדכון הגדרות מתעלם ממנה (ראה MappingProfile).
+        /// </summary>
+        public int LateBookingCutoffHour { get; set; }
+
         [EmailAddress(ErrorMessage = "כתובת אימייל לא תקינה")]
         [MaxLength(150)]
         public string AdminContactEmail { get; set; } = string.Empty;

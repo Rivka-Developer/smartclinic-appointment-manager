@@ -1,6 +1,6 @@
 import {
   Component, OnInit, ChangeDetectionStrategy,
-  inject, signal, DestroyRef
+  inject, signal, DestroyRef, HostListener
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -45,6 +45,13 @@ export class SwapManagementComponent implements OnInit {
 
   // ── סטטוס פעולות מהירות ────────────────────────────
   cancelling = signal<string | null>(null);
+
+  /** Esc סוגר את החלון הפתוח (אלא אם שליחה באמצע) */
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.pendingAcceptOffer()) { if (!this.acceptSubmitting()) this.pendingAcceptOffer.set(null); }
+    else if (this.showAddDialog()) { if (!this.addSubmitting()) this.showAddDialog.set(false); }
+  }
 
   ngOnInit(): void {
     this.swapService.loadAdminOffers();

@@ -1,11 +1,13 @@
 // src/app/features/client/new-appointment/booking-confirm-dialog/booking-confirm-dialog.component.ts
 // ─────────────────────────────────────────────────────────────────────────────
-// חלון אישור תור ללקוחה: תאריך עברי ולועזי, שעה ומשך, וכפתור "קביעת התור".
-// (booking-dialog הישן נשאר למנהלת בלבד.)
+// חלון אישור תור: תאריך עברי ולועזי, שעה ומשך, וכפתור "קביעת התור".
+// משמש גם את הלקוחה וגם את המנהלת (כשמועבר client – התור נקבע עבורה).
 //
 // start            – שעת ההתחלה שנבחרה (ISO מקומי, בלי אזור זמן)
 // durationMinutes  – משך התור
 // cancelHours      – כמה שעות לפני התור עוד אפשר לבטל (להצגה)
+// client           – מנהלת: הלקוחה שעבורה קובעים (שם וטלפון). בלי client – הלקוחה המחוברת קובעת לעצמה
+// manual           – שעה שהמנהלת הקלידה בעצמה: אם היא לא פנויה מציגים הודעה בחלון, במקום "נתפסה"
 // booked           – נפלט אחרי שהתור נקבע
 // taken            – נפלט כשהשעה כבר לא פנויה (נתפסה בינתיים) – ההורה טוען מחדש את השבוע
 // closed           – נפלט בסגירה (ביטול, לחיצה מחוץ לחלון או Esc)
@@ -42,6 +44,8 @@ export class BookingConfirmDialogComponent {
   readonly start           = input.required<string>();
   readonly durationMinutes = input.required<number>();
   readonly cancelHours     = input(24);
+  readonly client          = input<{ name: string; phone: string } | null>(null);
+  readonly manual          = input(false);
 
   readonly booked = output<void>();
   readonly taken  = output<void>();
@@ -64,8 +68,9 @@ export class BookingConfirmDialogComponent {
     return `${formatTime(this.start())} – ${formatTime(toLocalISOStr(end))}`;
   });
 
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event: Event): void {
+    event.preventDefault(); // מסמן לחלון שמתחת שה-Esc כבר טופל
     if (!this.booking()) this.closed.emit();
   }
 
@@ -78,12 +83,16 @@ export class BookingConfirmDialogComponent {
     this.booking.set(true);
     this.error.set(null);
 
-    this.apptService.book({
+    const client = this.client();
+    const req = {
       startTime: toLocalISOStr(this.startDate()),
       durationMinutes: this.durationMinutes(),
-      clientName: '',
-      clientPhone: ''
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      clientName: client?.name ?? '',
+      clientPhone: client?.phone ?? ''
+    };
+    const api$ = client ? this.apptService.bookForClient(req) : this.apptService.book(req);
+
+    api$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.booking.set(false);
         this.booked.emit();
@@ -91,7 +100,16 @@ export class BookingConfirmDialogComponent {
       error: (err: HttpErrorResponse) => {
         this.booking.set(false);
         const code: string | undefined = err.error?.code ?? err.error?.errors?.code?.[0];
+        if (code === 'User.PhoneExists') {
+          this.error.set(err.error?.detail ?? 'לקוחה עם מספר הטלפון הזה נוצרה זה עתה. נסי לקבוע שוב.');
+          return;
+        }
         if ((code && SLOT_TAKEN_CODES.has(code)) || err.status === 409) {
+          // שעה שהוקלדה ידנית לא "נתפסה" – פשוט אין בה מקום למשך הזה
+          if (this.manual()) {
+            this.error.set(`אין מקום לתור של ${this.durationMinutes()} דקות בשעה הזו. נסי שעה אחרת או משך קצר יותר.`);
+            return;
+          }
           this.taken.emit();
           return;
         }

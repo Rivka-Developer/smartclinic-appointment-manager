@@ -11,7 +11,7 @@
 
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { SystemSettingsDto } from '../models';
 import { environment } from '../../../environments/environment';
 
@@ -58,6 +58,7 @@ export class SettingsService {
    * PUT /settings
    */
   update(dto: SystemSettingsDto): Observable<{ message: string }> {
-    return this.http.put<{ message: string }>(this.BASE, dto);
+    // אחרי שמירה מוצלחת כל המסכים רואים את ההגדרות החדשות (למשל שעת תחילת הערב ביומן)
+    return this.http.put<{ message: string }>(this.BASE, dto).pipe(tap(() => this.settings.set({ ...dto })));
   }
 }

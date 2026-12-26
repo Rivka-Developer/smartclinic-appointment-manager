@@ -1,4 +1,4 @@
-// =====================================
+﻿// =====================================
 // קובץ: AvailabilityService.cs
 // שכבה: Application → Services
 // תפקיד: הלב האלגוריתמי של המערכת - חישוב זמינות תורים.
@@ -47,8 +47,9 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
     /// מחזיר לשבוע שלם (ראשון עד שבת) את שעות ההתחלה שאפשר לקבוע בהן תור באורך durationMinutes.
     /// שתי שאילתות לכל השבוע (משמרות + תורים). כשאין אף שעה בשבוע מחפש גם את
     /// השעה הקרובה ביותר בשבועות הבאים ואת המשך הארוך ביותר שכן נכנס השבוע.
+    /// ignoreBookingCutoff = מנהלת: ימים שהרישום אליהם כבר נסגר ללקוחות עדיין פתוחים לה.
     /// </summary>
-    public async Task<Result<WeekStartTimesResponse>> GetWeekStartTimesAsync(DateTime weekStart, int durationMinutes)
+    public async Task<Result<WeekStartTimesResponse>> GetWeekStartTimesAsync(DateTime weekStart, int durationMinutes, bool ignoreBookingCutoff = false)
     {
         if (!BookingRules.IsValidDuration(durationMinutes))
             return Result.Failure<WeekStartTimesResponse>(Error.Validation("Duration.Invalid",
@@ -65,21 +66,21 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
         var now = IsraelClock.Now;
 
         var (shifts, apps) = await LoadRangeAsync(sunday, 7);
-        var days = BuildDays(sunday, 7, shifts, apps, settings, durationMinutes, now);
+        var days = BuildDays(sunday, 7, shifts, apps, settings, durationMinutes, now, ignoreBookingCutoff);
 
         DateTime? nextAvailable = null;
         int? maxDurationThisWeek = null;
 
         if (days.All(d => d.Times.Count == 0))
         {
-            maxDurationThisWeek = FindLongestDurationWithStart(sunday, 7, shifts, apps, settings, durationMinutes, now);
+            maxDurationThisWeek = FindLongestDurationWithStart(sunday, 7, shifts, apps, settings, durationMinutes, now, ignoreBookingCutoff);
 
             var searchFrom = sunday.AddDays(7);
             var today = DateTimeHelpers.AsUtc(now.Date);
             if (searchFrom < today) searchFrom = today;
 
             var (futureShifts, futureApps) = await LoadRangeAsync(searchFrom, NextAvailableLookaheadDays);
-            nextAvailable = BuildDays(searchFrom, NextAvailableLookaheadDays, futureShifts, futureApps, settings, durationMinutes, now)
+            nextAvailable = BuildDays(searchFrom, NextAvailableLookaheadDays, futureShifts, futureApps, settings, durationMinutes, now, ignoreBookingCutoff)
                 .SelectMany(d => d.Times)
                 .Select(t => (DateTime?)t.Start)
                 .FirstOrDefault();
@@ -104,7 +105,7 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
     /// לכל יום בטווח: מצב ומספר השעות הפנויות למשך המבוקש - ללוח החודשי.
     /// שתי שאילתות לכל הטווח, ואותו חישוב בדיוק כמו בלוח השבועי (BuildDays).
     /// </summary>
-    public async Task<Result<List<DayAvailability>>> GetRangeAvailabilityAsync(DateTime from, DateTime to, int durationMinutes)
+    public async Task<Result<List<DayAvailability>>> GetRangeAvailabilityAsync(DateTime from, DateTime to, int durationMinutes, bool ignoreBookingCutoff = false)
     {
         if (!BookingRules.IsValidDuration(durationMinutes))
             return Result.Failure<List<DayAvailability>>(Error.Validation("Duration.Invalid",
@@ -121,11 +122,71 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
             return Result.Failure<List<DayAvailability>>(Error.NotFound("Settings.NotFound", "הגדרות מערכת לא נמצאו"));
 
         var (shifts, apps) = await LoadRangeAsync(first, dayCount);
-        var days = BuildDays(first, dayCount, shifts, apps, settings, durationMinutes, IsraelClock.Now)
+        var days = BuildDays(first, dayCount, shifts, apps, settings, durationMinutes, IsraelClock.Now, ignoreBookingCutoff)
             .Select(d => new DayAvailability(d.Date, d.Status, d.Times.Count))
             .ToList();
 
         return Result.Success(days);
+    }
+
+    /// <summary>
+    /// לכל יום בטווח: דקות משמרת, דקות תפוסות ומספר תורים – למפת העומס ביומן המנהלת.
+    /// שתי שאילתות לכל הטווח, עד MaxRangeDays ימים.
+    /// </summary>
+    public async Task<Result<List<DayLoad>>> GetDayLoadAsync(DateTime from, DateTime to)
+    {
+        var first = DateTimeHelpers.AsUtc(from.Date);
+        var dayCount = (int)(to.Date - from.Date).TotalDays + 1;
+        if (dayCount < 1 || dayCount > MaxRangeDays)
+            return Result.Failure<List<DayLoad>>(Error.Validation("Range.Invalid",
+                $"הטווח חייב להיות בין יום אחד ל-{MaxRangeDays} ימים, ותאריך הסיום לא יכול להיות לפני תאריך ההתחלה."));
+
+        var (shifts, apps) = await LoadRangeAsync(first, dayCount);
+        var shiftsByDay = shifts.GroupBy(s => s.Date.Date).ToDictionary(g => g.Key, g => g.ToList());
+        var appsByDay = apps.GroupBy(a => a.StartTime.Date).ToDictionary(g => g.Key, g => g.ToList());
+
+        var days = new List<DayLoad>(dayCount);
+        for (int i = 0; i < dayCount; i++)
+        {
+            var date = first.Date.AddDays(i);
+            var dayShifts = shiftsByDay.GetValueOrDefault(date) ?? [];
+            var dayApps = appsByDay.GetValueOrDefault(date) ?? [];
+            days.Add(new DayLoad(
+                DateTimeHelpers.AsUtc(date),
+                (int)dayShifts.Sum(s => (s.EndTime - s.StartTime).TotalMinutes),
+                dayApps.Sum(a => a.DurationMinutes),
+                dayApps.Count));
+        }
+        return Result.Success(days);
+    }
+
+    /// <summary>
+    /// השעות הפנויות הקרובות מעכשיו: השעה הראשונה בכל אחד מ-count הימים הקרובים שיש בהם מקום.
+    /// למנהלת בשיחת טלפון ("יש לי מחר ב-10:30, או ביום ג' ב-20:00"). מחפש עד 8 שבועות קדימה.
+    /// </summary>
+    public async Task<Result<List<StartTimeOption>>> GetNextStartTimesAsync(int durationMinutes, int count, bool ignoreBookingCutoff = false)
+    {
+        if (!BookingRules.IsValidDuration(durationMinutes))
+            return Result.Failure<List<StartTimeOption>>(Error.Validation("Duration.Invalid",
+                $"משך התור חייב להיות בין {BookingRules.MinDuration} ל-{BookingRules.MaxDuration} דקות, בקפיצות של {BookingRules.DurationStep}."));
+        if (count < 1 || count > 10)
+            return Result.Failure<List<StartTimeOption>>(Error.Validation("Count.Invalid", "אפשר לבקש בין שעה אחת ל-10 שעות."));
+
+        var settings = await GetCachedSettingsAsync();
+        if (settings == null)
+            return Result.Failure<List<StartTimeOption>>(Error.NotFound("Settings.NotFound", "הגדרות מערכת לא נמצאו"));
+
+        var now = IsraelClock.Now;
+        var today = DateTimeHelpers.AsUtc(now.Date);
+        var (shifts, apps) = await LoadRangeAsync(today, NextAvailableLookaheadDays);
+
+        var times = BuildDays(today, NextAvailableLookaheadDays, shifts, apps, settings, durationMinutes, now, ignoreBookingCutoff)
+            .Where(d => d.Times.Count > 0)
+            .Take(count)
+            .Select(d => d.Times[0])
+            .ToList();
+
+        return Result.Success(times);
     }
 
     /// <summary>שאילתה אחת למשמרות ואחת לתורים עבור טווח של dayCount ימים מ-from.</summary>
@@ -142,7 +203,7 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
     public List<DayStartTimes> BuildDays(
         DateTime from, int dayCount,
         IEnumerable<WorkShift> shifts, IEnumerable<Appointment> apps,
-        SystemSettings settings, int durationMinutes, DateTime now)
+        SystemSettings settings, int durationMinutes, DateTime now, bool ignoreBookingCutoff = false)
     {
         // קיבוץ לפי יום - בדיוק כמו השליפה היומית שבדיקת ההזמנה עושה
         var shiftsByDay = shifts.GroupBy(s => s.Date.Date).ToDictionary(g => g.Key, g => g.ToList());
@@ -156,7 +217,7 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
                 DateTimeHelpers.AsUtc(date),
                 shiftsByDay.GetValueOrDefault(date) ?? [],
                 appsByDay.GetValueOrDefault(date) ?? [],
-                settings, durationMinutes, now));
+                settings, durationMinutes, now, ignoreBookingCutoff));
         }
         return days;
     }
@@ -170,14 +231,14 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
         DateTime date,
         IReadOnlyCollection<WorkShift> dayShifts,
         IReadOnlyCollection<Appointment> dayApps,
-        SystemSettings settings, int durationMinutes, DateTime now)
+        SystemSettings settings, int durationMinutes, DateTime now, bool ignoreBookingCutoff = false)
     {
         DayStartTimes Day(DayBookingStatus status, List<StartTimeOption>? times = null, bool morningExceeds = false, bool eveningExceeds = false) =>
             new(date, status, times ?? [], morningExceeds, eveningExceeds);
 
         if (date.Date < now.Date) return Day(DayBookingStatus.Past);
         if (BookingRules.IsWeekend(date)) return Day(DayBookingStatus.Weekend);
-        if (BookingRules.IsBookingClosed(date, now, settings)) return Day(DayBookingStatus.BookingClosed);
+        if (!ignoreBookingCutoff && BookingRules.IsBookingClosed(date, now, settings)) return Day(DayBookingStatus.BookingClosed);
         if (dayShifts.Count == 0) return Day(DayBookingStatus.NoShifts);
 
         bool hasMorning = dayShifts.Any(s => s.StartTime < settings.EveningStartTime);
@@ -216,11 +277,11 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
     private int? FindLongestDurationWithStart(
         DateTime from, int dayCount,
         List<WorkShift> shifts, List<Appointment> apps,
-        SystemSettings settings, int requestedDuration, DateTime now)
+        SystemSettings settings, int requestedDuration, DateTime now, bool ignoreBookingCutoff)
     {
         for (int d = requestedDuration - BookingRules.DurationStep; d >= BookingRules.MinDuration; d -= BookingRules.DurationStep)
         {
-            if (BuildDays(from, dayCount, shifts, apps, settings, d, now).Any(day => day.Times.Count > 0))
+            if (BuildDays(from, dayCount, shifts, apps, settings, d, now, ignoreBookingCutoff).Any(day => day.Times.Count > 0))
                 return d;
         }
         return null;
@@ -240,15 +301,25 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
         if (settings == null)
             return Result.Failure<AvailableSlotsResponse>(Error.NotFound("Settings.NotFound", "הגדרות מערכת לא נמצאו"));
 
+        var blockDtos = BuildFreeBlockDtos(date, shifts, apps, settings, IsraelClock.Now);
+        return Result.Success(new AvailableSlotsResponse(date, blockDtos));
+    }
+
+    /// <summary>
+    /// החלונות הפנויים ביום אחד כ-DTOs, עם המשכים המותרים בכל חלון.
+    /// מקור אמת אחד ל-available-slots ול-admin-week.
+    /// </summary>
+    private List<TimeBlockDto> BuildFreeBlockDtos(DateTime date, IEnumerable<WorkShift> shifts, IEnumerable<Appointment> apps, SystemSettings settings, DateTime now)
+    {
         // לימים שעברו אין סינון (DateTime.MinValue = בלי סף); להיום ועתיד מסננים לפי הזמן הנוכחי
-        bool isPastDate = date.Date < IsraelClock.Now.Date;
-        var notBefore = isPastDate ? DateTime.MinValue : DateTimeHelpers.RoundUpTo5Minutes(IsraelClock.Now);
+        bool isPastDate = date.Date < now.Date;
+        var notBefore = isPastDate ? DateTime.MinValue : DateTimeHelpers.RoundUpTo5Minutes(now);
 
         // חישוב בלוקים פנויים (מסנן בלוקים שמסתיימים לפני notBefore)
         var freeBlocks = CalculateFreeBlocks(shifts, apps, settings, notBefore: notBefore);
 
         // המרת הבלוקים ל-DTOs עם מידע על משכים מותרים לכל בלוק
-        var blockDtos = freeBlocks
+        return freeBlocks
             .Select(b =>
             {
                 // תחילת אפקטיבית: אם הבלוק מתחיל לפני notBefore – נתחיל מ-notBefore
@@ -279,7 +350,45 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
                 };
             }).ToList();
 
-        return Result.Success(new AvailableSlotsResponse(date, blockDtos));
+    }
+
+    /// <summary>
+    /// לכל יום בטווח: המשמרות והחלונות הפנויים – ליומן המנהלת, בשתי שאילתות לכל הטווח (עד MaxRangeDays ימים).
+    /// </summary>
+    public async Task<Result<List<AdminDay>>> GetAdminDaysAsync(DateTime from, DateTime to)
+    {
+        var first = DateTimeHelpers.AsUtc(from.Date);
+        var dayCount = (int)(to.Date - from.Date).TotalDays + 1;
+        if (dayCount < 1 || dayCount > MaxRangeDays)
+            return Result.Failure<List<AdminDay>>(Error.Validation("Range.Invalid",
+                $"הטווח חייב להיות בין יום אחד ל-{MaxRangeDays} ימים, ותאריך הסיום לא יכול להיות לפני תאריך ההתחלה."));
+
+        var settings = await GetCachedSettingsAsync();
+        if (settings == null)
+            return Result.Failure<List<AdminDay>>(Error.NotFound("Settings.NotFound", "הגדרות מערכת לא נמצאו"));
+
+        var (shifts, apps) = await LoadRangeAsync(first, dayCount);
+        return Result.Success(BuildAdminDays(first, dayCount, shifts, apps, settings, IsraelClock.Now));
+    }
+
+    /// <summary>החלק הטהור של GetAdminDaysAsync (בלי מסד נתונים) – לבדיקות.</summary>
+    public List<AdminDay> BuildAdminDays(DateTime first, int dayCount, List<WorkShift> shifts, List<Appointment> apps, SystemSettings settings, DateTime now)
+    {
+        var shiftsByDay = shifts.GroupBy(s => s.Date.Date).ToDictionary(g => g.Key, g => g.OrderBy(s => s.StartTime).ToList());
+        var appsByDay = apps.GroupBy(a => a.StartTime.Date).ToDictionary(g => g.Key, g => g.ToList());
+
+        var days = new List<AdminDay>(dayCount);
+        for (int i = 0; i < dayCount; i++)
+        {
+            var date = DateTimeHelpers.AsUtc(first.Date.AddDays(i));
+            var dayShifts = shiftsByDay.GetValueOrDefault(date.Date) ?? [];
+            var dayApps = appsByDay.GetValueOrDefault(date.Date) ?? [];
+            days.Add(new AdminDay(
+                date,
+                dayShifts.Select(s => new WorkShiftResponse(s.Id, s.Date, s.StartTime, s.EndTime)).ToList(),
+                BuildFreeBlockDtos(date, dayShifts, dayApps, settings, now)));
+        }
+        return days;
     }
 
     /// <summary>

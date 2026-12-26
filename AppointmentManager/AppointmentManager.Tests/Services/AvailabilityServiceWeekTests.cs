@@ -1,4 +1,4 @@
-// =====================================
+﻿// =====================================
 // קובץ: AvailabilityServiceWeekTests.cs
 // שכבה: Tests → Services
 // תפקיד: בדיקות לרשימת שעות ההתחלה השבועית (GetWeekStartTimesAsync / BuildDayStartTimes).
@@ -74,6 +74,15 @@ public class AvailabilityServiceWeekTests
         var sundayAt2300 = Monday.AddDays(-1).AddHours(23);
         var day = PureSvc.BuildDayStartTimes(Monday, [Shift(Monday, 9, 12)], [], Settings, 30, sundayAt2300);
         Assert.Equal(DayBookingStatus.BookingClosed, day.Status);
+    }
+
+    [Fact]
+    public void BuildDay_AfterCutoff_AdminIgnoresCutoff_IsOpen()
+    {
+        var sundayAt2300 = Monday.AddDays(-1).AddHours(23);
+        var day = PureSvc.BuildDayStartTimes(Monday, [Shift(Monday, 9, 12)], [], Settings, 30, sundayAt2300, ignoreBookingCutoff: true);
+        Assert.Equal(DayBookingStatus.Open, day.Status);
+        Assert.NotEmpty(day.Times);
     }
 
     [Fact]
@@ -389,5 +398,86 @@ public class AvailabilityServiceWeekTests
 
         Assert.False(result.IsSuccess);
         Assert.Equal("Duration.Invalid", result.Error.Code);
+    }
+
+    // ─── GetNextStartTimesAsync: השעות הקרובות למנהלת ────────────────────────
+
+    [Fact]
+    public async Task NextStartTimes_FirstTimeOfEachDayWithRoom()
+    {
+        var sunday = FutureSunday();
+        var monday = sunday.AddDays(1);
+        var tuesday = sunday.AddDays(2);
+        var wednesday = sunday.AddDays(3);
+        var svc = ServiceWith(
+            [Shift(monday, 9, 12), Shift(tuesday, 9, 10), Shift(wednesday, 20, 23)],
+            [App(tuesday.AddHours(9), 60)],   // שלישי מלא
+            Settings);
+
+        var result = await svc.GetNextStartTimesAsync(30, 3);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal([monday.AddHours(9), wednesday.AddHours(20)], result.Value.Select(t => t.Start));
+    }
+
+    [Fact]
+    public async Task NextStartTimes_StopsAtCount()
+    {
+        var sunday = FutureSunday();
+        var svc = ServiceWith(
+            [Shift(sunday, 9, 12), Shift(sunday.AddDays(1), 9, 12), Shift(sunday.AddDays(2), 9, 12)], [], Settings);
+
+        var result = await svc.GetNextStartTimesAsync(30, 2);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(2, result.Value.Count);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(11)]
+    public async Task NextStartTimes_InvalidCount_Fails(int count)
+    {
+        var svc = ServiceWith([], [], Settings);
+        var result = await svc.GetNextStartTimesAsync(30, count);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Count.Invalid", result.Error.Code);
+    }
+
+    // ─── GetDayLoadAsync: מפת עומס למנהלת ─────────────────────────────────────
+
+    [Fact]
+    public async Task DayLoad_SumsShiftsAndActiveAppointments()
+    {
+        var sunday = FutureSunday();
+        var monday = sunday.AddDays(1);
+        var cancelled = App(monday.AddHours(11), 30);
+        cancelled.Status = AppointmentStatus.Cancelled;
+        var svc = ServiceWith(
+            [Shift(monday, 9, 12), Shift(monday, 20, 23)],
+            [App(monday.AddHours(9), 45), App(monday.AddHours(20), 30), cancelled],
+            Settings);
+
+        var result = await svc.GetDayLoadAsync(sunday, sunday.AddDays(2));
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(3, result.Value.Count);
+        Assert.Equal(new DayLoad(sunday, 0, 0, 0), result.Value[0]);              // בלי משמרת
+        Assert.Equal(new DayLoad(monday, 360, 75, 2), result.Value[1]);           // התור שבוטל לא נספר
+        Assert.Equal(0, result.Value[2].ShiftMinutes);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(AvailabilityService.MaxRangeDays)]
+    public async Task DayLoad_InvalidRange_Fails(int extraDays)
+    {
+        var svc = ServiceWith([], [], Settings);
+        var from = FutureSunday();
+        var result = await svc.GetDayLoadAsync(from, from.AddDays(extraDays));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Range.Invalid", result.Error.Code);
     }
 }

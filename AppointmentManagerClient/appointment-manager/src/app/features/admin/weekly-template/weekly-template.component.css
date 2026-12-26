@@ -298,3 +298,17 @@
   font-style: italic;
   padding: 5px 0;
 }
+
+/* תצוגה מקדימה של "החל על שבוע זה" */
+.wt-preview {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  ul { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .wt-actions { margin: 8px 0 0; }
+}
+.wt-preview-note { margin: 2px 0; color: #64748b; font-size: 0.75rem; }

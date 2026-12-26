@@ -1,4 +1,4 @@
-// =====================================
+﻿// =====================================
 // קובץ: AppointmentsController.cs
 // שכבה: API → Controllers
 // תפקיד: Controller לניהול תורים - קביעה, ביטול, שליפת זמינות.
@@ -96,7 +96,7 @@ namespace AppointmentManager.Api.Controllers
         [HttpGet("week-start-times")]
         public async Task<IActionResult> GetWeekStartTimes([FromQuery] DateTime weekStart, [FromQuery] int durationMinutes)
         {
-            var result = await availabilityService.GetWeekStartTimesAsync(DateTimeHelpers.AsUtc(weekStart), durationMinutes);
+            var result = await availabilityService.GetWeekStartTimesAsync(DateTimeHelpers.AsUtc(weekStart), durationMinutes, IsAdmin);
             return result.IsSuccess ? Ok(result.Value) : result.ToActionResult();
         }
 
@@ -108,9 +108,48 @@ namespace AppointmentManager.Api.Controllers
         [HttpGet("range-availability")]
         public async Task<IActionResult> GetRangeAvailability([FromQuery] DateTime from, [FromQuery] DateTime to, [FromQuery] int durationMinutes)
         {
-            var result = await availabilityService.GetRangeAvailabilityAsync(DateTimeHelpers.AsUtc(from), DateTimeHelpers.AsUtc(to), durationMinutes);
+            var result = await availabilityService.GetRangeAvailabilityAsync(DateTimeHelpers.AsUtc(from), DateTimeHelpers.AsUtc(to), durationMinutes, IsAdmin);
             return result.IsSuccess ? Ok(result.Value) : result.ToActionResult();
         }
+
+        /// <summary>
+        /// השעות הפנויות הקרובות מעכשיו (השעה הראשונה בכל אחד מהימים הקרובים שיש בהם מקום) - למנהלת.
+        /// נתיב: GET api/appointments/next-start-times?durationMinutes=30&count=3
+        /// </summary>
+        [Authorize(Roles = "Admin")]
+        [HttpGet("next-start-times")]
+        public async Task<IActionResult> GetNextStartTimes([FromQuery] int durationMinutes, [FromQuery] int count = 3)
+        {
+            var result = await availabilityService.GetNextStartTimesAsync(durationMinutes, count, ignoreBookingCutoff: true);
+            return result.IsSuccess ? Ok(result.Value) : result.ToActionResult();
+        }
+
+        /// <summary>
+        /// עומס לכל יום בטווח (דקות משמרת, דקות תפוסות, מספר תורים) - למפת העומס ביומן המנהלת.
+        /// נתיב: GET api/appointments/day-load?from=2026-12-06&to=2027-01-09 (עד 42 ימים)
+        /// </summary>
+        [Authorize(Roles = "Admin")]
+        [HttpGet("day-load")]
+        public async Task<IActionResult> GetDayLoad([FromQuery] DateTime from, [FromQuery] DateTime to)
+        {
+            var result = await availabilityService.GetDayLoadAsync(DateTimeHelpers.AsUtc(from), DateTimeHelpers.AsUtc(to));
+            return result.IsSuccess ? Ok(result.Value) : result.ToActionResult();
+        }
+
+        /// <summary>
+        /// משמרות וחלונות פנויים לכל יום בטווח - ליומן המנהלת, במקום שתי קריאות לכל יום.
+        /// נתיב: GET api/appointments/admin-week?from=2026-12-27&to=2027-01-02 (עד 42 ימים)
+        /// </summary>
+        [Authorize(Roles = "Admin")]
+        [HttpGet("admin-week")]
+        public async Task<IActionResult> GetAdminWeek([FromQuery] DateTime from, [FromQuery] DateTime to)
+        {
+            var result = await availabilityService.GetAdminDaysAsync(DateTimeHelpers.AsUtc(from), DateTimeHelpers.AsUtc(to));
+            return result.IsSuccess ? Ok(result.Value) : result.ToActionResult();
+        }
+
+        /// <summary>מנהלת? הרישום לימים שנסגרו ללקוחות עדיין פתוח לה.</summary>
+        private bool IsAdmin => User.IsInRole(nameof(UserRole.Admin));
 
         /// <summary>
         /// שליפת הזמנים התפוסים ביום - לתצוגת "לקוח" (בלוקים מאוחדים).

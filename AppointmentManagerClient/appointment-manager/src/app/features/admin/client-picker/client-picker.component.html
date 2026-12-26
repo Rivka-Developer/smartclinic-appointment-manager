@@ -1,0 +1,91 @@
+<!-- בחירת לקוחה לקביעת תור: חיפוש, לקוחה חדשה, או כרטיס הלקוחה שנבחרה -->
+<div class="picker" role="group" aria-labelledby="picker-label">
+  <span class="picker-label" id="picker-label">קביעת תור עבור</span>
+
+  @if (selected(); as c) {
+    <!-- הלקוחה שנבחרה -->
+    <div class="chosen">
+      <span class="avatar" aria-hidden="true">{{ c.name[0] }}</span>
+      <div class="chosen-text">
+        <b>{{ c.name }}</b>
+        <span class="muted"><span class="ltr">{{ c.phone }}</span>
+          @if (c.id === null) { · לקוחה חדשה }
+          @else if (nextAppt()) { · התור הבא: {{ nextAppt() }} }
+        </span>
+      </div>
+      <button type="button" class="link-btn" (click)="change()">החלפה</button>
+    </div>
+  } @else if (creating()) {
+    <!-- לקוחה חדשה -->
+    <div class="new-client">
+      <div class="new-fields">
+        <label class="field">
+          <span class="form-label">שם מלא</span>
+          <input #nameInput type="text" class="form-control" autocomplete="off"
+                 [value]="newName()" (input)="newName.set($any($event.target).value)"
+                 (keydown.enter)="saveNew()" />
+          @if (triedSave() && !nameValid() && !existingByPhone()) {
+            <span class="form-error">צריך שם (לפחות 2 אותיות)</span>
+          }
+        </label>
+        <label class="field">
+          <span class="form-label">טלפון</span>
+          <input type="tel" class="form-control" dir="ltr" autocomplete="off" placeholder="05X-XXXXXXX"
+                 [value]="newPhone()" (input)="newPhone.set($any($event.target).value)"
+                 (keydown.enter)="saveNew()" />
+          @if (triedSave() && !phoneValid()) {
+            <span class="form-error">מספר טלפון לא תקין</span>
+          }
+        </label>
+      </div>
+      @if (existingByPhone(); as ex) {
+        <p class="hint">המספר הזה שייך ל<b>{{ ex.fullName }}</b>. "המשך" יבחר אותה.</p>
+      } @else {
+        <p class="hint">היא תתווסף לרשימת הלקוחות כשהתור ייקבע.</p>
+      }
+      <div class="new-actions">
+        <button type="button" class="btn btn-ghost btn-sm" (click)="cancelCreate()">חזרה לחיפוש</button>
+        <button type="button" class="btn btn-primary btn-sm" (click)="saveNew()">המשך</button>
+      </div>
+    </div>
+  } @else {
+    <!-- חיפוש -->
+    <div class="search">
+      <app-icon name="search" [size]="18" class="search-icon"></app-icon>
+      <input #searchInput type="text" class="form-control search-input" autocomplete="off"
+             placeholder="חיפוש לפי שם או טלפון..."
+             role="combobox" aria-autocomplete="list" aria-controls="picker-list"
+             [attr.aria-expanded]="query().trim().length > 0"
+             [attr.aria-activedescendant]="query().trim() ? 'picker-opt-' + active() : null"
+             [value]="query()" (input)="onQuery($any($event.target).value)"
+             (keydown)="onKeydown($event)" />
+
+      @if (query().trim()) {
+        <ul class="list" id="picker-list" role="listbox">
+          @for (c of matches(); track c.id; let i = $index) {
+            <li role="option" [id]="'picker-opt-' + i" [class.active]="active() === i"
+                [attr.aria-selected]="active() === i"
+                (mousedown)="$event.preventDefault(); pickExisting(c)" (mouseenter)="active.set(i)">
+              <span class="avatar small" aria-hidden="true">{{ c.fullName[0] }}</span>
+              <span class="opt-name">{{ c.fullName }}</span>
+              <span class="muted ltr">{{ c.phoneNumber }}</span>
+            </li>
+          } @empty {
+            @if (usersService.loading()) {
+              <li class="list-note">טוען לקוחות...</li>
+            } @else {
+              <li class="list-note">לא נמצאה לקוחה בשם או בטלפון הזה</li>
+            }
+          }
+          <li role="option" class="opt-new" [id]="'picker-opt-' + matches().length"
+              [class.active]="active() === matches().length"
+              [attr.aria-selected]="active() === matches().length"
+              (mousedown)="$event.preventDefault(); startCreate()" (mouseenter)="active.set(matches().length)">
+            <app-icon name="plus" [size]="16"></app-icon>
+            לקוחה חדשה
+          </li>
+        </ul>
+      }
+    </div>
+  }
+</div>
