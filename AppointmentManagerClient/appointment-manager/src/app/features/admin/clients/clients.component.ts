@@ -1,4 +1,4 @@
-﻿// src/app/features/admin/clients/clients.component.ts
+// src/app/features/admin/clients/clients.component.ts
 // ─────────────────────────────────────────────────────────────────────────────
 // עמוד ניהול לקוחות של המנהלת.
 //
@@ -9,7 +9,7 @@
 //   4. דיאלוג אישור ביטול תור מתוך ההיסטוריה
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { Component, DestroyRef, inject, signal, computed, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DestroyRef, HostListener, inject, signal, computed, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -18,7 +18,6 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { UsersService } from '../../../core/services/users.service';
 import { AppointmentsService } from '../../../core/services/appointments.service';
 import { SnackService } from '../../../core/services/snack.service';
-import { AdminBookingStateService } from '../../../core/services/admin-booking-state.service';
 import { SpinnerComponent } from '../../../shared/components/spinner/spinner.component';
 import { CancelConfirmDialogComponent } from '../../../shared/components/cancel-confirm-dialog/cancel-confirm-dialog.component';
 import { UserHistoryResponse, AppointmentResponse, UserResponse } from '../../../core/models';
@@ -42,7 +41,6 @@ export class ClientsComponent implements OnInit {
   readonly hebrewCalendar    = inject(HebrewCalendarService);
   private destroyRef         = inject(DestroyRef);
   private router             = inject(Router);
-  private adminBookingState  = inject(AdminBookingStateService);
 
   /** טקסט החיפוש הנוכחי – מעודכן בזמן הקלדה */
   searchQuery = signal('');
@@ -138,6 +136,34 @@ export class ClientsComponent implements OnInit {
     return client.role === 'ManagedClient';
   }
 
+  /** האימייל להצגה בהיסטוריה: ללקוחה שעוד לא נרשמה יש רק אימייל פנימי, ולא מציגים אותו */
+  readonly historyEmail = computed(() => {
+    const h = this.historyClient();
+    if (!h) return null;
+    const client = this.usersService.clients().find(c => c.id === h.id);
+    return client && this.isPending(client) ? null : h.email;
+  });
+
+  /**
+   * Esc סוגר את החלון העליון: מחיקה, הוספה או היסטוריה.
+   * כשחלון אישור הביטול פתוח, הוא סוגר את עצמו (ומסמן defaultPrevented), וההיסטוריה נשארת.
+   */
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event: Event): void {
+    if (event.defaultPrevented || this.confirmAppt()) return;
+    if (this.confirmDeleteClient()) { if (!this.deleting()) this.confirmDeleteClient.set(null); }
+    else if (this.showAddDialog()) { if (!this.adding()) this.showAddDialog.set(false); }
+    else if (this.historyClient()) this.historyClient.set(null);
+  }
+
+  /** מהיסטוריה לקביעת תור ללקוחה */
+  bookFromHistory(): void {
+    const h = this.historyClient();
+    if (!h) return;
+    this.historyClient.set(null);
+    this.router.navigate(['/admin/book'], { queryParams: { phone: h.phoneNumber, name: h.fullName } });
+  }
+
   /** טוען את רשימת הלקוחות בעת אתחול הקומפוננטה */
   ngOnInit(): void { this.usersService.loadClients(); }
 
@@ -192,22 +218,21 @@ export class ClientsComponent implements OnInit {
     this.deleting.set(true);
     this.usersService.deleteUser(client.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
-        this.snack.success(`${client.fullName} נמחק/ה בהצלחה`);
+        this.snack.success(`${client.fullName} נמחקה`);
         this.confirmDeleteClient.set(null);
         this.deleting.set(false);
         this.usersService.loadClients();
       },
       error: () => {
-        this.snack.error('שגיאה במחיקת הלקוח');
+        this.snack.error('שגיאה במחיקת הלקוחה');
         this.deleting.set(false);
       }
     });
   }
 
-  /** מגדיר לקוחה לקביעת תור ומנווט ליומן */
+  /** פותח את מסך קביעת התור כשהלקוחה כבר בחורה */
   bookFor(client: UserResponse): void {
-    this.adminBookingState.set(client.fullName, client.phoneNumber);
-    this.router.navigate(['/admin/calendar']);
+    this.router.navigate(['/admin/book'], { queryParams: { phone: client.phoneNumber, name: client.fullName } });
   }
 
   readonly statusClass = statusClass;

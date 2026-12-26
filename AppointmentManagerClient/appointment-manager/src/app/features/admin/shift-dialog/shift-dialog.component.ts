@@ -1,4 +1,4 @@
-﻿// src/app/features/admin/shift-dialog/shift-dialog.component.ts
+// src/app/features/admin/shift-dialog/shift-dialog.component.ts
 // ─────────────────────────────────────────────────────────────────────────────
 // דיאלוג ניהול משמרות (Shift Dialog).
 //
@@ -11,14 +11,16 @@
 // ופולטת אירועי close ו-changed.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { Component, Input, Output, EventEmitter, signal, inject , ChangeDetectionStrategy} from '@angular/core';
+import { Component, Input, Output, EventEmitter, signal, inject, ChangeDetectionStrategy, HostListener } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { WorkShiftsService } from '../../../core/services/work-shifts.service';
+import { SettingsService } from '../../../core/services/settings.service';
 import { SnackService } from '../../../core/services/snack.service';
 import { HebrewCalendarService } from '../../../core/services/hebrew-calendar.service';
-import { WorkShiftResponse } from '../../../core/models';
+import { AppointmentResponse, WorkShiftResponse } from '../../../core/models';
+import { formatTime, toMinutes } from '../../../core/utils/calendar.utils';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 /**
@@ -42,6 +44,9 @@ export class ShiftDialogComponent {
   /** רשימת המשמרות הקיימות לתאריך זה (מועברת מ-admin-calendar) */
   @Input() existingShifts: WorkShiftResponse[] = [];
 
+  /** התורים ביום הזה – כדי להזהיר לפני מחיקת משמרת שיש בה תורים */
+  @Input() appointments: AppointmentResponse[] = [];
+
   /** פולט אירוע כאשר המשתמשת סוגרת את הדיאלוג (ללא שינוי) */
   @Output() close = new EventEmitter<void>();
 
@@ -49,11 +54,37 @@ export class ShiftDialogComponent {
   @Output() changed = new EventEmitter<void>();
 
   private shiftsService  = inject(WorkShiftsService);
+  private settingsService = inject(SettingsService);
   private snack          = inject(SnackService);
   private hebrewCalendar = inject(HebrewCalendarService);
 
   /** האם בקשת שמירה/מחיקה בתהליך? */
   saving = signal(false);
+
+  /** משמרת שממתינה לאישור מחיקה (null = אין) */
+  pendingDelete = signal<WorkShiftResponse | null>(null);
+
+  /** Esc: קודם מבטל את אישור המחיקה, ואחר כך סוגר את החלון */
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.pendingDelete()) this.pendingDelete.set(null);
+    else this.close.emit();
+  }
+
+  /** התורים הפעילים שמתחילים בתוך המשמרת */
+  appointmentsIn(shift: WorkShiftResponse): AppointmentResponse[] {
+    const start = toMinutes(shift.startTime), end = toMinutes(shift.endTime);
+    return this.appointments.filter(a => {
+      if (a.status === 'Cancelled') return false;
+      const m = toMinutes(a.startTime);
+      return m >= start && m < end;
+    });
+  }
+
+  /** "רחל כהן 09:00" */
+  apptLabel(a: AppointmentResponse): string {
+    return `${a.clientName} ${formatTime(a.startTime)}`;
+  }
 
   /** האם מצב ריבוי ימים פעיל? */
   multiDayMode = signal(false);
@@ -111,6 +142,41 @@ export class ShiftDialogComponent {
       : 1;
     const total = shiftsCount * daysCount;
     return total > 1 ? `הוסף ${total} משמרות` : 'הוסף משמרת';
+  }
+
+  /**
+   * הערה כשהרישום ללקוחות כבר נסגר ביום שנבחר (או בחלק מהימים בטווח).
+   * המשמרת תישמר, אבל לקוחות לא יראו בה שעות פנויות. null = אין מה להעיר.
+   */
+  get bookingClosedNote(): string | null {
+    if (!this.date) return null;
+    const today = israelNow().substring(0, 10);
+    const dates = this.multiDayMode() && this.endDateStr
+      ? this.getDatesInRange(this.date, new Date(this.endDateStr))
+      : [this.date.toLocaleDateString('sv-SE')];
+    const closed = dates.filter(d => this.isBookingClosed(d));
+    if (closed.length === 0) return null;
+
+    if (dates.length > 1) {
+      const days = closed.length === 1 ? 'לאחד הימים שבחרת' : `ל-${closed.length} מהימים שבחרת`;
+      return `הרישום ${days} כבר נסגר. לקוחות לא יראו שם שעות פנויות.`;
+    }
+    if (dates[0] < today) return 'היום הזה כבר עבר. לקוחות לא יראו בו שעות פנויות.';
+    return 'הרישום ליום הזה כבר נסגר. לקוחות לא יראו בו שעות פנויות, אבל את עדיין יכולה לקבוע בו תורים.';
+  }
+
+  /**
+   * האם הרישום לתאריך (YYYY-MM-DD) נסגר: מהיום הקודם בשעת הסגירה, לפי שעון ישראל.
+   * אותו כלל כמו BookingRules.IsBookingClosed בשרת. שישי ושבת לא נספרים (אין בהם משמרות).
+   */
+  private isBookingClosed(dateStr: string): boolean {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const weekday = new Date(y, m - 1, d).getDay();
+    if (weekday === 5 || weekday === 6) return false;
+
+    const cutoffHour = this.settingsService.settings()?.lateBookingCutoffHour ?? 23;
+    const closesAt = new Date(y, m - 1, d - 1, cutoffHour).toLocaleString('sv-SE');
+    return israelNow() >= closesAt; // פורמט sv-SE ("YYYY-MM-DD HH:mm:ss") ניתן להשוואה כטקסט
   }
 
   /** האם הפריסט עם label זה נמצא ב-selectedPresets? */
@@ -262,6 +328,7 @@ export class ShiftDialogComponent {
    * לאחר מחיקה: פולט changed לרענון הלוח.
    */
   deleteShift(id: string): void {
+    this.pendingDelete.set(null);
     this.saving.set(true);
     this.shiftsService.delete(id).subscribe({
       next: () => {
@@ -277,4 +344,9 @@ export class ShiftDialogComponent {
   formatTS(ts: string): string {
     return ts.substring(0, 5);
   }
+}
+
+/** השעה עכשיו בישראל בפורמט "YYYY-MM-DD HH:mm:ss", בלי תלות באזור הזמן של המחשב */
+function israelNow(): string {
+  return new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Jerusalem' });
 }

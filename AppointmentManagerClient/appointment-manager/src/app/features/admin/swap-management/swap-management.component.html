@@ -58,7 +58,7 @@
             </div>
             <div class="client-row">
               <app-icon name="user" [size]="14" />
-              <span>בעלים נוכחי: <strong>{{ offer.currentOwnerName }}</strong></span>
+              <span>התור כרגע אצל: <strong>{{ offer.currentOwnerName }}</strong></span>
             </div>
             @if (offer.acceptedByName) {
               <div class="client-row">
@@ -148,7 +148,7 @@
         }
       </select>
 
-      <p class="dialog-warning">לאחר האישור ישלחו אימיילים לשתי הלקוחות.</p>
+      <p class="dialog-warning">לאחר האישור יישלחו אימיילים לשתי הלקוחות.</p>
 
       <div class="dialog-actions">
         <button class="btn btn-ghost" (click)="pendingAcceptOffer.set(null)">ביטול</button>

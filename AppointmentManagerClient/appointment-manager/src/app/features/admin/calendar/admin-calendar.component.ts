@@ -1,21 +1,21 @@
-﻿import { Component, DestroyRef, inject, signal, computed, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+﻿import { Component, DestroyRef, HostListener, inject, signal, computed, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AppointmentsService } from '../../../core/services/appointments.service';
-import { WorkShiftsService } from '../../../core/services/work-shifts.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { SnackService } from '../../../core/services/snack.service';
-import { AdminBookingStateService } from '../../../core/services/admin-booking-state.service';
+import { HebrewCalendarService } from '../../../core/services/hebrew-calendar.service';
 import { ShiftDialogComponent } from '../shift-dialog/shift-dialog.component';
-import { BookingDialogComponent } from '../../../shared/components/booking-dialog/booking-dialog.component';
 import { CancelConfirmDialogComponent } from '../../../shared/components/cancel-confirm-dialog/cancel-confirm-dialog.component';
 import { WeekCalendarComponent } from '../../../shared/components/week-calendar/week-calendar.component';
 import { WeeklyTemplateComponent } from '../weekly-template/weekly-template.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
-import { AppointmentResponse, WorkShiftResponse, TimeBlockDto } from '../../../core/models';
-import { formatTime, formatTimeSpan, toMinutes, WeekDayBase, WeekBuiltEvent } from '../../../core/utils/calendar.utils';
-import { makeCountdown, performCancel } from '../../../core/utils/signal.utils';
+import { MonthPickerComponent } from '../../../shared/components/month-picker/month-picker.component';
+import { Subscription, forkJoin } from 'rxjs';
+import { AppointmentResponse, DayLoad, WorkShiftResponse, TimeBlockDto } from '../../../core/models';
+import { formatTime, formatTimeSpan, toLocalDateStr, toMinutes, WeekDayBase, WeekBuiltEvent } from '../../../core/utils/calendar.utils';
+import { performCancel } from '../../../core/utils/signal.utils';
 
 /** נתוני יום בתצוגת המנהלת */
 interface AdminDayData extends WeekDayBase {
@@ -39,18 +39,22 @@ interface SortedItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-admin-calendar',
   standalone: true,
-  imports: [DatePipe, WeekCalendarComponent, ShiftDialogComponent, BookingDialogComponent, CancelConfirmDialogComponent, WeeklyTemplateComponent, IconComponent],
+  imports: [DatePipe, WeekCalendarComponent, ShiftDialogComponent, CancelConfirmDialogComponent, WeeklyTemplateComponent, IconComponent, MonthPickerComponent],
   templateUrl: './admin-calendar.component.html',
   styleUrls: ['./admin-calendar.component.css']
 })
 export class AdminCalendarComponent implements OnInit {
   private apptService        = inject(AppointmentsService);
-  private shiftsService      = inject(WorkShiftsService);
   private settingsService    = inject(SettingsService);
   private snack              = inject(SnackService);
   private destroyRef         = inject(DestroyRef);
   protected router           = inject(Router);
-  readonly adminBookingState = inject(AdminBookingStateService);
+  private route              = inject(ActivatedRoute);
+  readonly hebrewCalendar    = inject(HebrewCalendarService);
+
+  /** ?date=YYYY-MM-DD (למשל אחרי קביעת תור): היומן נפתח על השבוע של היום הזה ומדגיש אותו */
+  private readonly paramDate = parseDateParam(this.route.snapshot.queryParamMap.get('date'));
+  readonly initialWeek = this.paramDate ? weekOffsetOf(this.paramDate) : 0;
 
   loading       = signal(false);
   weekDays      = signal<AdminDayData[]>([]);
@@ -65,9 +69,25 @@ export class AdminCalendarComponent implements OnInit {
   cancelAppt = signal<AppointmentResponse | null>(null);
   cancelling = signal(false);
 
-  // ─── מצב דיאלוג קביעת תור עבור לקוחה ────────────────────────────────────
-  bookDate  = signal<Date | null>(null);
-  bookBlock = signal<TimeBlockDto | null>(null);
+  // ─── חלון פרטי תור ───────────────────────────────────────────────────────
+  detailsAppt = signal<AppointmentResponse | null>(null);
+
+  // ─── לוח חודשי עם מפת עומס ───────────────────────────────────────────────
+  /** כמה שבועות אחורה וקדימה אפשר לדפדף (כמו בלוח השבועי) */
+  private readonly WEEKS_RANGE = 52;
+  readonly monthAnchor  = signal(this.paramDate ?? startOfToday());
+  readonly monthLoads   = signal<ReadonlyMap<string, DayLoad>>(new Map());
+  readonly monthLoading = signal(false);
+  readonly monthFailed  = signal(false);
+  /** היום שנבחר בחודש (מודגש גם בלוח השבועי) */
+  readonly selectedDate = signal<Date | null>(this.paramDate);
+  readonly minDate = addDays(sundayOf(startOfToday()), -this.WEEKS_RANGE * 7);
+  readonly maxDate = addDays(sundayOf(startOfToday()), this.WEEKS_RANGE * 7 + 6);
+  private readonly shownMonth = computed(() => this.hebrewCalendar.monthOf(this.monthAnchor()));
+  readonly canPrevMonth = computed(() => this.shownMonth().start > this.minDate);
+  readonly canNextMonth = computed(() => this.shownMonth().end < this.maxDate);
+  private monthSub?: Subscription;
+  private weekSub?: Subscription;
 
   // ─── חשיפת פונקציות עזר לתבנית ─────────────────────────────────────────
   readonly formatTime     = formatTime;
@@ -84,44 +104,39 @@ export class AdminCalendarComponent implements OnInit {
   // ─── מגיב לבניית שבוע מה-WeekCalendarComponent ───────────────────────────
   onWeekBuilt(event: WeekBuiltEvent): void {
     this.currentWeekStart.set(event.weekStart);
+    this.syncMonthToWeek(event);
+    this.loadMonth(); // כל בנייה מחדש (דפדוף, משמרת, ביטול) מרעננת גם את העומס
     const days: AdminDayData[] = event.days.map(d => ({
       ...d, loaded: false, shifts: [], appointments: [], freeBlocks: []
     }));
     this.weekDays.set(days);
     this.loading.set(true);
-    const done = makeCountdown(8, () => this.loading.set(false)); // 1 (getAdminCalendar) + 7 (getClientView)
 
-    this.apptService.getAdminCalendar(event.weekStart, event.weekEnd).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: appts => {
-        this.weekDays.update(d => {
-          appts.forEach(appt => {
-            const idx = d.findIndex(day => day.date.toDateString() === new Date(appt.startTime).toDateString());
-            if (idx >= 0) d[idx].appointments.push(appt);
-          });
-          return [...d];
-        });
+    // שתי קריאות לכל השבוע: התורים, ומשמרות + חלונות פנויים לכל יום
+    this.weekSub?.unsubscribe();
+    this.weekSub = forkJoin({
+      appts: this.apptService.getAdminCalendar(event.weekStart, event.weekEnd),
+      days:  this.apptService.getAdminWeek(event.weekStart, event.weekEnd)
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ appts, days: adminDays }) => {
+        const byDate = new Map(adminDays.map(d => [d.date.substring(0, 10), d]));
+        this.weekDays.set(days.map(day => {
+          const data = day.isWeekend ? undefined : byDate.get(toLocalDateStr(day.date)); // סופ"ש – בלי משמרות וזמינות
+          return {
+            ...day,
+            loaded: true,
+            shifts: data?.shifts ?? [],
+            freeBlocks: data?.freeBlocks ?? [],
+            appointments: appts.filter(a => new Date(a.startTime).toDateString() === day.date.toDateString())
+          };
+        }));
+        this.loading.set(false);
       },
-      error: done, complete: done
-    });
-
-    days.forEach((day, i) => {
-      if (day.isWeekend) {
-        // סופ"ש — לא מציגים משמרות או זמינות
-        this.weekDays.update(d => { d[i].loaded = true; return [...d]; });
-        done();
-        return;
+      error: () => {
+        this.weekDays.set(days.map(d => ({ ...d, loaded: true })));
+        this.loading.set(false);
+        this.snack.error('שגיאה בטעינת היומן');
       }
-
-      this.shiftsService.getByDate(day.date).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: shifts => { this.weekDays.update(d => { d[i].shifts = shifts; d[i].loaded = true; return [...d]; }); },
-        error: ()     => { this.weekDays.update(d => { d[i].loaded = true; return [...d]; }); }
-      });
-
-      this.apptService.getClientView(day.date).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: res => { this.weekDays.update(d => { d[i].freeBlocks = res.freeBlocks ?? []; d[i].loaded = true; return [...d]; }); },
-        error: ()  => { this.weekDays.update(d => { d[i].loaded = true; return [...d]; }); done(); },
-        complete: done
-      });
     });
   }
 
@@ -157,22 +172,86 @@ export class AdminCalendarComponent implements OnInit {
     );
   }
 
-  // ─── דיאלוג קביעת תור ─────────────────────────────────────────────────────
-  openBookForClientDialog(date: Date, block: TimeBlockDto): void {
-    this.bookDate.set(date);
-    this.bookBlock.set(block);
+  // ─── לוח חודשי ───────────────────────────────────────────────────────────
+  /** אם אף יום עבודה בשבוע לא בחודש המוצג – עוברים לחודש של השבוע; בחירה מחוץ לשבוע מתבטלת */
+  private syncMonthToWeek(event: WeekBuiltEvent): void {
+    const workDays = event.days.filter(d => !d.isWeekend).map(d => d.date);
+    const selected = this.selectedDate();
+    if (selected && !workDays.some(d => d.toDateString() === selected.toDateString()))
+      this.selectedDate.set(null);
+    const { start, end } = this.shownMonth();
+    if (!workDays.some(d => d >= start && d <= end)) this.monthAnchor.set(workDays[0]);
   }
 
-  onAdminBooked(): void {
-    this.adminBookingState.clear();
-    this.bookDate.set(null);
-    this.bookBlock.set(null);
-    this.weekCal.rebuildWeek();
+  loadMonth(): void {
+    const { start, end } = this.shownMonth();
+    this.monthSub?.unsubscribe();
+    this.monthLoading.set(true);
+    this.monthFailed.set(false);
+    this.monthSub = this.apptService.getDayLoad(sundayOf(start), addDays(sundayOf(end), 6))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: days => {
+          this.monthLoads.set(new Map(days.map(d => [d.date.substring(0, 10), d])));
+          this.monthLoading.set(false);
+        },
+        error: () => { this.monthLoads.set(new Map()); this.monthLoading.set(false); this.monthFailed.set(true); }
+      });
   }
 
-  cancelPendingBooking(): void {
-    this.adminBookingState.clear();
-    this.router.navigate(['/admin/clients']);
+  prevMonth(): void {
+    this.monthAnchor.set(addDays(this.shownMonth().start, -1));
+    this.loadMonth();
+  }
+
+  nextMonth(): void {
+    this.monthAnchor.set(addDays(this.shownMonth().end, 1));
+    this.loadMonth();
+  }
+
+  /** לחיצה על יום בחודש: מסמנים אותו ומקפיצים את הלוח השבועי לשבוע שלו */
+  onDayPicked(date: Date): void {
+    this.selectedDate.set(date);
+    const offset = weekOffsetOf(date);
+    if (offset !== this.weekCal.weekOffset()) this.weekCal.goToWeek(offset);
+  }
+
+  // ─── חלון פרטי תור ───────────────────────────────────────────────────────
+  openDetails(appt: AppointmentResponse): void {
+    this.detailsAppt.set(appt);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.detailsAppt()) this.detailsAppt.set(null);
+  }
+
+  /** אפשר לבטל תור שעוד לא התחיל ולא בוטל */
+  canCancel(appt: AppointmentResponse): boolean {
+    return appt.status !== 'Cancelled' && new Date(appt.startTime).getTime() > Date.now();
+  }
+
+  /** מחלון הפרטים לחלון אישור הביטול */
+  askCancel(appt: AppointmentResponse): void {
+    this.detailsAppt.set(null);
+    this.openCancelDialog(appt);
+  }
+
+  // ─── מעבר לקביעת תור ─────────────────────────────────────────────────────
+  /** תור נוסף ללקוחה של התור – מסך הקביעה נפתח כשהיא כבר בחורה */
+  bookAnother(appt: AppointmentResponse): void {
+    this.detailsAppt.set(null);
+    this.router.navigate(['/admin/book'], { queryParams: { phone: appt.clientPhone, name: appt.clientName } });
+  }
+
+  /** לחיצה על זמן פנוי: מסך הקביעה נפתח על היום הזה */
+  openBookingForDay(date: Date): void {
+    this.router.navigate(['/admin/book'], { queryParams: { date: toLocalDateStr(date) } });
+  }
+
+  /** "יום שני, 5 בינואר" */
+  longDate(iso: string): string {
+    return new Date(iso).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   }
 
   // ─── עיבוד פריטים לתצוגה ──────────────────────────────────────────────────
@@ -208,6 +287,69 @@ export class AdminCalendarComponent implements OnInit {
     return toMinutes(ts) >= this.eveningStartMinutes();
   }
 
+  // ─── תוויות לתצוגה ──────────────────────────────────────────────────────
+
+  /** רווח פנוי קצר מזה מוצג כפס דק, כדי שלא ייראה כמו מקום לתור רגיל */
+  readonly SHORT_GAP_MINUTES = 30;
+
+  /** "09:00–09:35" – שעת התחלה וסיום של תור */
+  apptRange(a: AppointmentResponse): string {
+    return `${formatTime(a.startTime)}–${formatTime(a.endTime)}`;
+  }
+
+  /** "45 דק׳", "שעה", "שעתיים", "5 שעות", "4:20 ש׳" */
+  durationLabel(minutes: number): string {
+    if (minutes < 60) return `${minutes} דק׳`;
+    const h = Math.floor(minutes / 60), m = minutes % 60;
+    if (m) return `${h}:${String(m).padStart(2, '0')} ש׳`;
+    return h === 1 ? 'שעה' : h === 2 ? 'שעתיים' : `${h} שעות`;
+  }
+
+  /** סיכום לכותרת היום: "2 תורים · 30% תפוס". ריק ביום בלי משמרות ובלי תורים */
+  daySummary(day: AdminDayData): string {
+    const active = day.appointments.filter(a => a.status !== 'Cancelled');
+    const shiftMinutes = day.shifts.reduce((sum, s) => sum + toMinutes(s.endTime) - toMinutes(s.startTime), 0);
+    if (!shiftMinutes && !active.length) return '';
+    const count = active.length === 0 ? 'אין תורים' : active.length === 1 ? 'תור אחד' : `${active.length} תורים`;
+    if (!shiftMinutes) return count;
+    const booked = active.reduce((sum, a) => sum + a.durationMinutes, 0);
+    const percent = Math.min(100, Math.round(booked / shiftMinutes * 100));
+    return `${count} · ${percent}% תפוס`;
+  }
+
   toAppt(item: SortedItem): AppointmentResponse { return item.appt as AppointmentResponse; }
   toBlock(item: SortedItem): TimeBlockDto       { return item.block as TimeBlockDto; }
+}
+
+function startOfToday(): Date {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+function addDays(d: Date, n: number): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+}
+
+function sundayOf(d: Date): Date {
+  return addDays(d, -d.getDay());
+}
+
+/** מספר השבועות בין השבוע הנוכחי לשבוע של התאריך (0 = השבוע הנוכחי) */
+function weekOffsetOf(date: Date): number {
+  const noonSunday = (d: Date) => {
+    const s = new Date(d);
+    s.setHours(12, 0, 0, 0); // צהריים – עמיד למעברי שעון קיץ/חורף
+    s.setDate(s.getDate() - s.getDay());
+    return s.getTime();
+  };
+  return Math.round((noonSunday(date) - noonSunday(new Date())) / (7 * 24 * 60 * 60 * 1000));
+}
+
+/** "YYYY-MM-DD" → תאריך מקומי, או null אם הפרמטר חסר או לא תקין */
+function parseDateParam(param: string | null): Date | null {
+  if (!param || !/^\d{4}-\d{2}-\d{2}$/.test(param)) return null;
+  const [y, m, d] = param.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return isNaN(date.getTime()) ? null : date;
 }

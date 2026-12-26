@@ -28,11 +28,34 @@
         @for (s of existingShifts; track s.id) {
           <div class="shift-row">
             <span class="shift-time">{{ formatTS(s.startTime) }} – {{ formatTS(s.endTime) }}</span>
-            <!-- כפתור הסרה: מושבת בזמן שמירה -->
-            <button class="btn btn-danger btn-sm" (click)="deleteShift(s.id)" [disabled]="saving()">
+            <!-- כפתור הסרה: פותח אישור. מושבת בזמן שמירה -->
+            <button class="btn btn-danger btn-sm" (click)="pendingDelete.set(s)" [disabled]="saving()">
               הסר
             </button>
           </div>
+          <!-- אישור מחיקה, עם אזהרה אם יש תורים במשמרת -->
+          @if (pendingDelete()?.id === s.id) {
+            @let appts = appointmentsIn(s);
+            <div class="delete-confirm" [class.has-appts]="appts.length > 0" role="alert">
+              @if (appts.length > 0) {
+                <p>
+                  <b>{{ appts.length === 1 ? 'במשמרת יש תור אחד' : 'במשמרת יש ' + appts.length + ' תורים' }}:</b>
+                  @for (a of appts; track a.id; let last = $last) {
+                    <span>{{ apptLabel(a) }}{{ last ? '' : ', ' }}</span>
+                  }
+                </p>
+                <p class="muted">התורים לא יבוטלו, ויישארו מחוץ לשעות העבודה. כדאי לבטל או להעביר אותם קודם.</p>
+              } @else {
+                <p>להסיר את המשמרת? אין בה תורים.</p>
+              }
+              <div class="delete-confirm-actions">
+                <button class="btn btn-ghost btn-sm" (click)="pendingDelete.set(null)">ביטול</button>
+                <button class="btn btn-danger btn-sm" (click)="deleteShift(s.id)" [disabled]="saving()">
+                  {{ appts.length > 0 ? 'להסיר בכל זאת' : 'כן, להסיר' }}
+                </button>
+              </div>
+            </div>
+          }
         }
       </div>
     }
@@ -104,6 +127,11 @@
         <!-- minEndDate מונע בחירת תאריך לפני היום הנוכחי -->
         <input type="date" class="form-control" [(ngModel)]="endDateStr" [min]="minEndDate" dir="ltr" />
       </div>
+    }
+
+    <!-- הערה: הרישום ליום כבר נסגר, לקוחות לא יראו את השעות -->
+    @if (bookingClosedNote; as note) {
+      <p class="closed-note" role="status">{{ note }}</p>
     }
 
     <!-- ─── כפתורי פעולה ───────────────────────────────────────────────── -->

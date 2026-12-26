@@ -13,6 +13,13 @@ interface TemplateShift {
   endTime: string;   // "HH:mm"
 }
 
+/** יום אחד בתצוגה המקדימה של "החל על שבוע זה" */
+interface PlannedDay {
+  dateStr: string;   // "YYYY-MM-DD"
+  label: string;     // "שני 28/12"
+  shifts: TemplateShift[];
+}
+
 interface DayTemplate {
   dayOfWeek: number; // 0=ראשון ... 6=שבת
   enabled: boolean;
@@ -39,7 +46,13 @@ const DEFAULT_TEMPLATE: DayTemplate[] = [
   styleUrls: ['./weekly-template.component.css']
 })
 export class WeeklyTemplateComponent implements OnInit {
-  @Input() weekStart: Date | null = null;
+  /** השבוע המוצג ביומן. החלפת שבוע סוגרת תצוגה מקדימה פתוחה */
+  @Input() set weekStart(value: Date | null) {
+    this._weekStart = value;
+    this.preview.set(null);
+  }
+  get weekStart(): Date | null { return this._weekStart; }
+  private _weekStart: Date | null = null;
   @Output() applied = new EventEmitter<void>();
 
   private shiftsService = inject(WorkShiftsService);
@@ -52,6 +65,9 @@ export class WeeklyTemplateComponent implements OnInit {
   applying  = signal(false);
   template = signal<DayTemplate[]>([]);
   draft    = signal<DayTemplate[]>([]);
+
+  /** תצוגה מקדימה לפני ההחלה (null = סגורה) */
+  preview = signal<{ days: PlannedDay[]; skippedPast: number; total: number } | null>(null);
 
   readonly activeDays = computed(() => this.template().filter(d => d.enabled));
 
@@ -136,40 +152,53 @@ export class WeeklyTemplateComponent implements OnInit {
     this.snack.success('תבנית שמורה');
   }
 
+  /** "החל על שבוע זה": קודם מראים מה יתווסף. ימים שכבר עברו לא נכללים */
   applyToWeek(): void {
     const start = this.weekStart;
     if (!start) return;
 
+    const today = toLocalDateStr(new Date());
     const template = this.template();
-    const requests: Observable<{ message: string } | null>[] = [];
+    const days: PlannedDay[] = [];
+    let skippedPast = 0;
 
     for (let i = 0; i < 7; i++) {
       const date = new Date(start);
       date.setDate(start.getDate() + i);
-      const dow = date.getDay();
-      const dayT = template.find(d => d.dayOfWeek === dow);
+      const dayT = template.find(d => d.dayOfWeek === date.getDay());
       if (!dayT?.enabled || !dayT.shifts.length) continue;
 
       const dateStr = toLocalDateStr(date);
-      for (const shift of dayT.shifts) {
-        requests.push(
-          this.shiftsService.add({
-            date: dateStr,
-            startTime: shift.startTime + ':00',
-            endTime:   shift.endTime   + ':00'
-          }).pipe(catchError(() => of(null)))
-        );
-      }
+      if (dateStr < today) { skippedPast++; continue; }
+      days.push({ dateStr, label: `${DAY_LABELS[date.getDay()]} ${date.getDate()}/${date.getMonth() + 1}`, shifts: dayT.shifts });
     }
 
-    if (!requests.length) {
-      this.snack.info('אין ימים פעילים בתבנית');
+    if (!days.length) {
+      this.snack.info(skippedPast ? 'כל ימי התבנית בשבוע הזה כבר עברו' : 'אין ימים פעילים בתבנית');
       return;
     }
+    this.preview.set({ days, skippedPast, total: days.reduce((n, d) => n + d.shifts.length, 0) });
+  }
+
+  /** אישור התצוגה המקדימה: הוספת המשמרות */
+  confirmApply(): void {
+    const plan = this.preview();
+    if (!plan) return;
+
+    const requests: Observable<{ message: string } | null>[] = plan.days.flatMap(day =>
+      day.shifts.map(shift =>
+        this.shiftsService.add({
+          date: day.dateStr,
+          startTime: shift.startTime + ':00',
+          endTime:   shift.endTime   + ':00'
+        }).pipe(catchError(() => of(null)))
+      )
+    );
 
     this.applying.set(true);
     forkJoin(requests).subscribe(results => {
       this.applying.set(false);
+      this.preview.set(null);
       const ok  = results.filter(r => r !== null).length;
       const err = results.length - ok;
       if      (err === 0) this.snack.success(`${ok} משמרות נוספו בהצלחה`);

@@ -9,8 +9,16 @@
 //                שינוי המשך טוען מחדש את החודש ואת השבוע.
 //   2. success – מסך "התור נקבע!"
 //
-// כשאין מקום בשבוע: תיבת הצעות (השעה הקרובה ביותר / תור קצר יותר השבוע).
+// כשאין מקום בשבוע: שורת הצעות (השעה הקרובה ביותר / תור קצר יותר השבוע).
 // לחיצה על "התור שלי" פותחת חלון פרטים, ומשם אפשר לבטל.
+//
+// מצב מנהלת (/admin/book, data.admin = true) – אותו מסך, ובנוסף:
+//   • בחירת לקוחה בראש הלוח (קיימת או חדשה). המשך ממולא מהתור האחרון שלה,
+//     והתורים שלה מסומנים בלוחות. אפשר לדפדף בלוח עוד לפני שנבחרה לקוחה.
+//   • "הקרובים": השעה הראשונה בכל אחד מ-3 הימים הקרובים שיש בהם מקום – לשיחת טלפון.
+//   • "שעה אחרת": שעה מדויקת שאינה ברשימה (השרת בודק שהיא פנויה).
+//   • עד שנה קדימה, וימים שנסגרו לרישום ללקוחות עדיין פתוחים לה.
+//   • פרמטרים: ?phone=…&name=… בוחרים לקוחה מראש, ?date=YYYY-MM-DD פותח על היום הזה.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import {
@@ -18,17 +26,19 @@ import {
   computed, inject, signal
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AppointmentsService } from '../../../core/services/appointments.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { SnackService } from '../../../core/services/snack.service';
+import { UsersService } from '../../../core/services/users.service';
 import { HebrewCalendarService } from '../../../core/services/hebrew-calendar.service';
 import { WeekCalendarComponent } from '../../../shared/components/week-calendar/week-calendar.component';
 import { CancelConfirmDialogComponent } from '../../../shared/components/cancel-confirm-dialog/cancel-confirm-dialog.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
-import { MonthPickerComponent } from './month-picker/month-picker.component';
+import { MonthPickerComponent } from '../../../shared/components/month-picker/month-picker.component';
 import { BookingConfirmDialogComponent } from './booking-confirm-dialog/booking-confirm-dialog.component';
+import { ClientPickerComponent, PickedClient } from '../../admin/client-picker/client-picker.component';
 import {
   AppointmentResponse, DayAvailability, DayPart, DayStartTimes, StartTimeOption, WeekStartTimesResponse
 } from '../../../core/models';
@@ -75,7 +85,7 @@ interface PeriodView {
   standalone: true,
   imports: [
     RouterLink, WeekCalendarComponent, CancelConfirmDialogComponent, IconComponent,
-    MonthPickerComponent, BookingConfirmDialogComponent
+    MonthPickerComponent, BookingConfirmDialogComponent, ClientPickerComponent
   ],
   templateUrl: './new-appointment.component.html',
   styleUrls: ['./new-appointment.component.css']
@@ -85,11 +95,19 @@ export class NewAppointmentComponent implements OnInit {
   private settingsService = inject(SettingsService);
   private snack           = inject(SnackService);
   private destroyRef      = inject(DestroyRef);
+  private usersService    = inject(UsersService);
+  private route           = inject(ActivatedRoute);
+  private router          = inject(Router);
   readonly hebrewCalendar = inject(HebrewCalendarService);
 
   @ViewChild(WeekCalendarComponent) private weekCal?: WeekCalendarComponent;
+  @ViewChild(ClientPickerComponent) private picker?: ClientPickerComponent;
 
-  readonly MAX_WEEKS = 8;
+  /** מנהלת שקובעת תור עבור לקוחה (נתיב /admin/book) */
+  readonly isAdmin = this.route.snapshot.data['admin'] === true;
+
+  /** כמה שבועות קדימה אפשר לדפדף: ללקוחה 8, למנהלת שנה */
+  readonly MAX_WEEKS = this.isAdmin ? 52 : 8;
   readonly MIN_DURATION = MIN_DURATION;
   readonly MAX_DURATION = MAX_DURATION;
   readonly DURATION_STEP = DURATION_STEP;
@@ -144,6 +162,39 @@ export class NewAppointmentComponent implements OnInit {
   // ─── שלב 3: הצלחה ────────────────────────────────────────────────────────
   readonly bookedSlot = signal<{ start: string; duration: number } | null>(null);
 
+  // ─── מנהלת: הלקוחה, השעות הקרובות ושעה ידנית ─────────────────────────────
+  readonly client        = signal<PickedClient | null>(null);
+  readonly clientAppts   = signal<AppointmentResponse[]>([]);
+  /** טוענים את ההיסטוריה של הלקוחה שנבחרה (או מחפשים את הלקוחה מהקישור) */
+  readonly clientLoading = signal(false);
+  readonly nextTimes     = signal<StartTimeOption[]>([]);
+  /** השעה שנבחרה הוקלדה ידנית ("שעה אחרת") */
+  readonly manualPick    = signal(false);
+  readonly manualOpen    = signal(false);
+  readonly manualDate    = signal('');
+  readonly manualTime    = signal('');
+  readonly manualError   = signal<string | null>(null);
+  private clientSub?: Subscription;
+  private nextSub?: Subscription;
+
+  /** פרטי הלקוחה לחלון האישור (רק במצב מנהלת) */
+  readonly confirmClient = computed(() => {
+    const c = this.client();
+    return this.isAdmin && c ? { name: c.name, phone: c.phone } : null;
+  });
+
+  /** שם פרטי – לתוויות "התור של רחל" */
+  readonly clientFirstName = computed(() => this.client()?.name.split(' ')[0] ?? '');
+
+  /** "התור שלי" ללקוחה, "התור של רחל" למנהלת */
+  readonly mineLabel = computed(() => this.isAdmin ? `התור של ${this.clientFirstName()}` : 'התור שלי');
+
+  /** התור הבא של הלקוחה שנבחרה – לכרטיס בבחירת הלקוחה */
+  readonly clientNextAppt = computed(() => {
+    const next = this.upcomingMine()[0];
+    return next ? `${this.hebrewCalendar.formatDateStr(next.startTime)}, ${formatTime(next.startTime)}` : null;
+  });
+
   /** כמה שעות לפני התור עוד אפשר לבטל (מההגדרות, ברירת מחדל 24) */
   readonly cancelHours = computed(() => this.settingsService.settings()?.cancellationDeadlineHours ?? 24);
   readonly eveningMax  = computed(() => this.week()?.eveningMaxDuration ?? this.settingsService.settings()?.eveningMaxDuration ?? null);
@@ -154,11 +205,13 @@ export class NewAppointmentComponent implements OnInit {
     { key: 'Evening', label: 'ערב' }
   ];
 
-  /** תורים פעילים ועתידיים של הלקוחה */
+  /** תורים פעילים ועתידיים של הלקוחה (במצב מנהלת: של הלקוחה שנבחרה), לפי הסדר */
   private readonly upcomingMine = computed(() => {
     const now = Date.now();
-    return this.apptService.myAppointments()
-      .filter(a => a.status !== 'Cancelled' && new Date(a.endTime).getTime() > now);
+    const source = this.isAdmin ? this.clientAppts() : this.apptService.myAppointments();
+    return source
+      .filter(a => a.status !== 'Cancelled' && new Date(a.endTime).getTime() > now)
+      .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
   });
 
   /** הימים שיש בהם תור של הלקוחה, לסימון בלוח החודשי */
@@ -196,6 +249,12 @@ export class NewAppointmentComponent implements OnInit {
 
   ngOnInit(): void {
     this.settingsService.load();
+    this.destroyRef.onDestroy(() => clearTimeout(this.durationReloadTimer));
+
+    if (this.isAdmin) {
+      this.initAdmin();
+      return;
+    }
 
     // היסטוריית התורים: גם להצגת "התור שלי" בלוח וגם למילוי המשך מראש
     this.apptService.getMyHistory().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -213,19 +272,163 @@ export class NewAppointmentComponent implements OnInit {
       },
       error: () => this.onHistoryReady() // בלי היסטוריה נשארים עם ברירת המחדל
     });
-
-    this.destroyRef.onDestroy(() => clearTimeout(this.durationReloadTimer));
   }
 
   private onHistoryReady(): void {
     this.historyReady.set(true);
     this.loadMonth(); // הלוח השבועי נבנה ופולט weekBuilt → loadWeek()
+    this.loadNextTimes();
+  }
+
+  // ─── מנהלת: פתיחה, בחירת לקוחה ──────────────────────────────────────────
+  /** מצב מנהלת: הלוח מוצג מיד (אפשר לדפדף לפני שבוחרים לקוחה), ופרמטרים מהקישור נקלטים */
+  private initAdmin(): void {
+    const params = this.route.snapshot.queryParamMap;
+
+    // ?date=YYYY-MM-DD – פותחים על השבוע של היום הזה ומדגישים אותו
+    const dateParam = params.get('date');
+    if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+      const [y, m, d] = dateParam.split('-').map(Number);
+      const date = new Date(y, m - 1, d);
+      const offset = weekOffsetOf(date);
+      if (date >= startOfToday() && offset <= this.MAX_WEEKS) {
+        this.selectedDate.set(date);
+        this.monthAnchor.set(date);
+        this.weekOffset.set(offset);
+      }
+    }
+
+    // ?phone=…&name=… – לקוחה שנבחרה מראש (מדף הלקוחות או מתור ביומן)
+    const phone = params.get('phone');
+    if (phone) {
+      this.clientLoading.set(true);
+      this.usersService.getAllClients().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: list => {
+          this.usersService.clients.set(list);
+          const digits = phone.replace(/\D/g, '');
+          const found = list.find(c => c.phoneNumber.replace(/\D/g, '') === digits);
+          this.pickClient(found
+            ? { id: found.id, name: found.fullName, phone: found.phoneNumber }
+            : { id: null, name: params.get('name') ?? '', phone });
+        },
+        error: () => this.clientLoading.set(false)
+      });
+    }
+
+    this.onHistoryReady();
+  }
+
+  /** בחירת לקוחה: טוענים את ההיסטוריה שלה כדי למלא את המשך ולסמן את התורים שלה */
+  pickClient(c: PickedClient): void {
+    this.client.set(c);
+    this.clientAppts.set([]);
+    this.clientSub?.unsubscribe();
+
+    if (!c.id) {
+      this.clientLoading.set(false);
+      this.previousDuration.set(null);
+      return;
+    }
+
+    this.clientLoading.set(true);
+    this.clientSub = this.usersService.getClientHistory(c.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: h => {
+        this.clientAppts.set(h.appointments ?? []);
+        const last = [...(h.appointments ?? [])]
+          .filter(a => a.status !== 'Cancelled')
+          .sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime())[0];
+        const prev = last ? clampDuration(last.durationMinutes) : null;
+        this.previousDuration.set(prev);
+        this.clientLoading.set(false);
+        if (prev !== null && prev !== this.duration()) this.useShorterDuration(prev); // מחליף משך וטוען מחדש
+      },
+      error: () => this.clientLoading.set(false)
+    });
+  }
+
+  clearClient(): void {
+    this.clientSub?.unsubscribe();
+    this.client.set(null);
+    this.clientAppts.set([]);
+    this.previousDuration.set(null);
+    this.clientLoading.set(false);
+  }
+
+  /** אחרי קביעה: לקוחה חדשה נוצרה בשרת – מושכים את הרשימה כדי לקבל את המזהה, ומרעננים את התורים שלה */
+  private refreshAdminClient(): void {
+    const c = this.client();
+    if (!c) return;
+    const digits = c.phone.replace(/\D/g, '');
+    this.usersService.getAllClients().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: list => {
+        this.usersService.clients.set(list);
+        const found = list.find(u => u.phoneNumber.replace(/\D/g, '') === digits);
+        if (!found || this.client()?.phone !== c.phone) return;
+        this.client.set({ id: found.id, name: found.fullName, phone: found.phoneNumber });
+        this.usersService.getClientHistory(found.id).pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({ next: h => this.clientAppts.set(h.appointments ?? []) });
+      }
+    });
+  }
+
+  // ─── מנהלת: השעות הקרובות ────────────────────────────────────────────────
+  private loadNextTimes(): void {
+    if (!this.isAdmin) return;
+    this.nextSub?.unsubscribe();
+    this.nextSub = this.apptService.getNextStartTimes(this.duration(), 3)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: list => this.nextTimes.set(list), error: () => this.nextTimes.set([]) });
+  }
+
+  nextTimeLabel(t: StartTimeOption): string {
+    const d = new Date(t.start);
+    const today = startOfToday();
+    const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - today.getTime()) / DAY_MS);
+    const day = diff === 0 ? 'היום' : diff === 1 ? 'מחר'
+      : `${d.toLocaleDateString('he-IL', { weekday: 'short' })} ${this.hebrewCalendar.formatDate(d).split(' ').slice(0, 2).join(' ')}`;
+    return `${day} ${formatTime(t.start)}`;
+  }
+
+  // ─── מנהלת: שעה אחרת ─────────────────────────────────────────────────────
+  openManual(): void {
+    const base = this.selectedDate() ?? (this.weekStart && this.weekStart > startOfToday() ? this.weekStart : startOfToday());
+    this.manualDate.set(toLocalDateStr(base));
+    this.manualTime.set('');
+    this.manualError.set(null);
+    this.manualOpen.set(true);
+  }
+
+  submitManual(): void {
+    const date = this.manualDate();
+    const time = this.manualTime();
+    if (!date || !/^\d{2}:\d{2}$/.test(time)) { this.manualError.set('צריך לבחור תאריך ושעה.'); return; }
+    if (Number(time.slice(3)) % 5 !== 0) { this.manualError.set('השעה צריכה להיות בקפיצות של 5 דקות (למשל 10:05, 10:10).'); return; }
+    const start = `${date}T${time}:00`;
+    if (new Date(start).getTime() <= Date.now()) { this.manualError.set('השעה הזו כבר עברה.'); return; }
+    const day = new Date(start).getDay();
+    if (day === 5 || day === 6) { this.manualError.set('אין תורים בשישי ובשבת.'); return; }
+    if (!this.requireClient()) return;
+    this.manualOpen.set(false);
+    this.manualPick.set(true);
+    this.selectedStart.set(start);
+  }
+
+  /** בלי לקוחה אי אפשר לקבוע: מפנים את תשומת הלב לבחירת הלקוחה */
+  private requireClient(): boolean {
+    if (!this.isAdmin || this.client()) return true;
+    this.manualOpen.set(false);
+    this.snack.error('קודם בחרי לקוחה');
+    this.picker?.focusSearch();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return false;
   }
 
   // ─── Esc: סגירת חלון הפרטים (שאר החלונות מטפלים בעצמם) ──────────────────
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event: Event): void {
+    if (event.defaultPrevented) return; // חלון אישור פתוח מעל וטיפל ב-Esc בעצמו
     if (this.detailsAppt()) this.detailsAppt.set(null);
+    else if (this.manualOpen()) this.manualOpen.set(false);
   }
 
   // ─── משך ─────────────────────────────────────────────────────────────────
@@ -242,9 +445,12 @@ export class NewAppointmentComponent implements OnInit {
   private reloadAll(): void {
     this.loadWeek();
     this.loadMonth();
+    this.loadNextTimes();
   }
 
-  restart(): void {
+  /** קביעת תור נוסף. במצב מנהלת: keepClient = לאותה לקוחה, אחרת בוחרים לקוחה מחדש */
+  restart(keepClient = true): void {
+    if (this.isAdmin && !keepClient) this.clearClient();
     this.bookedSlot.set(null);
     this.selectedDate.set(null);
     this.weekOffset.set(0);
@@ -253,6 +459,7 @@ export class NewAppointmentComponent implements OnInit {
     this.expanded.set(new Set());
     this.step.set('pick');
     this.loadMonth(); // הלוח השבועי נבנה מחדש ופולט weekBuilt → loadWeek()
+    this.loadNextTimes();
   }
 
   // ─── לוח חודשי ───────────────────────────────────────────────────────────
@@ -409,20 +616,31 @@ export class NewAppointmentComponent implements OnInit {
 
   // ─── שלב 2→3: אישור והצלחה ───────────────────────────────────────────────
   selectTime(t: StartTimeOption): void {
+    if (!this.requireClient()) return;
+    this.manualPick.set(false);
     this.selectedStart.set(t.start);
   }
 
   onBooked(): void {
     const start = this.selectedStart();
     this.selectedStart.set(null);
+    this.manualPick.set(false);
     if (start) this.bookedSlot.set({ start, duration: this.duration() });
     this.previousDuration.set(this.duration());
-    this.apptService.loadMyAppointments();
+    if (this.isAdmin) this.refreshAdminClient();
+    else this.apptService.loadMyAppointments();
     this.step.set('success');
+  }
+
+  /** מנהלת: מעבר ליומן, לשבוע של התור שנקבע */
+  goToCalendar(): void {
+    const slot = this.bookedSlot();
+    this.router.navigate(['/admin/calendar'], { queryParams: slot ? { date: slot.start.substring(0, 10) } : {} });
   }
 
   onSlotTaken(): void {
     this.selectedStart.set(null);
+    this.manualPick.set(false);
     this.snack.error('השעה הזו נתפסה הרגע. הנה השעות המעודכנות.');
     this.reloadAll();
   }
@@ -432,8 +650,10 @@ export class NewAppointmentComponent implements OnInit {
     this.detailsAppt.set(appt);
   }
 
+  /** הלקוחה – עד cancelHours שעות לפני התור; המנהלת – כל עוד התור לא התחיל */
   canCancel(appt: AppointmentResponse): boolean {
-    return new Date(appt.startTime).getTime() - Date.now() > this.cancelHours() * 60 * 60 * 1000;
+    const msLeft = new Date(appt.startTime).getTime() - Date.now();
+    return this.isAdmin ? msLeft > 0 : msLeft > this.cancelHours() * 60 * 60 * 1000;
   }
 
   askCancel(appt: AppointmentResponse): void {
@@ -450,8 +670,10 @@ export class NewAppointmentComponent implements OnInit {
       () => {
         this.snack.success('התור בוטל בהצלחה');
         this.confirmAppt.set(null);
-        this.apptService.myAppointments.update(list =>
-          list.map(a => a.id === appt.id ? { ...a, status: 'Cancelled' as const } : a));
+        const markCancelled = (list: AppointmentResponse[]) =>
+          list.map(a => a.id === appt.id ? { ...a, status: 'Cancelled' as const } : a);
+        if (this.isAdmin) this.clientAppts.update(markCancelled);
+        else this.apptService.myAppointments.update(markCancelled);
         this.reloadAll();
       },
       () => this.snack.error('שגיאה בביטול התור'),

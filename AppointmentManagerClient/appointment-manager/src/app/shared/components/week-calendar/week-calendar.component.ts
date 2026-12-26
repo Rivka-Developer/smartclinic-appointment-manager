@@ -27,6 +27,10 @@ export class WeekCalendarComponent implements OnInit {
   @Input() spinnerText = 'טוען...';
   /** הסתרת עמודות שישי-שבת (ברירת מחדל: מוצגות, כמו בלוח של המנהלת) */
   @Input() hideWeekend = false;
+  /** גובה מינימלי קטן יותר לשורות, כדי שבשבוע רגוע לא יישאר הרבה רווח ריק */
+  @Input() compact = false;
+  /** כותרת על קו ההפרדה בין בוקר לערב (ריק = בלי כותרת) */
+  @Input() eveningLabel = '';
   /** השבוע שמוצג בטעינה הראשונה (0 = השבוע הנוכחי) */
   @Input() initialWeek = 0;
   /** יום להדגשה בכותרת (למשל היום שנבחר בלוח החודשי) */

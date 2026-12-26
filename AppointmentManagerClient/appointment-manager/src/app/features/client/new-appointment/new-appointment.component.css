@@ -119,3 +119,15 @@
   background: var(--bg-light); border-radius: var(--radius-lg); padding: 16px; font-size: 1rem;
 }
 .details-note { margin-top: 12px; }
+
+/* ─── מצב מנהלת ───────────────────────────────────────────────────────────── */
+.admin-row {
+  display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap;
+  padding-bottom: 12px; border-bottom: 1px solid var(--border);
+}
+.next-times { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+.next-label { font-size: 0.88rem; font-weight: 600; color: var(--text-mid); }
+.next-times .chip { direction: rtl; height: 34px; padding: 0 12px; font-size: 0.88rem; }
+.success-client { font-size: 1rem; color: var(--text-mid); }
+.manual-fields { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0 4px; }
+.manual-field { flex: 1 1 160px; display: flex; flex-direction: column; gap: 4px; }

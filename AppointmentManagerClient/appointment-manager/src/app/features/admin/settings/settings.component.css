@@ -1,0 +1,43 @@
+/* src/app/features/admin/settings/settings.component.css */
+/* מסך הגדרות: שני כרטיסים (תורים, פרטי העסק) ופס שמירה */
+
+.settings-page { max-width: 880px; }
+
+.settings-section { padding: 22px 24px; margin-bottom: 18px; }
+
+.section-title { font-size: 1.1rem; margin: 0 0 16px; }
+
+.fields-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  column-gap: 20px;
+}
+
+.form-hint { font-size: 0.78rem; color: var(--text-muted); }
+
+.readonly-note {
+  margin: 4px 0 0;
+  padding: 10px 14px;
+  background: var(--bg-light);
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  color: var(--text-mid);
+}
+
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 0;
+  background: linear-gradient(to top, var(--bg-light) 70%, transparent);
+}
+
+.save-bar .form-error,
+.save-bar .unsaved { margin-left: auto; font-size: 0.85rem; }
+.unsaved { color: var(--text-muted); }
+
+.load-failed { padding: 20px; display: flex; align-items: center; gap: 12px; }
+.load-failed p { margin: 0; }

@@ -67,9 +67,23 @@
 
 .day-morning { min-height: 220px; }
 .day-evening { min-height: 60px; }
+.week-grid.compact .day-morning { min-height: 110px; }
+.week-grid.compact .day-evening { min-height: 50px; }
 
 /* קו הפרדה מלא-רוחב בין בוקר לערב */
 .period-divider-row { grid-column: 1 / -1; border-top: 2px solid var(--border); }
+.period-divider-row.labeled { position: relative; height: 0; }
+.period-label {
+  position: absolute; top: -9px; inset-inline-start: 12px;
+  background: var(--bg-light); border: 1px solid var(--border); border-radius: 10px;
+  padding: 0 8px; font-size: 0.62rem; font-weight: 600; color: var(--text-muted); line-height: 16px;
+}
+
+/* סימון "היום", בנפרד מהיום שנבחר */
+.today-badge {
+  display: inline-block; margin-inline-start: 4px; padding: 0 6px; border-radius: 8px;
+  background: var(--primary); color: #fff; font-size: 0.6rem; font-weight: 700; line-height: 14px; vertical-align: middle;
+}
 
 /* שמות ותאריכים בכותרת יום */
 .day-name      { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }

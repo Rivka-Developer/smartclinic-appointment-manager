@@ -53,6 +53,7 @@ public class AppointmentServiceTests
     /// מחזירה תאריך עתידי שאינו שישי/שבת (המערכת חוסמת תורים בימים אלה).
     /// נחוץ כדי שהבדיקות לא ייכשלו בהתאם ליום הריצה בפועל.
     /// </summary>
+    // מתחילים יומיים קדימה: מחר נסגר לרישום כבר בערב (LateBookingCutoffHour), והטסט לא צריך להיכשל לפי השעה שבה הוא רץ
     private static DateTime NextBookableDate(DateTime from)
     {
         while (from.DayOfWeek == DayOfWeek.Friday || from.DayOfWeek == DayOfWeek.Saturday)
@@ -175,7 +176,7 @@ public class AppointmentServiceTests
     public async Task BookAppointmentAsync_SlotNotAvailable_ReturnsConflict()
     {
         // === Arrange ===
-        var futureDate = NextBookableDate(DateTime.UtcNow.AddDays(1));
+        var futureDate = NextBookableDate(DateTime.UtcNow.AddDays(2));
         var app = new Appointment
         {
             StartTime = new DateTime(futureDate.Year, futureDate.Month, futureDate.Day, 10, 0, 0, DateTimeKind.Utc),
@@ -206,7 +207,7 @@ public class AppointmentServiceTests
     public async Task BookAppointmentAsync_ValidSlot_ReturnsSuccess()
     {
         // === Arrange ===
-        var futureDate = NextBookableDate(DateTime.UtcNow.AddDays(1));
+        var futureDate = NextBookableDate(DateTime.UtcNow.AddDays(2));
         var clientId = Guid.NewGuid();
         var app = new Appointment
         {
@@ -251,7 +252,7 @@ public class AppointmentServiceTests
     public async Task BookAppointmentAsync_TooLongDuration_ReturnsTooLongError()
     {
         // === Arrange ===
-        var futureDate = NextBookableDate(DateTime.UtcNow.AddDays(1));
+        var futureDate = NextBookableDate(DateTime.UtcNow.AddDays(2));
         var app = new Appointment
         {
             // 10:00 = שעות בוקר → מקסימום 120 דקות (לפי DefaultSettings)

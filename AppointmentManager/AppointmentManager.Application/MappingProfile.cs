@@ -57,7 +57,9 @@ namespace AppointmentManager.Application
             // --- מיפוי DTO להגדרות (לעדכון) ---
             CreateMap<SystemSettingsDto, SystemSettings>()
                 // Id לא נשלח מה-Frontend - מתעלמים ממנו כדי לא לאפס אותו
-                .ForMember(dest => dest.Id, opt => opt.Ignore());
+                .ForMember(dest => dest.Id, opt => opt.Ignore())
+                // לקריאה בלבד - בקשת עדכון בלי השדה לא תאפס את שעת סגירת הרישום
+                .ForMember(dest => dest.LateBookingCutoffHour, opt => opt.Ignore());
 
             // --- מיפוי ישות משתמש לתגובת משתמש ---
             CreateMap<User, UserResponse>()

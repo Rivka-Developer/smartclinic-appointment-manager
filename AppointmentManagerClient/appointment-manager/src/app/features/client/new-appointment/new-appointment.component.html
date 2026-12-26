@@ -1,4 +1,4 @@
-<!-- קביעת תור ללקוחה: משך + לוח חודשי + לוח שבועי → אישור -->
+<!-- קביעת תור: משך + לוח חודשי + לוח שבועי → אישור. במצב מנהלת גם בחירת לקוחה, השעות הקרובות ושעה אחרת -->
 
 @if (step() === 'pick' && !historyReady()) {
   <div class="page-wrapper"><div class="initial-loading" role="status">טוען...</div></div>
@@ -8,7 +8,7 @@
 @if (step() === 'pick' && historyReady()) {
   <app-week-calendar
     title="קביעת תור"
-    subtitle="בחרי יום בלוח החודשי, ואז שעה בלוח השבועי"
+    [subtitle]="isAdmin ? 'בחרי לקוחה, ואז יום ושעה' : 'בחרי יום בלוח החודשי, ואז שעה בלוח השבועי'"
     [loading]="loading()"
     [hasAnyEvening]="false"
     [hideWeekend]="true"
@@ -22,6 +22,19 @@
 
     <!-- מעל הלוח: משך, סינון, מקרא והודעות -->
     <div calendarTop class="board-top">
+      @if (isAdmin) {
+        <div class="admin-row">
+          <app-client-picker
+            [selected]="client()"
+            [nextAppt]="clientNextAppt()"
+            (picked)="pickClient($event)"
+            (cleared)="clearClient()" />
+          @if (clientLoading()) {
+            <span class="muted" role="status">טוען את התורים שלה...</span>
+          }
+        </div>
+      }
+
       <div class="top-row">
         <div class="duration-row" role="group" aria-labelledby="duration-label">
           <span class="duration-label" id="duration-label">משך התור</span>
@@ -31,7 +44,7 @@
           <button type="button" class="step-btn" aria-label="עוד 5 דקות"
                   [disabled]="duration() >= MAX_DURATION" (click)="changeDuration(DURATION_STEP)">+</button>
           @if (previousDuration() === duration()) {
-            <span class="duration-hint">כמו בתור הקודם שלך</span>
+            <span class="duration-hint">{{ isAdmin ? 'כמו בתור הקודם שלה' : 'כמו בתור הקודם שלך' }}</span>
           }
         </div>
 
@@ -44,15 +57,30 @@
           }
         </div>
 
+        @if (isAdmin) {
+          <button type="button" class="link-btn" (click)="openManual()">שעה אחרת</button>
+        }
+
         <div class="legend">
           <span class="legend-item"><span class="swatch swatch-rec"></span>מומלץ (לא משאיר חור ביומן)</span>
           <span class="legend-item"><span class="swatch swatch-free"></span>פנוי</span>
         </div>
       </div>
 
-      <p class="info-line">
-        הרישום לכל יום נסגר ערב קודם בשעה {{ week()?.lateBookingCutoffHour ?? 23 }}:00.
-      </p>
+      @if (isAdmin) {
+        @if (nextTimes().length > 0) {
+          <div class="next-times">
+            <span class="next-label">הקרובים ל-{{ duration() }} דק׳:</span>
+            @for (t of nextTimes(); track t.start) {
+              <button type="button" class="chip" [attr.aria-label]="timeAria(t)" (click)="selectTime(t)">{{ nextTimeLabel(t) }}</button>
+            }
+          </div>
+        }
+      } @else {
+        <p class="info-line">
+          הרישום לכל יום נסגר ערב קודם בשעה {{ week()?.lateBookingCutoffHour ?? 23 }}:00.
+        </p>
+      }
       @for (note of maxNotes(); track note) {
         <p class="info-line info-warn">{{ note }}</p>
       }
@@ -129,7 +157,7 @@
 
               @for (appt of p.mine; track appt.id) {
                 <button type="button" class="mine-btn" (click)="openDetails(appt)">
-                  <span class="mine-badge">התור שלי</span>
+                  <span class="mine-badge">{{ mineLabel() }}</span>
                   <span class="ltr">{{ formatTime(appt.startTime) }}–{{ formatTime(appt.endTime) }}</span>
                 </button>
               }
@@ -173,14 +201,26 @@
     <div class="success card" role="status">
       <div class="success-icon"><app-icon name="check" [size]="38" [strokeWidth]="2.5"></app-icon></div>
       <h1 class="page-title">התור נקבע!</h1>
+      @if (isAdmin && client(); as c) {
+        <div class="success-client">עבור <b>{{ c.name }}</b> · <span class="ltr">{{ c.phone }}</span></div>
+      }
       <div class="success-date">{{ hebrewCalendar.formatDateStr(slot.start) }}</div>
       <div class="muted">{{ longDate(slot.start) }}</div>
       <div class="success-time ltr">{{ timeRange(slot.start, slot.duration) }}</div>
-      <div class="muted">{{ slot.duration }} דקות · ניתן לבטל עד {{ cancelHours() }} שעות לפני התור</div>
-      <div class="success-actions">
-        <a class="btn btn-outline" routerLink="/client/my-appointments">לתורים שלי</a>
-        <button type="button" class="btn btn-primary" (click)="restart()">קביעת תור נוסף</button>
-      </div>
+      @if (isAdmin) {
+        <div class="muted">{{ slot.duration }} דקות</div>
+        <div class="success-actions">
+          <button type="button" class="btn btn-outline" (click)="goToCalendar()">לראות ביומן</button>
+          <button type="button" class="btn btn-outline" (click)="restart(false)">תור ללקוחה אחרת</button>
+          <button type="button" class="btn btn-primary" (click)="restart()">תור נוסף ל{{ clientFirstName() }}</button>
+        </div>
+      } @else {
+        <div class="muted">{{ slot.duration }} דקות · ניתן לבטל עד {{ cancelHours() }} שעות לפני התור</div>
+        <div class="success-actions">
+          <a class="btn btn-outline" routerLink="/client/my-appointments">לתורים שלי</a>
+          <button type="button" class="btn btn-primary" (click)="restart()">קביעת תור נוסף</button>
+        </div>
+      }
     </div>
   </div>
 }
@@ -191,10 +231,45 @@
     [start]="start"
     [durationMinutes]="duration()"
     [cancelHours]="cancelHours()"
+    [client]="confirmClient()"
+    [manual]="manualPick()"
     (booked)="onBooked()"
     (taken)="onSlotTaken()"
-    (closed)="selectedStart.set(null)"
+    (closed)="selectedStart.set(null); manualPick.set(false)"
   />
+}
+
+<!-- מנהלת: שעה אחרת (שעה מדויקת שאינה ברשימה) -->
+@if (manualOpen()) {
+  <div class="dialog-overlay" (click)="manualOpen.set(false)">
+    <div class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="manual-title" (click)="$event.stopPropagation()">
+      <h2 class="dialog-title" id="manual-title">
+        <app-icon name="clock" [size]="20"></app-icon>
+        שעה אחרת
+      </h2>
+      <p class="muted">שעה שלא מופיעה ברשימה. המערכת תבדוק שיש בה מקום לתור של {{ duration() }} דקות.</p>
+      <div class="manual-fields">
+        <label class="manual-field">
+          <span class="form-label">תאריך</span>
+          <input type="date" class="form-control" dir="ltr"
+                 [value]="manualDate()" (input)="manualDate.set($any($event.target).value); manualError.set(null)" />
+        </label>
+        <label class="manual-field">
+          <span class="form-label">שעת התחלה</span>
+          <input type="time" class="form-control" dir="ltr" step="300"
+                 [value]="manualTime()" (input)="manualTime.set($any($event.target).value); manualError.set(null)"
+                 (keydown.enter)="submitManual()" />
+        </label>
+      </div>
+      @if (manualError()) {
+        <p class="form-error" role="alert">{{ manualError() }}</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" (click)="manualOpen.set(false)">ביטול</button>
+        <button type="button" class="btn btn-primary" (click)="submitManual()">המשך</button>
+      </div>
+    </div>
+  </div>
 }
 
 <!-- חלון פרטי "התור שלי" -->
@@ -203,7 +278,7 @@
     <div class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="details-title" (click)="$event.stopPropagation()">
       <h2 class="dialog-title" id="details-title">
         <app-icon name="calendar" [size]="20"></app-icon>
-        התור שלי
+        {{ mineLabel() }}
       </h2>
       <div class="details">
         <b>{{ hebrewCalendar.formatDateStr(appt.startTime) }}</b>
@@ -211,7 +286,7 @@
         <span class="ltr">{{ timeRange(appt.startTime, appt.durationMinutes) }}</span>
         <span>{{ appt.durationMinutes }} דקות</span>
       </div>
-      @if (!canCancel(appt)) {
+      @if (!canCancel(appt) && !isAdmin) {
         <p class="muted details-note">לא ניתן לבטל פחות מ-{{ cancelHours() }} שעות לפני התור. לשינוי פני למרפאה.</p>
       }
       <div class="dialog-actions">
@@ -229,7 +304,7 @@
   <app-cancel-confirm-dialog
     [appointment]="confirmAppt()!"
     [cancelling]="cancelling()"
-    question="האם את בטוחה שברצונך לבטל את התור?"
+    [question]="isAdmin ? 'לבטל את התור של ' + (client()?.name ?? '') + '?' : 'האם את בטוחה שברצונך לבטל את התור?'"
     (confirmed)="confirmCancel()"
     (closed)="confirmAppt.set(null)"
   />

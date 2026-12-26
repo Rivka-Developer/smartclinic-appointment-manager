@@ -1,4 +1,4 @@
-﻿// src/app/shared/components/cancel-confirm-dialog/cancel-confirm-dialog.component.ts
+// src/app/shared/components/cancel-confirm-dialog/cancel-confirm-dialog.component.ts
 // ─────────────────────────────────────────────────────────────────────────────
 // דיאלוג אישור ביטול תור – משותף ללקוחה ולמנהלת.
 //
@@ -35,9 +35,13 @@ export class CancelConfirmDialogComponent {
 
   readonly hebrewCalendar = inject(HebrewCalendarService);
 
-  /** Esc סוגר את הדיאלוג (אלא אם הביטול באמצע) */
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
+  /**
+   * Esc סוגר את הדיאלוג (אלא אם הביטול באמצע).
+   * preventDefault מסמן לחלון שמתחת (למשל היסטוריה) שה-Esc כבר טופל, כדי שלא ייסגר גם הוא.
+   */
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event: Event): void {
+    event.preventDefault();
     if (!this.cancelling) this.closed.emit();
   }
 }

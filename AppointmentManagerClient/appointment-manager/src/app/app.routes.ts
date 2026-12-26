@@ -88,9 +88,20 @@ export const routes: Routes = [
           .then(m => m.AdminCalendarComponent) // לוח שנה שבועי עם כל התורים והמשמרות
       },
       {
+        path: 'book',
+        loadComponent: () => import('./features/client/new-appointment/new-appointment.component')
+          .then(m => m.NewAppointmentComponent), // קביעת תור עבור לקוחה – אותו מסך של הלקוחה, במצב מנהלת
+        data: { admin: true }
+      },
+      {
         path: 'clients',
         loadComponent: () => import('./features/admin/clients/clients.component')
           .then(m => m.ClientsComponent) // ניהול לקוחות
+      },
+      {
+        path: 'settings',
+        loadComponent: () => import('./features/admin/settings/settings.component')
+          .then(m => m.SettingsComponent) // הגדרות: חוקי קביעת התורים ופרטי העסק
       },
       {
         path: 'swap-management',

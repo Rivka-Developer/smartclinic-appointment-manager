@@ -1,16 +1,3 @@
-<!-- באנר לקוחה ממתינה לקביעת תור -->
-@if (adminBookingState.pendingClient()) {
-  <div class="pending-client-banner">
-    <div class="pending-client-info">
-      <app-icon name="calendar" [size]="16"></app-icon>
-      <span>קובעת תור עבור <strong>{{ adminBookingState.pendingClient()!.name }}</strong> — לחצי על בלוק פנוי ביומן</span>
-    </div>
-    <button class="btn btn-ghost btn-sm" (click)="cancelPendingBooking()">
-      חזרה ללקוחות
-    </button>
-  </div>
-}
-
 <app-weekly-template
   [weekStart]="currentWeekStart()"
   (applied)="weekCal.rebuildWeek()"
@@ -23,10 +10,33 @@
   [hasAnyEvening]="hasAnyEveningItems()"
   [minWeek]="-52"
   [maxWeek]="52"
+  [initialWeek]="initialWeek"
+  [highlightDate]="selectedDate()"
+  [hideWeekend]="true"
+  [compact]="true"
+  eveningLabel="ערב"
   spinnerText="טוען יומן..."
   (weekBuilt)="onWeekBuilt($event)"
   (dayHeaderClick)="onDayHeaderClick($event)"
 >
+
+  <!-- לצד הלוח: חודש עברי עם מפת עומס. לחיצה על יום מקפיצה לשבוע שלו -->
+  <app-month-picker calendarSide class="month-side"
+    mode="load"
+    [anchor]="monthAnchor()"
+    [loads]="monthLoads()"
+    [weekStart]="currentWeekStart()"
+    [selectedDate]="selectedDate()"
+    [minDate]="minDate"
+    [maxDate]="maxDate"
+    [canPrev]="canPrevMonth()"
+    [canNext]="canNextMonth()"
+    [loading]="monthLoading()"
+    [failed]="monthFailed()"
+    (dayPicked)="onDayPicked($event)"
+    (prevMonth)="prevMonth()"
+    (nextMonth)="nextMonth()"
+  />
 
   <!-- תוכן נוסף בכותרת יום: משמרות + כפתור הוספה -->
   <ng-template #dayHeaderExtra let-day let-i="index">
@@ -44,6 +54,9 @@
     @if (weekDays()[i].shifts.length === 0 && !day.isPast && !day.isWeekend) {
       <span class="manage-shifts-hint">+ הוסף משמרת</span>
     }
+    @if (daySummary(weekDays()[i]); as summary) {
+      <span class="day-summary">{{ summary }}</span>
+    }
   </ng-template>
 
   <!-- תוכן בוקר: תורים + בלוקים פנויים -->
@@ -53,31 +66,26 @@
         <div
           class="admin-appt-chip"
           [class.cancelled]="toAppt(item).status === 'Cancelled'"
-          (click)="!day.isPast && openCancelDialog(toAppt(item))"
-          [title]="day.isPast ? toAppt(item).clientName : toAppt(item).clientName + ' – לחץ לביטול'"
-          [style.cursor]="day.isPast ? 'default' : 'pointer'"
+          (click)="openDetails(toAppt(item))"
+          [title]="toAppt(item).clientName + ' – לפרטים'"
         >
           <span class="appt-name">{{ toAppt(item).clientName }}</span>
-          <span class="appt-time-chip">{{ toAppt(item).startTime | date:'HH:mm' }} ({{ toAppt(item).durationMinutes }}&apos;)</span>
+          <span class="appt-time-chip">{{ apptRange(toAppt(item)) }}</span>
         </div>
       }
       @if (item.kind === 'free') {
         <div
           class="admin-free-block"
           [class.past]="day.isPast"
-          (click)="!day.isPast && openBookForClientDialog(day.date, toBlock(item))"
-          [title]="day.isPast ? '' : 'לחץ לקביעת תור עבור לקוחה'"
+          [class.short]="toBlock(item).durationMinutes < SHORT_GAP_MINUTES"
+          (click)="!day.isPast && openBookingForDay(day.date)"
+          [title]="day.isPast ? '' : 'לקביעת תור ביום הזה'"
           [style.cursor]="day.isPast ? 'default' : 'pointer'"
         >
-          <span>{{ formatTime(toBlock(item).start) }} – {{ formatTime(toBlock(item).end) }}</span>
-          <span class="free-label">פנוי ({{ toBlock(item).durationMinutes }}&apos;)</span>
+          <span class="free-time">פנוי {{ formatTime(toBlock(item).start) }}–{{ formatTime(toBlock(item).end) }}</span>
+          <span class="free-label">{{ durationLabel(toBlock(item).durationMinutes) }}</span>
         </div>
       }
-    }
-    @if (day.isWeekend) {
-      <div class="empty-day">
-        <span>סגור</span>
-      </div>
     }
     @if (!day.isWeekend && weekDays()[i].shifts.length === 0 && weekDays()[i].appointments.length === 0) {
       <div class="empty-day">
@@ -93,24 +101,24 @@
         <div
           class="admin-appt-chip evening"
           [class.cancelled]="toAppt(item).status === 'Cancelled'"
-          (click)="!day.isPast && openCancelDialog(toAppt(item))"
-          [title]="day.isPast ? toAppt(item).clientName : toAppt(item).clientName + ' – לחץ לביטול'"
-          [style.cursor]="day.isPast ? 'default' : 'pointer'"
+          (click)="openDetails(toAppt(item))"
+          [title]="toAppt(item).clientName + ' – לפרטים'"
         >
           <span class="appt-name">{{ toAppt(item).clientName }}</span>
-          <span class="appt-time-chip">{{ toAppt(item).startTime | date:'HH:mm' }} ({{ toAppt(item).durationMinutes }}&apos;)</span>
+          <span class="appt-time-chip">{{ apptRange(toAppt(item)) }}</span>
         </div>
       }
       @if (item.kind === 'free') {
         <div
           class="admin-free-block evening"
           [class.past]="day.isPast"
-          (click)="!day.isPast && openBookForClientDialog(day.date, toBlock(item))"
-          [title]="day.isPast ? '' : 'לחץ לקביעת תור עבור לקוחה'"
+          [class.short]="toBlock(item).durationMinutes < SHORT_GAP_MINUTES"
+          (click)="!day.isPast && openBookingForDay(day.date)"
+          [title]="day.isPast ? '' : 'לקביעת תור ביום הזה'"
           [style.cursor]="day.isPast ? 'default' : 'pointer'"
         >
-          <span>{{ formatTime(toBlock(item).start) }} – {{ formatTime(toBlock(item).end) }}</span>
-          <span class="free-label">פנוי ({{ toBlock(item).durationMinutes }}&apos;)</span>
+          <span class="free-time">פנוי {{ formatTime(toBlock(item).start) }}–{{ formatTime(toBlock(item).end) }}</span>
+          <span class="free-label">{{ durationLabel(toBlock(item).durationMinutes) }}</span>
         </div>
       }
     }
@@ -123,6 +131,7 @@
   <app-shift-dialog
     [date]="shiftDialogDay()!.date"
     [existingShifts]="shiftDialogDay()!.shifts"
+    [appointments]="shiftDialogDay()!.appointments"
     (close)="shiftDialogDay.set(null)"
     (changed)="onShiftChanged()"
   />
@@ -139,15 +148,42 @@
   />
 }
 
-<!-- דיאלוג 3: קביעת תור עבור לקוחה -->
-@if (bookDate() && bookBlock()) {
-  <app-booking-dialog
-    [date]="bookDate()!"
-    [block]="bookBlock()!"
-    [isAdmin]="true"
-    [prefilledName]="adminBookingState.pendingClient()?.name ?? ''"
-    [prefilledPhone]="adminBookingState.pendingClient()?.phone ?? ''"
-    (booked)="onAdminBooked()"
-    (closed)="bookDate.set(null); bookBlock.set(null)"
-  />
+<!-- דיאלוג 3: פרטי תור – טלפון, ביטול, תור נוסף ללקוחה -->
+@if (detailsAppt(); as appt) {
+  <div class="dialog-overlay" (click)="detailsAppt.set(null)">
+    <div class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="appt-details-title" (click)="$event.stopPropagation()">
+      <h2 class="dialog-title" id="appt-details-title">
+        <app-icon name="user" [size]="20"></app-icon>
+        {{ appt.clientName }}
+      </h2>
+      <div class="appt-details">
+        <div class="appt-row">
+          <app-icon name="phone" [size]="16"></app-icon>
+          <a class="ltr" [href]="'tel:' + appt.clientPhone">{{ appt.clientPhone }}</a>
+        </div>
+        <div class="appt-row">
+          <app-icon name="calendar" [size]="16"></app-icon>
+          <div class="appt-dates">
+            <b>{{ hebrewCalendar.formatDateStr(appt.startTime) }}</b>
+            <span class="muted">{{ longDate(appt.startTime) }}</span>
+          </div>
+        </div>
+        <div class="appt-row">
+          <app-icon name="clock" [size]="16"></app-icon>
+          <span class="ltr">{{ appt.startTime | date:'HH:mm' }}–{{ appt.endTime | date:'HH:mm' }}</span>
+          <span class="muted">· {{ appt.durationMinutes }} דקות</span>
+        </div>
+        @if (appt.status === 'Cancelled') {
+          <span class="badge badge-muted">התור בוטל</span>
+        }
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" (click)="detailsAppt.set(null)">סגירה</button>
+        @if (canCancel(appt)) {
+          <button type="button" class="btn btn-danger" (click)="askCancel(appt)">ביטול התור</button>
+        }
+        <button type="button" class="btn btn-primary" (click)="bookAnother(appt)">תור נוסף ל{{ appt.clientName.split(' ')[0] }}</button>
+      </div>
+    </div>
+  </div>
 }
