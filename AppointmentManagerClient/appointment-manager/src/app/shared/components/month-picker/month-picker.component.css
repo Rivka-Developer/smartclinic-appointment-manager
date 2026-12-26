@@ -1,6 +1,9 @@
 /* לוח חודש עברי קטן לצד הלוח השבועי */
 
-.month { padding: 16px; display: flex; flex-direction: column; gap: 12px; transition: opacity .15s; }
+/* נמתח לגובה הלוח השבועי, והמקרא נצמד לתחתית */
+:host { display: flex; flex-direction: column; }
+
+.month { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 12px; transition: opacity .15s; }
 .month.is-loading { opacity: .6; }
 
 .month-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -48,6 +51,7 @@
 .cell.selected .greg { color: rgba(255,255,255,.85); }
 
 .legend {
+  margin-top: auto;
   display: flex; flex-wrap: wrap; gap: 6px 14px;
   font-size: 0.75rem; color: var(--text-mid);
   border-top: 1px solid var(--border); padding-top: 10px;

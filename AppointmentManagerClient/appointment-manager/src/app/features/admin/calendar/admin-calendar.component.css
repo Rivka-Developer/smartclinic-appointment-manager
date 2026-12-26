@@ -61,8 +61,10 @@
   &.short {
     flex-direction: row; justify-content: space-between; gap: 6px;
     padding: 1px 8px; border-width: 1px; border-color: #e2e8f0; color: var(--text-muted);
-    font-size: 0.64rem;
-    .free-label { font-size: 0.62rem; }
+    font-size: 0.64rem; white-space: nowrap;
+    .free-label { font-size: 0.62rem; flex-shrink: 0; }
+    .free-time { overflow: hidden; text-overflow: ellipsis; }
+    .free-word { display: none; } /* בפס הקצר אין מקום למילה, המסגרת המקווקוות כבר אומרת "פנוי" */
   }
 }
 
@@ -76,3 +78,13 @@
 .appt-dates { display: flex; flex-direction: column; }
 .muted { color: var(--text-muted); font-size: 0.88rem; }
 .ltr { direction: ltr; unicode-bidi: isolate; }
+
+/* מקרא מתחת ללוח */
+.cal-legend {
+  display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px;
+  font-size: 0.75rem; color: var(--text-mid);
+  & span { display: inline-flex; align-items: center; gap: 6px; }
+  & i { width: 14px; height: 10px; border-radius: 3px; display: inline-block; }
+}
+.lg-appt { background: #1e3a5f; &.evening { background: #14532d; } }
+.lg-free { border: 1.5px dashed #93c5fd; }

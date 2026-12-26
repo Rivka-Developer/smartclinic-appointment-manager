@@ -75,6 +75,8 @@ export class MonthPickerComponent {
   readonly selectedDate = input<Date | null>(null);
   /** ימים שיש בהם תור של הלקוחה ("YYYY-MM-DD") */
   readonly mineDates    = input<ReadonlySet<string>>(new Set());
+  /** התווית של "התור שלי" במקרא. null = לא מציגים אותה (למשל מנהלת לפני שבחרה לקוחה) */
+  readonly mineLegend   = input<string | null>('התור שלי');
   /** היום האחרון שאפשר להגיע אליו בלוח השבועי */
   readonly maxDate      = input.required<Date>();
   readonly canPrev      = input(false);

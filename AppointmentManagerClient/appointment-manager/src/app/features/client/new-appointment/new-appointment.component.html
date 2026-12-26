@@ -62,8 +62,8 @@
         }
 
         <div class="legend">
-          <span class="legend-item"><span class="swatch swatch-rec"></span>מומלץ (לא משאיר חור ביומן)</span>
-          <span class="legend-item"><span class="swatch swatch-free"></span>פנוי</span>
+          <span class="legend-item"><span class="swatch-chip swatch-rec" aria-hidden="true">09:00</span>מומלץ (לא משאיר חור ביומן)</span>
+          <span class="legend-item"><span class="swatch-chip" aria-hidden="true">09:00</span>פנוי</span>
         </div>
       </div>
 
@@ -95,9 +95,9 @@
       <!-- אין מקום השבוע: שורה שקטה עם קיצורי דרך, בלי להסתיר את הלוח -->
       @if (!loading() && week() && !hasAnyTime()) {
         <div class="no-room" role="status">
-          <span>אין השבוע מקום לתור של {{ duration() }} דק׳.</span>
+          <span>{{ weekClosed() ? 'בשבוע הזה כבר אי אפשר לקבוע תורים.' : 'אין השבוע מקום לתור של ' + duration() + ' דק׳.' }}</span>
 
-          @if (nextSuggestion(); as next) {
+          @if (showNextSuggestion() && nextSuggestion(); as next) {
             @if (next.reachable) {
               <button type="button" class="link-btn" (click)="goToNextAvailable()">הקרוב ביותר: {{ next.text }}</button>
             } @else {
@@ -105,7 +105,7 @@
             }
           }
 
-          @if (week()!.maxDurationThisWeek; as shorter) {
+          @if (!weekClosed() && week()!.maxDurationThisWeek; as shorter) {
             <button type="button" class="link-btn" (click)="useShorterDuration(shorter)">יש השבוע מקום ל-{{ shorter }} דק׳</button>
           }
 
@@ -123,6 +123,7 @@
       [weekStart]="shownWeekStart()"
       [selectedDate]="selectedDate()"
       [mineDates]="mineDates()"
+      [mineLegend]="mineLegend()"
       [maxDate]="maxDate()"
       [canPrev]="canPrevMonth()"
       [canNext]="canNextMonth()"

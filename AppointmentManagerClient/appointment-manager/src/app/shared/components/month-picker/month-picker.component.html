@@ -1,12 +1,12 @@
 <!-- לוח חודש עברי קטן: איפה יש מקום, והקפצה לשבוע בלחיצה על יום -->
 <div class="month card" [class.is-loading]="loading()">
   <div class="month-head">
-    <button type="button" class="nav-btn" aria-label="החודש הקודם" [disabled]="!canPrev()" (click)="prevMonth.emit()">❯</button>
+    <button type="button" class="nav-btn" aria-label="החודש הקודם" [disabled]="!canPrev()" (click)="prevMonth.emit()">❮</button>
     <div class="month-title">
       <span class="month-hebrew">{{ title() }}</span>
       <span class="month-gregorian">{{ gregorianRange() }}</span>
     </div>
-    <button type="button" class="nav-btn" aria-label="החודש הבא" [disabled]="!canNext()" (click)="nextMonth.emit()">❮</button>
+    <button type="button" class="nav-btn" aria-label="החודש הבא" [disabled]="!canNext()" (click)="nextMonth.emit()">❯</button>
   </div>
 
   <div class="grid">
@@ -55,7 +55,9 @@
       <span><i class="dot many"></i>הרבה מקום</span>
       <span><i class="dot few"></i>מעט מקום</span>
       <span><i class="dot none"></i>אין מקום</span>
-      <span><i class="dot mine"></i>התור שלי</span>
+      @if (mineLegend(); as label) {
+        <span><i class="dot mine"></i>{{ label }}</span>
+      }
     </div>
   }
 </div>

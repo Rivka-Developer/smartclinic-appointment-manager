@@ -1,8 +1,3 @@
-<app-weekly-template
-  [weekStart]="currentWeekStart()"
-  (applied)="weekCal.rebuildWeek()"
-/>
-
 <app-week-calendar
   title="יומן מנהלת"
   subtitle="ניהול תורים ומשמרות"
@@ -19,6 +14,12 @@
   (weekBuilt)="onWeekBuilt($event)"
   (dayHeaderClick)="onDayHeaderClick($event)"
 >
+
+  <!-- מעל הלוח, בתוך שולי העמוד: הגדרת המשמרות השבועיות -->
+  <app-weekly-template calendarTop
+    [weekStart]="currentWeekStart()"
+    (applied)="weekCal.rebuildWeek()"
+  />
 
   <!-- לצד הלוח: חודש עברי עם מפת עומס. לחיצה על יום מקפיצה לשבוע שלו -->
   <app-month-picker calendarSide class="month-side"
@@ -82,7 +83,7 @@
           [title]="day.isPast ? '' : 'לקביעת תור ביום הזה'"
           [style.cursor]="day.isPast ? 'default' : 'pointer'"
         >
-          <span class="free-time">פנוי {{ formatTime(toBlock(item).start) }}–{{ formatTime(toBlock(item).end) }}</span>
+          <span class="free-time"><span class="free-word">פנוי </span>{{ formatTime(toBlock(item).start) }}–{{ formatTime(toBlock(item).end) }}</span>
           <span class="free-label">{{ durationLabel(toBlock(item).durationMinutes) }}</span>
         </div>
       }
@@ -117,12 +118,19 @@
           [title]="day.isPast ? '' : 'לקביעת תור ביום הזה'"
           [style.cursor]="day.isPast ? 'default' : 'pointer'"
         >
-          <span class="free-time">פנוי {{ formatTime(toBlock(item).start) }}–{{ formatTime(toBlock(item).end) }}</span>
+          <span class="free-time"><span class="free-word">פנוי </span>{{ formatTime(toBlock(item).start) }}–{{ formatTime(toBlock(item).end) }}</span>
           <span class="free-label">{{ durationLabel(toBlock(item).durationMinutes) }}</span>
         </div>
       }
     }
   </ng-template>
+
+  <!-- מקרא הצבעים של הלוח השבועי -->
+  <div class="cal-legend" aria-hidden="true">
+    <span><i class="lg-appt"></i>תור בבוקר</span>
+    <span><i class="lg-appt evening"></i>תור בערב</span>
+    <span><i class="lg-free"></i>זמן פנוי (לחיצה לקביעת תור)</span>
+  </div>
 
 </app-week-calendar>
 

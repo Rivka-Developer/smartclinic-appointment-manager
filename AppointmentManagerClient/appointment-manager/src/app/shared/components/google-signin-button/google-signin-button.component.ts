@@ -10,7 +10,7 @@
 // הסקריפט https://accounts.google.com/gsi/client נטען גלובלית ב-index.html.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { AfterViewInit, Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild } from '@angular/core';
 import { environment } from '../../../../environments/environment';
 
 declare global {
@@ -25,7 +25,7 @@ declare global {
   templateUrl: './google-signin-button.component.html',
   styleUrls: ['./google-signin-button.component.css']
 })
-export class GoogleSigninButtonComponent implements AfterViewInit {
+export class GoogleSigninButtonComponent implements AfterViewInit, OnDestroy {
   @ViewChild('buttonContainer', { static: true }) buttonContainer!: ElementRef<HTMLDivElement>;
 
   /** פולט את ה-ID Token שהתקבל מ-Google לאחר בחירת חשבון */
@@ -34,9 +34,31 @@ export class GoogleSigninButtonComponent implements AfterViewInit {
   /** הטקסט על הכפתור: 'signin_with' (כניסה) בדף הכניסה, 'signup_with' (הרשמה) בדף ההרשמה */
   @Input() text: 'signin_with' | 'signup_with' | 'continue_with' = 'signin_with';
 
-  ngAfterViewInit(): void {
-    if (!window.google) return; // הסקריפט של Google עדיין לא נטען (רשת איטית וכו')
+  /** נפלט אחרי שהכפתור צויר, כדי שההורה יציג סביבו מפריד "או" רק כשיש כפתור */
+  @Output() rendered = new EventEmitter<void>();
 
+  private waitTimer?: ReturnType<typeof setInterval>;
+
+  /** הסקריפט של Google נטען ב-async, ולפעמים עוד לא קיים כשהרכיב מוצג: מחכים לו עד 10 שניות */
+  ngAfterViewInit(): void {
+    if (window.google) { this.render(); return; }
+    let tries = 0;
+    this.waitTimer = setInterval(() => {
+      if (window.google) { this.stopWaiting(); this.render(); }
+      else if (++tries >= 40) this.stopWaiting(); // הסקריפט לא נטען (חסום ברשת וכו'): בלי כפתור
+    }, 250);
+  }
+
+  ngOnDestroy(): void {
+    this.stopWaiting();
+  }
+
+  private stopWaiting(): void {
+    clearInterval(this.waitTimer);
+    this.waitTimer = undefined;
+  }
+
+  private render(): void {
     window.google.accounts.id.initialize({
       client_id: environment.googleClientId,
       callback: (response: { credential: string }) => this.googleToken.emit(response.credential)
@@ -50,5 +72,6 @@ export class GoogleSigninButtonComponent implements AfterViewInit {
       locale: 'he',
       text: this.text
     });
+    this.rendered.emit();
   }
 }

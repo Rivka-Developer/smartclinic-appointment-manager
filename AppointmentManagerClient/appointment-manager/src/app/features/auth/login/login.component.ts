@@ -47,6 +47,8 @@ export class LoginComponent {
 
   /** האם להציג את הסיסמה כטקסט גלוי (טוגל עין) */
   showPassword = signal(false);
+  /** כפתור Google צויר: רק אז מציגים את המפריד "או" */
+  googleReady = signal(false);
 
   /**
    * הטופס הריאקטיבי עם ולידציה:

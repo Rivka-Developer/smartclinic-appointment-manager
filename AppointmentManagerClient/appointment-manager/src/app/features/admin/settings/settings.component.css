@@ -31,8 +31,13 @@
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  padding: 12px 0;
-  background: linear-gradient(to top, var(--bg-light) 70%, transparent);
+  padding: 12px 16px;
+  margin-top: 16px;
+  /* רקע אטום וקו עליון, כדי שהשדות שמתחת לא ייראו דרך הפס */
+  background: var(--bg-light);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -4px 12px rgba(15, 23, 42, .06);
+  z-index: 5;
 }
 
 .save-bar .form-error,

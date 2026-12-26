@@ -76,7 +76,7 @@
                 }
               </td>
               <td>
-                <span class="badge badge-muted">{{ client.totalAppointments }} תורים</span>
+                <span class="badge badge-muted">{{ client.totalAppointments === 0 ? 'אין תורים' : client.totalAppointments === 1 ? 'תור אחד' : client.totalAppointments + ' תורים' }}</span>
               </td>
               <td>
                 <div class="actions-cell">
@@ -101,6 +101,7 @@
                     class="btn-icon-danger"
                     (click)="startDelete(client)"
                     title="מחיקת הלקוחה וכל התורים שלה"
+                    [attr.aria-label]="'מחיקת ' + client.fullName"
                   >
                     <app-icon name="trash" [size]="14"></app-icon>
                   </button>

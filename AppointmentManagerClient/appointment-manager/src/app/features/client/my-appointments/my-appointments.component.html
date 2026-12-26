@@ -28,6 +28,7 @@
           <!-- תאריך -->
           <div class="appt-left">
             <div class="appt-date">
+              <span class="weekday-sub">{{ appt.startTime | date:'EEEE' }}</span>
               <span class="hebrew-date-main">{{ hebrewCalendar.formatDateStr(appt.startTime) }}</span>
               <span class="gregorian-sub">{{ appt.startTime | date:'d/M' }}</span>
             </div>

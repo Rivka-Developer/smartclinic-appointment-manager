@@ -147,8 +147,11 @@ export class NewAppointmentComponent implements OnInit {
   readonly loadError = signal(false);
   readonly filter    = signal<PartFilter>('all');
   readonly expanded  = signal<ReadonlySet<string>>(new Set());
-  /** השבוע המוצג (0 = השבוע הנוכחי) – נשמר כדי לחזור אליו אחרי שינוי משך */
-  readonly weekOffset = signal(0);
+  /** השבוע המוצג (0 = השבוע הנוכחי) – נשמר כדי לחזור אליו אחרי שינוי משך.
+   *  בשישי ובשבת השבוע הנוכחי כבר נגמר, אז פותחים על השבוע הבא */
+  readonly weekOffset = signal(firstWeekOffset());
+  /** בטעינה הראשונה, אם בשבוע הפתוח אין יותר אפשרות לקבוע, קופצים לשבוע של השעה הקרובה */
+  private autoJumpPending = true;
   private weekStart: Date | null = null;
   private weekSub?: Subscription;
 
@@ -220,6 +223,20 @@ export class NewAppointmentComponent implements OnInit {
 
   /** האם יש לפחות שעה אחת בשבוע הזה */
   readonly hasAnyTime = computed(() => this.week()?.days.some(d => d.times.length > 0) ?? false);
+
+  /** השבוע כבר נגמר לקביעת תורים: אין בו אף יום פתוח, ויש בו ימים שעברו או שהרישום אליהם נסגר */
+  readonly weekClosed = computed(() => {
+    const days = this.week()?.days.filter(d => d.status !== 'Weekend') ?? [];
+    return days.length > 0
+      && !days.some(d => d.status === 'Open' || d.status === 'Full')
+      && days.some(d => d.status === 'Past' || d.status === 'BookingClosed');
+  });
+
+  /** מנהלת: "הקרוב ביותר" כבר מופיע בשורת "הקרובים", אין צורך לכתוב אותו פעמיים */
+  readonly showNextSuggestion = computed(() => !(this.isAdmin && this.nextTimes().length > 0));
+
+  /** תווית "התור שלי" במקרא החודשי. אצל המנהלת רק כשנבחרה לקוחה */
+  readonly mineLegend = computed(() => !this.isAdmin ? 'התור שלי' : this.client() ? this.mineLabel() : null);
 
   /** הערות על חריגה ממקסימום בוקר/ערב (פעם אחת מעל הלוח) */
   readonly maxNotes = computed(() => {
@@ -453,7 +470,8 @@ export class NewAppointmentComponent implements OnInit {
     if (this.isAdmin && !keepClient) this.clearClient();
     this.bookedSlot.set(null);
     this.selectedDate.set(null);
-    this.weekOffset.set(0);
+    this.weekOffset.set(firstWeekOffset());
+    this.autoJumpPending = true;
     this.monthAnchor.set(startOfToday());
     this.week.set(null);
     this.expanded.set(new Set());
@@ -531,9 +549,22 @@ export class NewAppointmentComponent implements OnInit {
     this.weekSub = this.apptService.getWeekStartTimes(this.weekStart, this.duration())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: res => { this.week.set(res); this.loading.set(false); },
+        next: res => {
+          this.week.set(res);
+          this.loading.set(false);
+          this.maybeAutoJump();
+        },
         error: () => { this.week.set(null); this.loadError.set(true); this.loading.set(false); }
       });
+  }
+
+  /** פעם אחת בפתיחה: שבוע שכבר נסגר לא מעניין, מדלגים לשבוע של השעה הקרובה (אלא אם נבחר יום מהקישור) */
+  private maybeAutoJump(): void {
+    if (!this.autoJumpPending) return;
+    this.autoJumpPending = false;
+    if (this.selectedDate() || !this.weekClosed()) return;
+    const s = this.nextSuggestion();
+    if (s?.reachable && s.offset !== this.weekOffset()) this.weekCal?.goToWeek(s.offset);
   }
 
   /** הצעה: מעבר לשבוע של השעה הקרובה ביותר */
@@ -690,6 +721,11 @@ export class NewAppointmentComponent implements OnInit {
   longDate(iso: string): string {
     return new Date(iso).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   }
+}
+
+/** השבוע שנפתח כברירת מחדל: בשישי ובשבת – השבוע הבא, כי ימי העבודה (ראשון–חמישי) כבר עברו */
+function firstWeekOffset(): number {
+  return new Date().getDay() >= 5 ? 1 : 0;
 }
 
 function startOfToday(): Date {

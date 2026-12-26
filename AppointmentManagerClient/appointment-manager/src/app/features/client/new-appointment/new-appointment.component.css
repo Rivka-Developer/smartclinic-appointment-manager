@@ -38,9 +38,13 @@
 
 .legend { display: flex; gap: 16px; font-size: 0.8rem; color: var(--text-mid); align-items: center; flex-wrap: wrap; }
 .legend-item { display: inline-flex; gap: 6px; align-items: center; }
-.swatch { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
-.swatch-rec  { background: var(--accent-light); border: 1.5px solid #047857; }
-.swatch-free { background: white; border: 1.5px solid var(--border-dark); }
+/* דוגמה מוקטנת של כפתור שעה, כדי שהמקרא לא ייראה כמו תיבת סימון */
+.swatch-chip {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 6px;
+  border: 1px solid var(--border-dark); border-radius: var(--radius-sm);
+  background: white; color: var(--text-mid); font-size: 0.7rem; font-weight: 600; direction: ltr;
+}
+.swatch-chip.swatch-rec { background: var(--accent-light); border-color: #047857; color: #065f46; }
 
 .info-line { font-size: 0.82rem; color: var(--text-mid); }
 .info-warn { color: #92400e; }

@@ -19,7 +19,28 @@
   padding: 56px 24px;
 }
 
+.hero .container {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+}
 .hero-inner { max-width: 640px; }
+
+/* כרטיס "התור הבא" בתוך הבאנר */
+.next-card {
+  display: flex; flex-direction: column; gap: 4px;
+  min-width: 260px; padding: 18px 22px;
+  background: rgba(255,255,255,.12);
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: var(--radius-lg);
+  color: white; text-decoration: none;
+  transition: background .2s;
+}
+a.next-card:hover { background: rgba(255,255,255,.2); }
+.next-label { font-size: 0.8rem; color: rgba(255,255,255,.75); font-weight: 500; }
+.next-date  { font-family: var(--font-heading); font-size: 1.3rem; font-weight: 700; }
+.next-time  { font-size: 0.95rem; color: rgba(255,255,255,.9); }
+.next-link  { font-size: 0.8rem; color: rgba(255,255,255,.75); margin-top: 6px; }
+.next-empty { align-items: flex-start; gap: 12px; }
+.ltr { direction: ltr; unicode-bidi: isolate; }
 
 /* תג "ברוכה הבאה" בתוך ה-hero */
 .hero-badge {

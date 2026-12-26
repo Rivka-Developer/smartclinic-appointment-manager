@@ -38,10 +38,10 @@
   font-size: 1rem;
   color: #94a3b8;
   transition: transform .2s;
-  transform: rotate(90deg);
+  transform: rotate(-90deg);
   flex-shrink: 0;
 
-  &.rotated { transform: rotate(-90deg); }
+  &.rotated { transform: rotate(90deg); }
 }
 
 /* ─── גוף הפאנל ──────────────────────────────────────────────────────── */

@@ -66,6 +66,8 @@ export class WeekCalendarComponent implements OnInit {
   });
 
   gridColumns = computed(() => `repeat(${this.visibleDays().length || 7}, 1fr)`);
+  /** רוחב מינימלי לפי מספר העמודות: 5 ימים נכנסים גם ליד הלוח החודשי ברוחב 1024 */
+  gridMinWidth = computed(() => (this.visibleDays().length || 7) * 104);
 
   canGoPrev = computed(() => this.weekOffset() > this.minWeek);
   canGoNext = computed(() => this.weekOffset() < this.maxWeek);

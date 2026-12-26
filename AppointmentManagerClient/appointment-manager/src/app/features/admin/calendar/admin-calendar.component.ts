@@ -54,7 +54,8 @@ export class AdminCalendarComponent implements OnInit {
 
   /** ?date=YYYY-MM-DD (למשל אחרי קביעת תור): היומן נפתח על השבוע של היום הזה ומדגיש אותו */
   private readonly paramDate = parseDateParam(this.route.snapshot.queryParamMap.get('date'));
-  readonly initialWeek = this.paramDate ? weekOffsetOf(this.paramDate) : 0;
+  /** בלי תאריך בקישור: בשישי ובשבת ימי העבודה של השבוע כבר עברו, אז נפתחים על השבוע הבא */
+  readonly initialWeek = this.paramDate ? weekOffsetOf(this.paramDate) : (new Date().getDay() >= 5 ? 1 : 0);
 
   loading       = signal(false);
   weekDays      = signal<AdminDayData[]>([]);
@@ -301,7 +302,7 @@ export class AdminCalendarComponent implements OnInit {
   durationLabel(minutes: number): string {
     if (minutes < 60) return `${minutes} דק׳`;
     const h = Math.floor(minutes / 60), m = minutes % 60;
-    if (m) return `${h}:${String(m).padStart(2, '0')} ש׳`;
+    if (m) return h === 1 ? `שעה ו-${m} דק׳` : `${h} ש׳ ו-${m} דק׳`;
     return h === 1 ? 'שעה' : h === 2 ? 'שעתיים' : `${h} שעות`;
   }
 

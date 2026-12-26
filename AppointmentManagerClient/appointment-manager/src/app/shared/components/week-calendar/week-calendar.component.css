@@ -3,18 +3,21 @@
 .week-nav { display: flex; align-items: center; gap: 12px; }
 
 /* לוח + תוכן צדדי אופציונלי (calendarSide). הלוח לוקח את כל המקום שנשאר */
-.cal-layout { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
-.cal-main   { flex: 999 1 640px; min-width: 0; }
+.cal-layout { display: flex; gap: 20px; align-items: stretch; flex-wrap: wrap; }
+.cal-main   { flex: 999 1 540px; min-width: 0; display: flex; flex-direction: column; }
 
-/* גלילה אופקית במסכים צרים */
-.cal-card { overflow-x: auto; }
+/* גלילה אופקית במסכים צרים. הכרטיס נמתח לגובה התוכן הצדדי, כדי ששני הלוחות יהיו באותו גובה */
+.cal-card { overflow-x: auto; flex: 1; display: flex; flex-direction: column; }
 
-/* רשת 7 עמודות */
+/* רשת ימים (מספר העמודות והרוחב המינימלי נקבעים בקוד). שורת הבוקר נמתחת למילוי הגובה */
 .week-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  min-width: 700px;
+  grid-template-rows: auto 1fr;
+  flex: 1;
 }
+/* עם ערב: הבוקר והערב מתחלקים שווה בגובה, כך שקו הערב מתחיל באמצע ונדחף לפי כמות התורים */
+.week-grid:has(.day-evening) { grid-template-rows: auto 1fr auto 1fr; }
 
 .day-header {
   padding: 12px 10px;
@@ -66,9 +69,9 @@
 }
 
 .day-morning { min-height: 220px; }
-.day-evening { min-height: 60px; }
+.day-evening { min-height: 220px; }
 .week-grid.compact .day-morning { min-height: 110px; }
-.week-grid.compact .day-evening { min-height: 50px; }
+.week-grid.compact .day-evening { min-height: 110px; }
 
 /* קו הפרדה מלא-רוחב בין בוקר לערב */
 .period-divider-row { grid-column: 1 / -1; border-top: 2px solid var(--border); }

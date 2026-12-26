@@ -4,7 +4,7 @@
 
   מבנה:
     .home-page
-      .hero           – פס כחול עם ברכה אישית לפי שם הלקוחה
+      .hero           – פס כחול עם ברכה אישית והתור הבא
       .page-wrapper
         .actions-grid – 2 כרטיסי ניווט: "קביעת תור" ו-"התורים שלי"
         .features     – קטע "איך זה עובד?" עם 3 שלבים
@@ -21,11 +21,24 @@
         <div class="hero-badge">ברוכה הבאה</div>
         <!-- {{ user()?.fullName }} – מציג את שם המשתמשת המחוברת מה-Signal -->
         <h1 class="hero-title">{{ user()?.fullName }}</h1>
-        <p class="hero-desc">
-          מערכת ניהול התורים מאפשרת לך לקבוע תורים בקלות, לצפות בתורים הקרובים שלך
-          ולנהל את הביקורים שלך במקום אחד נוח ומסודר.
-        </p>
       </div>
+
+      <!-- התור הבא: הדבר הראשון שהלקוחה מחפשת כשהיא נכנסת -->
+      @if (loaded()) {
+        @if (nextAppt(); as next) {
+          <a routerLink="/client/my-appointments" class="next-card">
+            <span class="next-label">התור הבא שלך</span>
+            <span class="next-date">{{ next.weekday }}, {{ next.hebrew }}</span>
+            <span class="next-time"><span class="ltr">{{ next.time }}</span> · {{ next.duration }} דקות</span>
+            <span class="next-link">לפרטים ולביטול ←</span>
+          </a>
+        } @else {
+          <div class="next-card next-empty">
+            <span class="next-label">אין לך תורים קרובים</span>
+            <a routerLink="/client/new-appointment" class="btn btn-accent">לקביעת תור</a>
+          </div>
+        }
+      }
     </div>
   </div>
 
@@ -92,8 +105,8 @@
         <div class="feature-item">
           <div class="feature-num">1</div>
           <div>
-            <h4>בחרי תאריך</h4>
-            <p>גללי בלוח השבועי ובחרי יום שמתאים לך.</p>
+            <h4>בחרי יום</h4>
+            <p>בלוח החודשי מסומנים הימים שיש בהם מקום. לחיצה על יום מציגה את השבוע שלו.</p>
           </div>
         </div>
 
@@ -101,7 +114,7 @@
           <div class="feature-num">2</div>
           <div>
             <h4>בחרי שעה</h4>
-            <p>בחרי מתוך הבלוקים הפנויים את השעה הנוחה לך.</p>
+            <p>בלוח השבועי לחצי על אחת השעות הפנויות.</p>
           </div>
         </div>
 
@@ -109,7 +122,7 @@
           <div class="feature-num">3</div>
           <div>
             <h4>אשרי ותגיעי</h4>
-            <p>התור נקבע ויחכה לך. ניתן לבטל עד 24 שעות לפני.</p>
+            <p>התור נקבע ויחכה לך. אפשר לבטל עד {{ cancelHours() }} שעות לפני.</p>
           </div>
         </div>
 

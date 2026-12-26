@@ -6,12 +6,12 @@
       <p class="page-sub">{{ subtitle }}</p>
     </div>
     <div class="week-nav">
-      <button class="btn btn-outline btn-sm" (click)="prevWeek()" [disabled]="!canGoPrev() || loading">❯</button>
+      <button class="btn btn-outline btn-sm" (click)="prevWeek()" [disabled]="!canGoPrev() || loading">❮</button>
       <div class="week-label-wrap">
         <span class="week-label-hebrew">{{ hebrewWeekLabel() }}</span>
         <span class="week-label">{{ weekLabel() }}</span>
       </div>
-      <button class="btn btn-outline btn-sm" (click)="nextWeek()" [disabled]="!canGoNext() || loading">❮</button>
+      <button class="btn btn-outline btn-sm" (click)="nextWeek()" [disabled]="!canGoNext() || loading">❯</button>
     </div>
   </div>
 
@@ -27,7 +27,7 @@
 
   @if (!loading) {
     <div class="cal-card card">
-      <div class="week-grid" [class.compact]="compact" [style.grid-template-columns]="gridColumns()">
+      <div class="week-grid" [class.compact]="compact" [style.grid-template-columns]="gridColumns()" [style.min-width.px]="gridMinWidth()">
 
         <!-- שורה 1: כותרות ימים -->
         @for (v of visibleDays(); track v.day.date; let col = $index) {

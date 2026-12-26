@@ -613,3 +613,22 @@ table {
 .gap-16 { gap: 16px; }
 .gap-24 { gap: 24px; }
 .w-full { width: 100%; }
+
+/* ─── Accessibility ─────────────────────────────────────────────────────────── */
+/* מסגרת ברורה רק בניווט מקלדת (לא בלחיצת עכבר) */
+:where(a, button, [role="button"], input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--primary-light);
+  outline-offset: 2px;
+}
+.form-control:focus-visible { outline: none; } /* לשדות יש כבר מסגרת וצל בפוקוס */
+
+/* משתמשות שביקשו פחות תנועה במערכת ההפעלה: בלי אנימציות ובלי קפיצה בריחוף */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .btn:hover { transform: none !important; }
+}
