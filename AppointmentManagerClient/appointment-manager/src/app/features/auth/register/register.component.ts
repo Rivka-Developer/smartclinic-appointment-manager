@@ -21,12 +21,13 @@ import { AuthService } from '../../../core/services/auth.service';
 import { SnackService } from '../../../core/services/snack.service';
 import { PolicyModalComponent } from '../../../shared/components/policy-modal/policy-modal.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { LangSwitchComponent } from '../../../shared/components/lang-switch/lang-switch.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-register',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, PolicyModalComponent, IconComponent],
+  imports: [ReactiveFormsModule, RouterLink, PolicyModalComponent, IconComponent, LangSwitchComponent],
   templateUrl: './register.component.html',
   styleUrls: ['../auth.shared.css', './register.component.css']
 })

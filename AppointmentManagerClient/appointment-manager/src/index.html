@@ -6,6 +6,15 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/svg+xml" href="star-icon.svg?v=2">
+  <!-- קובע שפה וכיוון לפני שהאפליקציה עולה, כדי שהדף לא יקפוץ מ-RTL ל-LTR -->
+  <script>
+    try {
+      if (localStorage.getItem('lang') === 'en') {
+        document.documentElement.lang = 'en';
+        document.documentElement.dir = 'ltr';
+      }
+    } catch (e) {}
+  </script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>

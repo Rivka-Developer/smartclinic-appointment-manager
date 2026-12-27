@@ -2,7 +2,7 @@
 .chat-fab {
   position: fixed;
   bottom: 28px;
-  left: 28px;
+  inset-inline-end: 28px;
   z-index: 200;
   width: 56px;
   height: 56px;
@@ -23,7 +23,7 @@
 .chat-window {
   position: fixed;
   bottom: 96px;
-  left: 28px;
+  inset-inline-end: 28px;
   z-index: 200;
   width: 360px;
   max-height: 520px;
@@ -186,7 +186,7 @@
   max-height: 100px;
   overflow-y: auto;
   transition: border-color 0.15s;
-  direction: rtl;
+  direction: var(--doc-dir);
 }
 .chat-input:focus { outline: none; border-color: var(--primary); }
 .chat-input:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -211,8 +211,7 @@
 /* ─── Responsive ─────────────────────────────────────────────────────── */
 @media (max-width: 420px) {
   .chat-window {
-    left: 8px;
-    right: 8px;
+    inset-inline: 8px;
     width: auto;
     bottom: 88px;
   }

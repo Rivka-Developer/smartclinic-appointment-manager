@@ -41,7 +41,7 @@
 }
 
 .save-bar .form-error,
-.save-bar .unsaved { margin-left: auto; font-size: 0.85rem; }
+.save-bar .unsaved { margin-inline-end: auto; font-size: 0.85rem; }
 .unsaved { color: var(--text-muted); }
 
 .load-failed { padding: 20px; display: flex; align-items: center; gap: 12px; }

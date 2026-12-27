@@ -52,8 +52,12 @@
 /* ─── Reset & Base ──────────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* כיוון הדף נקבע ב-dir על <html> (index.html + I18nService).
+   המשתנים מאפשרים לרכיב בתוך אזור LTR (למשל שעות) לחזור לכיוון השפה. */
+html, html[dir="rtl"] { --doc-dir: rtl; --doc-start: right; --doc-end: left; }
+html[dir="ltr"]        { --doc-dir: ltr; --doc-start: left;  --doc-end: right; }
+
 html {
-  direction: rtl;
   font-size: 16px;
   scroll-behavior: smooth;
 }
@@ -233,7 +237,7 @@ h1, h2, h3, h4, h5 {
   color: var(--text-muted);
   background: var(--bg-light);
   border-bottom: 1px solid var(--border);
-  border-left: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
 
   .day-num {
     font-size: 1.4rem;
@@ -262,12 +266,12 @@ h1, h2, h3, h4, h5 {
   font-size: 0.72rem;
   color: var(--text-light);
   padding-top: 4px;
-  border-left: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
   min-height: 40px;
 }
 
 .cal-slot {
-  border-left: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
   border-top: 1px solid var(--border);
   min-height: 40px;
   position: relative;
@@ -424,7 +428,7 @@ table {
 
   th {
     padding: 12px 16px;
-    text-align: right;
+    text-align: start;
     font-size: 0.8rem;
     font-weight: 600;
     color: var(--text-muted);
@@ -516,7 +520,7 @@ table {
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--primary);
-  direction: rtl;
+  direction: var(--doc-dir);
 }
 
 .cancel-greg { font-size: 0.75rem; color: var(--text-light); }

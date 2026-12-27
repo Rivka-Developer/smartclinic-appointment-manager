@@ -6,6 +6,13 @@
   animation: slideUp .4s ease;
 }
 
+/* בורר השפה בפינה העליונה של הכרטיס (בצד סוף השורה) */
+.auth-lang {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: 14px;
+}
+
 .auth-loading-overlay {
   position: absolute;
   inset: 0;
@@ -80,13 +87,13 @@
   position: relative;
 
   .form-control {
-    padding-left: 40px;
+    padding-inline-end: 40px;
   }
 }
 
 .password-toggle {
   position: absolute;
-  left: 4px;
+  inset-inline-end: 4px;
   top: 50%;
   transform: translateY(-50%);
   display: flex;

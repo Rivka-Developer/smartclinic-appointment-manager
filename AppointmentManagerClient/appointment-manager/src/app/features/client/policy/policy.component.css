@@ -85,13 +85,13 @@
   font-size: 0.9rem;
   color: var(--text-dark);
   line-height: 1.6;
-  padding-right: 18px;
+  padding-inline-start: 18px;
   position: relative;
 
   &::before {
     content: '•';
     position: absolute;
-    right: 0;
+    inset-inline-start: 0;
     color: var(--accent);
     font-weight: 700;
   }

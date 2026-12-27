@@ -25,7 +25,7 @@
   font-size: 0.85rem;
   font-weight: 400;
   color: var(--text-muted);
-  margin-right: auto; /* דוחף לסוף שורת ה-flex */
+  margin-inline-start: auto; /* דוחף לסוף שורת ה-flex */
 }
 
 .holiday-row {
@@ -42,7 +42,7 @@
   color: #1e40af;
   padding: 3px 10px;
   border-radius: 12px;
-  direction: rtl;
+  direction: var(--doc-dir);
 }
 
 .existing-shifts {
@@ -101,11 +101,11 @@
   }
 }
 
-/* אייקון ✓ בפינה השמאלית העליונה של כפתור נבחר */
+/* אייקון ✓ בפינה העליונה, בסוף השורה, של כפתור נבחר */
 .check-icon {
   position: absolute;
   top: 5px;
-  left: 7px;
+  inset-inline-end: 7px;
   color: var(--primary);
 }
 

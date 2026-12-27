@@ -14,12 +14,13 @@
 import { Component, inject , ChangeDetectionStrategy} from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import { LangSwitchComponent } from '../lang-switch/lang-switch.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-header',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, LangSwitchComponent],
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.css']
 })

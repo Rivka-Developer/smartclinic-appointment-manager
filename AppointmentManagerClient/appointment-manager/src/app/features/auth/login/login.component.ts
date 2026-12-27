@@ -23,6 +23,8 @@ import { GoogleSigninButtonComponent } from '../../../shared/components/google-s
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { SpinnerComponent } from '../../../shared/components/spinner/spinner.component';
 
+import { LangSwitchComponent } from '../../../shared/components/lang-switch/lang-switch.component';
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-login',
@@ -32,7 +34,8 @@ import { SpinnerComponent } from '../../../shared/components/spinner/spinner.com
     RouterLink,
     GoogleSigninButtonComponent,
     IconComponent,
-    SpinnerComponent
+    SpinnerComponent,
+    LangSwitchComponent
   ],
   templateUrl: './login.component.html',
   styleUrls: ['../auth.shared.css', './login.component.css']
