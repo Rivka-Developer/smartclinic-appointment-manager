@@ -6,7 +6,7 @@ import {
   Component, OnInit, ChangeDetectionStrategy,
   inject, signal, computed, DestroyRef
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SwapOffersService } from '../../../core/services/swap-offers.service';
 import { AppointmentsService } from '../../../core/services/appointments.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -34,6 +34,7 @@ export class SwapBoardComponent implements OnInit {
   private  auth            = inject(AuthService);
   private  snack           = inject(SnackService);
   private  route           = inject(ActivatedRoute);
+  readonly router          = inject(Router);
   private  destroyRef      = inject(DestroyRef);
 
   /** מזהי התורים של הלקוחה המחוברת — לזיהוי הצעות שהיא עצמה פרסמה */

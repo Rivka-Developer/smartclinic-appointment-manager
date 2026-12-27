@@ -34,11 +34,20 @@ public class SwapOfferService(
             o.AppointmentId,
             o.Appointment.StartTime,
             o.Appointment.DurationMinutes,
-            o.OfferedByClient.FullName,
+            FirstName(o.OfferedByClient.FullName),
             o.Status,
             o.CreatedAt
         )).ToList();
         return Result.Success(response);
+    }
+
+    /// <summary>
+    /// הלוח גלוי לכל הלקוחות, ולכן מוצג בו רק השם הפרטי של מי שפרסמה.
+    /// </summary>
+    private static string FirstName(string? fullName)
+    {
+        var parts = (fullName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length > 0 ? parts[0] : "";
     }
 
     /// <summary>

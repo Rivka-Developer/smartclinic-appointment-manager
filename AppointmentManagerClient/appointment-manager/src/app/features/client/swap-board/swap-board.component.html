@@ -47,7 +47,7 @@
       title="אין תורים פנויים כרגע"
       description="כרגע אין תורים פנויים. בדקי שוב מאוחר יותר, או כנסי לתורים שלי כדי לפרסם תור שלא תוכלי להגיע אליו."
       actionLabel="לתורים שלי"
-      (action)="[]"
+      (action)="router.navigate(['/client/my-appointments'])"
     />
   }
 
@@ -82,7 +82,7 @@
           <div class="swap-body">
             <div class="swap-offerer">
               <app-icon name="user" [size]="14"></app-icon>
-              <span>פורסם ע"י <strong>{{ offer.offeredByName }}</strong></span>
+              <span>פרסמה: <strong>{{ offer.offeredByName }}</strong></span>
             </div>
           </div>
 
@@ -93,7 +93,7 @@
                 class="btn btn-danger btn-sm"
                 [disabled]="cancelling() === offer.id"
                 (click)="cancelOffer(offer)">
-                {{ cancelling() === offer.id ? 'מבטל...' : 'בטלי פרסום' }}
+                {{ cancelling() === offer.id ? 'מבטלת...' : 'בטלי פרסום' }}
               </button>
               <span class="swap-note">זהו תורך</span>
             } @else {
@@ -101,7 +101,7 @@
                 class="btn btn-accent btn-sm"
                 [disabled]="accepting() === offer.id"
                 (click)="accept(offer)">
-                {{ accepting() === offer.id ? 'רושמת...' : 'אני רוצה תור זה' }}
+                {{ accepting() === offer.id ? 'רושמת...' : 'אני רוצה את התור' }}
               </button>
             }
           </div>

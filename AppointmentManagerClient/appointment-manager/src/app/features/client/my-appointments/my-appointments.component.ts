@@ -1,11 +1,12 @@
 // src/app/features/client/my-appointments/my-appointments.component.ts
 // דף "התורים שלי" של הלקוחה.
 //
-// מציג רשימת כל התורים + כפתור ביטול לתורים מעל 24 שעות.
+// מציג את התורים הקרובים, ומתחתם היסטוריה מתקפלת.
+// כפתור ביטול מוצג כל עוד לא עבר זמן הביטול שבהגדרות המערכת.
 // תורים שלא ניתן לבטל — כפתור "לא יכולה להגיע? פרסמי" שפותח דיאלוג אישור כללים.
 
 import { Component, DestroyRef, inject, signal, OnInit, ChangeDetectionStrategy, computed } from '@angular/core';
-import { DatePipe, NgClass } from '@angular/common';
+import { DatePipe, NgClass, NgTemplateOutlet } from '@angular/common';
 import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AppointmentsService } from '../../../core/services/appointments.service';
@@ -18,6 +19,7 @@ import { CancelConfirmDialogComponent } from '../../../shared/components/cancel-
 import { PublishConfirmDialogComponent } from '../../../shared/components/publish-confirm-dialog/publish-confirm-dialog.component';
 import { AppointmentResponse, SwapOfferResponse } from '../../../core/models';
 import { HebrewCalendarService } from '../../../core/services/hebrew-calendar.service';
+import { SettingsService } from '../../../core/services/settings.service';
 import { statusClass, statusLabel } from '../../../core/utils/appointment-status.utils';
 import { performCancel } from '../../../core/utils/signal.utils';
 
@@ -26,7 +28,7 @@ import { performCancel } from '../../../core/utils/signal.utils';
   selector: 'app-my-appointments',
   standalone: true,
   imports: [
-    DatePipe, NgClass,
+    DatePipe, NgClass, NgTemplateOutlet,
     SpinnerComponent, EmptyStateComponent, IconComponent,
     CancelConfirmDialogComponent, PublishConfirmDialogComponent
   ],
@@ -39,6 +41,7 @@ export class MyAppointmentsComponent implements OnInit {
   private snack           = inject(SnackService);
   private swapService     = inject(SwapOffersService);
   readonly hebrewCalendar = inject(HebrewCalendarService);
+  private settingsService = inject(SettingsService);
   private destroyRef      = inject(DestroyRef);
 
   /** התור שממתין לאישור ביטול */
@@ -54,6 +57,26 @@ export class MyAppointmentsComponent implements OnInit {
   readonly appointments = computed(() =>
     this.apptService.myAppointments().filter(a => a.status !== 'Cancelled')
   );
+
+  /** תורים שעוד לא הסתיימו – מהקרוב לרחוק */
+  readonly upcoming = computed(() =>
+    this.appointments()
+      .filter(a => !this.isPast(a))
+      .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
+  );
+
+  /** תורים שהסתיימו – מהאחרון לראשון */
+  readonly history = computed(() =>
+    this.appointments()
+      .filter(a => this.isPast(a))
+      .sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime())
+  );
+
+  /** ההיסטוריה מקופלת כברירת מחדל, כדי שהתור הבא יופיע ראשון */
+  showHistory = signal(false);
+
+  /** כמה שעות לפני התור עוד אפשר לבטל – מהגדרות המערכת */
+  readonly cancelHours = computed(() => this.settingsService.settings()?.cancellationDeadlineHours ?? 24);
 
   /** מיפוי appointmentId → הצעה פעילה, לזיהוי תורים שכבר פורסמו */
   readonly activeOfferByAppointmentId = computed(() => {
@@ -71,6 +94,7 @@ export class MyAppointmentsComponent implements OnInit {
   ngOnInit(): void {
     this.apptService.loadMyAppointments();
     this.swapService.loadActiveOffers();
+    this.settingsService.load();
   }
 
   isPast(appt: AppointmentResponse): boolean {
@@ -78,7 +102,7 @@ export class MyAppointmentsComponent implements OnInit {
   }
 
   canCancel(appt: AppointmentResponse): boolean {
-    return new Date(appt.startTime).getTime() - Date.now() > 24 * 60 * 60 * 1000;
+    return new Date(appt.startTime).getTime() - Date.now() > this.cancelHours() * 60 * 60 * 1000;
   }
 
   cancel(appt: AppointmentResponse): void {
