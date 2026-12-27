@@ -20,3 +20,4 @@ export * from './settings';
 export * from './calendar';
 export * from './chat';
 export * from './swap-offer';
+export * from './feedback';

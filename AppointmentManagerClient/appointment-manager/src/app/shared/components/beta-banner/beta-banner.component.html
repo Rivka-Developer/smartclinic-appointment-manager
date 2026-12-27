@@ -1,0 +1,38 @@
+<!-- פס "האתר בשלב הרצה" -->
+@if (visible()) {
+  <div class="beta-banner" role="region" [attr.aria-label]="t().beta.label">
+    <div class="beta-inner">
+      <span class="beta-pill">
+        <span class="beta-dot" aria-hidden="true"></span>
+        {{ t().beta.badge }}
+      </span>
+
+      <p class="beta-text">
+        <strong>{{ t().beta.title }}</strong>
+        <span class="beta-sep" aria-hidden="true">·</span>
+        <span class="beta-desc">{{ t().beta.text }}</span>
+      </p>
+
+      <button type="button" class="beta-cta" (click)="open()">
+        <app-icon name="chat" [size]="16" [strokeWidth]="1.8" />
+        {{ t().beta.action }}
+      </button>
+
+      <button type="button" class="beta-close"
+              [attr.aria-label]="t().beta.dismiss" [title]="t().beta.dismiss"
+              (click)="dismiss()">
+        <app-icon name="x-mark" [size]="16" />
+      </button>
+    </div>
+  </div>
+} @else {
+  <!-- אחרי סגירת הפס: לשונית קטנה בצד המסך -->
+  <button type="button" class="beta-tab" (click)="open()">
+    <app-icon name="chat" [size]="16" [strokeWidth]="1.8" />
+    {{ t().beta.tab }}
+  </button>
+}
+
+@if (dialogOpen()) {
+  <app-feedback-dialog (closed)="dialogOpen.set(false)" />
+}

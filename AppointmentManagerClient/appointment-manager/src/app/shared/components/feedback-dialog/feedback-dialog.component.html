@@ -1,0 +1,106 @@
+<!-- חלון פנייה: תקלה / בעיה / רעיון – נשלח דרך האתר -->
+<div class="fb-overlay" (click)="sending() || closed.emit()">
+  <div class="fb-panel" role="dialog" aria-modal="true" aria-labelledby="fb-title"
+       (click)="$event.stopPropagation()">
+
+    <button type="button" class="fb-close" [attr.aria-label]="t().common.close"
+            [disabled]="sending()" (click)="closed.emit()">
+      <app-icon name="x-mark" [size]="18" />
+    </button>
+
+    @if (!sent()) {
+      <!-- כותרת -->
+      <div class="fb-head">
+        <div class="fb-head-icon" aria-hidden="true">
+          <app-icon name="chat" [size]="24" [strokeWidth]="1.6" />
+        </div>
+        <h2 id="fb-title" class="fb-title">{{ t().beta.dialogTitle }}</h2>
+        <p class="fb-subtitle">{{ t().beta.dialogSubtitle }}</p>
+      </div>
+
+      <form class="fb-body" (submit)="$event.preventDefault(); submit()">
+        <!-- סוג הפנייה -->
+        <p class="fb-label" id="fb-type-label">{{ t().beta.typeLabel }}</p>
+        <div class="fb-types" role="radiogroup" aria-labelledby="fb-type-label">
+          @for (item of types; track item.key) {
+            <button type="button" role="radio" class="fb-type"
+                    [class.selected]="type() === item.key"
+                    [attr.aria-checked]="type() === item.key"
+                    [attr.data-type]="item.key"
+                    (click)="chooseType(item.key)">
+              <span class="fb-type-icon" aria-hidden="true">
+                <app-icon [name]="item.icon" [size]="24" [strokeWidth]="1.6" />
+              </span>
+              <span class="fb-type-label">{{ t().beta.types[item.key].label }}</span>
+              <span class="fb-type-hint">{{ t().beta.types[item.key].hint }}</span>
+            </button>
+          }
+        </div>
+
+        <!-- תוכן -->
+        <label class="fb-label" for="fb-message">{{ t().beta.messageLabel }}</label>
+        <div class="fb-textarea-wrap">
+          <textarea #messageBox id="fb-message" class="fb-textarea" rows="5"
+                    [attr.maxlength]="maxLength"
+                    [placeholder]="t().beta.placeholders[type()]"
+                    [value]="message()"
+                    (input)="message.set(read($event))"></textarea>
+          <span class="fb-counter" [class.near]="message().length > maxLength - 100">{{ counter() }}</span>
+        </div>
+
+        <!-- פרטי חזרה -->
+        @if (auth.isLoggedIn()) {
+          <p class="fb-sending-as">
+            <app-icon name="user" [size]="15" />
+            {{ i18n.format(t().beta.sendingAs, { name: auth.user()?.fullName ?? '' }) }}
+          </p>
+        } @else {
+          <p class="fb-label fb-label-soft">{{ t().beta.guestTitle }}</p>
+          <div class="fb-guest">
+            <input class="fb-input" type="text" autocomplete="name" maxlength="100"
+                   [placeholder]="t().beta.nameLabel" [attr.aria-label]="t().beta.nameLabel"
+                   [value]="name()" (input)="name.set(read($event))" />
+            <input class="fb-input" type="email" autocomplete="email" maxlength="254" dir="ltr"
+                   [placeholder]="t().beta.emailLabel" [attr.aria-label]="t().beta.emailLabel"
+                   [value]="email()" (input)="email.set(read($event))" />
+          </div>
+        }
+
+        <!-- מלכודת בוטים – מוסתרת מאנשים ומקוראי מסך -->
+        <input class="fb-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"
+               [value]="website()" (input)="website.set(read($event))" />
+
+        @if (error()) {
+          <p class="fb-error" role="alert">
+            <app-icon name="warning" [size]="16" />
+            {{ error() }}
+          </p>
+        }
+
+        <button type="submit" class="fb-send" [disabled]="!canSend()">
+          @if (sending()) {
+            <span class="fb-spinner" aria-hidden="true"></span>
+            {{ t().beta.sending }}
+          } @else {
+            {{ t().beta.send }}
+          }
+        </button>
+      </form>
+    } @else {
+      <!-- הצלחה -->
+      <div class="fb-success" role="status">
+        <div class="fb-check">
+          <svg viewBox="0 0 52 52" aria-hidden="true">
+            <circle class="fb-check-circle" cx="26" cy="26" r="24" />
+            <path class="fb-check-mark" d="M15 27 l7 7 l15 -15" />
+          </svg>
+        </div>
+        <h2 id="fb-title" class="fb-title">{{ t().beta.successTitle }}</h2>
+        <p class="fb-subtitle">{{ t().beta.successText }}</p>
+        <button type="button" class="fb-send fb-send-soft" (click)="closed.emit()">
+          {{ t().beta.successClose }}
+        </button>
+      </div>
+    }
+  </div>
+</div>

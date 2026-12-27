@@ -1,0 +1,164 @@
+/* פס "בהרצה" – כחול עמוק בגרדיאנט עם ברק עדין, ותג "חי" פועם */
+
+.beta-banner {
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(circle at 10% 50%, rgba(16, 185, 129, 0.22), transparent 35%),
+    radial-gradient(circle at 90% 50%, rgba(245, 158, 11, 0.18), transparent 35%),
+    linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 50%, var(--primary) 100%);
+  font-family: var(--font-body);
+  animation: betaIn 0.45s ease both;
+}
+
+/* ברק שעובר לאט על הפס */
+.beta-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.09) 50%, transparent 60%);
+  background-size: 250% 100%;
+  animation: betaSheen 7s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.beta-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 9px 20px;
+}
+
+.beta-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.beta-dot {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+}
+.beta-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #34d399;
+  animation: betaPulse 1.8s ease-out infinite;
+}
+
+.beta-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+.beta-text strong { font-weight: 700; }
+.beta-sep { margin: 0 8px; opacity: 0.5; }
+.beta-desc { opacity: 0.85; }
+
+/* כפתור שקוף עם מסגרת דקה – מתמלא בלבן בריחוף */
+.beta-cta {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.beta-cta:hover {
+  background: #fff;
+  border-color: #fff;
+  color: var(--primary);
+}
+
+.beta-close {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.beta-close:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+
+.beta-cta:focus-visible,
+.beta-close:focus-visible,
+.beta-tab:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* לשונית "משוב" אחרי סגירת הפס – צמודה לצד המסך, בגובה האמצע */
+.beta-tab {
+  position: fixed;
+  top: 50%;
+  inset-inline-start: 0;
+  z-index: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 8px;
+  border: none;
+  border-start-end-radius: var(--radius-md);
+  border-end-end-radius: var(--radius-md);
+  background: linear-gradient(180deg, var(--primary) 0%, var(--primary-light) 100%);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 700;
+  writing-mode: vertical-rl;
+  transform: translateY(-50%);
+  cursor: pointer;
+  box-shadow: var(--shadow-lg);
+  transition: padding 0.2s;
+  animation: betaIn 0.35s ease both;
+}
+.beta-tab:hover { padding-inline-start: 12px; }
+
+@keyframes betaIn    { from { opacity: 0; transform: translateY(-6px) } to { opacity: 1; transform: none } }
+@keyframes betaSheen { 0% { background-position: 150% 0 } 60%, 100% { background-position: -100% 0 } }
+@keyframes betaPulse { from { transform: scale(1); opacity: 0.7 } to { transform: scale(2.8); opacity: 0 } }
+
+/* ניידים: הפס מצטמצם לכותרת + כפתור */
+@media (max-width: 720px) {
+  .beta-inner { gap: 10px; padding: 8px 12px; }
+  .beta-sep, .beta-desc { display: none; }
+  .beta-cta { padding: 6px 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beta-banner, .beta-tab { animation: none; }
+  .beta-banner::after, .beta-dot::after { animation: none; }
+}

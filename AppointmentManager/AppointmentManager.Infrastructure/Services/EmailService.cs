@@ -39,7 +39,16 @@ namespace AppointmentManager.Infrastructure.Services
         /// <param name="to">כתובת הנמען</param>
         /// <param name="subject">נושא האימייל</param>
         /// <param name="body">גוף האימייל</param>
-        public async Task SendEmailAsync(string to, string subject, string body)
+        public Task SendEmailAsync(string to, string subject, string body)
+            => SendCoreAsync(to, subject, body, replyTo: null);
+
+        /// <summary>
+        /// שולח אימייל עם כתובת Reply-To (לתשובה ישירה לפונה).
+        /// </summary>
+        public Task SendEmailAsync(string to, string subject, string body, string replyTo)
+            => SendCoreAsync(to, subject, body, replyTo);
+
+        private async Task SendCoreAsync(string to, string subject, string body, string? replyTo)
         {
             // קריאת כתובת שרת ה-SMTP מהקונפיגורציה
             var smtpHost = _configuration["Email:SmtpHost"];
@@ -76,6 +85,8 @@ namespace AppointmentManager.Infrastructure.Services
                 IsBodyHtml = true                               // HTML מעוצב
             };
             message.To.Add(to); // הוספת הנמען
+            if (!string.IsNullOrWhiteSpace(replyTo))
+                message.ReplyToList.Add(replyTo); // "השב" יגיע לכתובת הזו
 
             try
             {

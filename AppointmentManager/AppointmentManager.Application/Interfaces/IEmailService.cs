@@ -22,5 +22,11 @@ namespace AppointmentManager.Application.Interfaces
         /// <param name="subject">נושא האימייל</param>
         /// <param name="body">גוף האימייל (טקסט רגיל)</param>
         Task SendEmailAsync(string to, string subject, string body);
+
+        /// <summary>
+        /// כמו SendEmailAsync, עם כתובת Reply-To – לחיצה על "השב" במייל תגיע אליה
+        /// (משמש בפניות תמיכה, כדי לענות ישירות לפונה).
+        /// </summary>
+        Task SendEmailAsync(string to, string subject, string body, string replyTo);
     }
 }
