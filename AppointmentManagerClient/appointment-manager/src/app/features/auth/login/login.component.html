@@ -84,6 +84,12 @@
       <div class="auth-divider">או</div>
     }
     <app-google-signin-button (googleToken)="onGoogleLogin($event)" (rendered)="googleReady.set(true)" />
+    @if (googleReady()) {
+      <p class="consent-note">
+        בכניסה עם Google את מסכימה
+        <a routerLink="/privacy" class="auth-link">למדיניות הפרטיות</a>
+      </p>
+    }
 
     <!-- קישור לדף ההרשמה -->
     <p class="auth-footer">

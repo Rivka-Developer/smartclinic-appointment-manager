@@ -13,7 +13,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { Component , ChangeDetectionStrategy} from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterOutlet, RouterLink } from '@angular/router';
 import { HeaderComponent } from './shared/components/header/header.component';
 import { SnackbarComponent } from './shared/components/snackbar/snackbar.component';
 import { ChatbotComponent } from './shared/components/chatbot/chatbot.component';
@@ -22,7 +22,7 @@ import { ChatbotComponent } from './shared/components/chatbot/chatbot.component'
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-root',     // מתאים ל-<app-root> ב-index.html
   standalone: true,          // קומפוננטה עצמאית – לא שייכת ל-NgModule
-  imports: [RouterOutlet, HeaderComponent, SnackbarComponent, ChatbotComponent],
+  imports: [RouterOutlet, RouterLink, HeaderComponent, SnackbarComponent, ChatbotComponent],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })

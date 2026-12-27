@@ -112,3 +112,11 @@
   animation: spin .7s linear infinite;
   display: inline-block;
 }
+
+/* הערת הסכמה למדיניות הפרטיות */
+.consent-note {
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin: 4px 0 12px;
+}
