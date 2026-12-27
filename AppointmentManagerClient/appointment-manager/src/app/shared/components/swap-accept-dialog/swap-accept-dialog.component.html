@@ -23,7 +23,7 @@
         <app-icon name="warning" [size]="16"></app-icon>
         <strong>{{ t().dialogs.swapWarningTitle }}</strong>
       </div>
-      <p [innerHTML]="t().dialogs.swapWarning"></p>
+      <p [innerHTML]="i18n.format(t().dialogs.swapWarning, { hours: cancelHours() })"></p>
     </div>
 
     <div class="dialog-actions">
