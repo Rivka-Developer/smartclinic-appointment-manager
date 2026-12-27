@@ -675,6 +675,11 @@ export const en: Dictionary = {
     'WorkShift.Overlap': 'There is already a shift during part of the selected time.',
     'WorkShift.InvalidTime': 'The end time must be after the start time.',
     'WorkShift.WeekendNotAllowed': 'Shifts can\'t be added on Friday or Saturday.',
+    'Duration.Invalid': 'The appointment length must be between {{min}} and {{max}} minutes, in steps of {{step}}.',
+    'Range.Invalid': 'The range must be between 1 and {{maxDays}} days, and the end date can\'t be before the start date.',
+    'Conflict.Concurrency': 'The data changed in the meantime. Please refresh and try again.',
+    'Conflict.Duplicate': 'This item was just created by another action. Please refresh and try again.',
+    'Chat.EmptyMessage': 'The message can\'t be empty.',
     'Server.Error': 'A server error occurred. Please try again later.',
     'RateLimit': 'Too many requests. Please try again in a moment.'
   }

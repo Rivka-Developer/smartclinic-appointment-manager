@@ -18,7 +18,11 @@ namespace AppointmentManager.Domain.Common
     /// <param name="Code">קוד שגיאה קצר לזיהוי (לדוגמה: "Auth.UserAlreadyExists")</param>
     /// <param name="Description">תיאור השגיאה בעברית למשתמש (לדוגמה: "משתמש עם אימייל זה כבר קיים")</param>
     /// <param name="Type">סוג השגיאה - קובע את קוד HTTP שיוחזר ללקוח</param>
-    public record Error(string Code, string Description, ErrorType Type)
+    /// <param name="Params">
+    /// ערכים משתנים שבהודעה (למשל max בשגיאת TooLong). נשלחים ללקוח ב-ProblemDetails
+    /// כדי שיוכל להרכיב את ההודעה בשפה שלו. null = אין ערכים.
+    /// </param>
+    public record Error(string Code, string Description, ErrorType Type, IReadOnlyDictionary<string, object>? Params = null)
     {
         /// <summary>
         /// שגיאה ריקה - מייצגת "אין שגיאה".
@@ -37,6 +41,10 @@ namespace AppointmentManager.Domain.Common
 
         /// <summary>יוצרת שגיאת אימות קלט (400 Bad Request)</summary>
         public static Error Validation(string code, string description) => new(code, description, ErrorType.Validation);
+
+        /// <summary>יוצרת שגיאת אימות קלט (400) עם ערכים משתנים להודעה</summary>
+        public static Error Validation(string code, string description, IReadOnlyDictionary<string, object> parameters)
+            => new(code, description, ErrorType.Validation, parameters);
 
         /// <summary>יוצרת שגיאת "לא נמצא" (404 Not Found)</summary>
         public static Error NotFound(string code, string description) => new(code, description, ErrorType.NotFound);

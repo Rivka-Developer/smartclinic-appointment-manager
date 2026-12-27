@@ -29,27 +29,27 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
         {
             ConcurrencyConflictException =>
                 (StatusCodes.Status409Conflict,
-                 "Conflict",
+                 "Conflict.Concurrency",
                  "הנתונים השתנו על ידי משתמש אחר. אנא נסה שנית."),
 
             DbUpdateConcurrencyException =>
                 (StatusCodes.Status409Conflict,
-                 "Conflict",
+                 "Conflict.Concurrency",
                  "התנגשות בעדכון – הנתונים עודכנו על ידי תהליך אחר."),
 
             UniqueConstraintViolationException =>
                 (StatusCodes.Status409Conflict,
-                 "Conflict",
+                 "Conflict.Duplicate",
                  "הפריט כבר נוצר במקביל על ידי פעולה אחרת. אנא רענני ונסי שנית."),
 
             UnauthorizedAccessException =>
                 (StatusCodes.Status401Unauthorized,
-                 "Unauthorized",
+                 "Auth.Unauthorized",
                  "אין הרשאה לבצע פעולה זו."),
 
             _ =>
                 (StatusCodes.Status500InternalServerError,
-                 "Server Error",
+                 "Server.Error",
                  "התרחשה שגיאה פנימית בשרת, אנא נסה שנית מאוחר יותר.")
         };
 

@@ -36,7 +36,16 @@ namespace AppointmentManager.Domain.Common
         /// HTTP 400 Bad Request.
         /// </summary>
         /// <param name="max">המשך המקסימלי המותר בדקות</param>
-        public static Error TooLong(int max) => Error.Validation("Appointment.TooLong", $"בשעה זו ניתן לקבוע מקסימום {max} דקות.");
+        public static Error TooLong(int max) => Error.Validation(
+            "Appointment.TooLong",
+            $"בשעה זו ניתן לקבוע מקסימום {max} דקות.",
+            new Dictionary<string, object> { ["max"] = max });
+
+        /// <summary>
+        /// שגיאה: שעת ההתחלה שנשלחה לא בפורמט HH:mm.
+        /// HTTP 400 Bad Request.
+        /// </summary>
+        public static Error InvalidStartTime => Error.Validation("Appointment.InvalidStartTime", "פורמט שעת התחלה לא תקין. יש לשלוח בפורמט HH:mm");
 
         /// <summary>
         /// שגיאה: הזמן שנבחר אינו פנוי - אין חלון זמן מתאים.

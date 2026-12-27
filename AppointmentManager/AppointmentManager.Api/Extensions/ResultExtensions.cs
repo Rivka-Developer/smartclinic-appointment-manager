@@ -65,11 +65,18 @@ namespace AppointmentManager.Api.Extensions
         /// </summary>
         /// <param name="error">השגיאה מהדומיין</param>
         /// <param name="statusCode">קוד ה-HTTP Status</param>
-        private static ProblemDetails CreateProblemDetails(Error error, int statusCode) => new()
+        public static ProblemDetails CreateProblemDetails(Error error, int statusCode)
         {
-            Title = error.Code,        // קוד השגיאה (למשל "Auth.InvalidCredentials")
-            Detail = error.Description, // תיאור בעברית
-            Status = statusCode         // קוד HTTP
-        };
+            var problem = new ProblemDetails
+            {
+                Title = error.Code,        // קוד השגיאה (למשל "Auth.InvalidCredentials")
+                Detail = error.Description, // תיאור בעברית
+                Status = statusCode         // קוד HTTP
+            };
+            // ערכים משתנים להודעה – הלקוח מרכיב מהם את ההודעה בשפה שלו
+            if (error.Params is { Count: > 0 })
+                problem.Extensions["params"] = error.Params;
+            return problem;
+        }
     }
 }

@@ -232,6 +232,18 @@ builder.Services.AddRateLimiter(options =>
     });
 
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // גוף התשובה בחסימה – ProblemDetails עם קוד, כדי שהלקוח יציג הודעה בשפה שלו
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        await context.HttpContext.Response.WriteAsJsonAsync(new Microsoft.AspNetCore.Mvc.ProblemDetails
+        {
+            Status = StatusCodes.Status429TooManyRequests,
+            Title = "RateLimit",
+            Detail = "יותר מדי בקשות. נסי שוב בעוד רגע."
+        }, cancellationToken);
+    };
 });
 
 // ===== 11. הגדרת Hangfire (משימות רקע) =====

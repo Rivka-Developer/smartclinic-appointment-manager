@@ -1,5 +1,7 @@
+using AppointmentManager.Api.Extensions;
 using AppointmentManager.Application.DTOs.Chat;
 using AppointmentManager.Application.Interfaces;
+using AppointmentManager.Domain.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -16,7 +18,8 @@ public class ChatBotController(IChatBotService chatBotService) : ControllerBase
     public async Task<ActionResult<ChatResponse>> Chat([FromBody] ChatRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Message))
-            return BadRequest(new { message = "ההודעה לא יכולה להיות ריקה." });
+            return BadRequest(ResultExtensions.CreateProblemDetails(
+                Error.Validation("Chat.EmptyMessage", "ההודעה לא יכולה להיות ריקה."), StatusCodes.Status400BadRequest));
 
         var reply = await chatBotService.GetReplyAsync(request.Message, request.History);
         return Ok(new ChatResponse { Reply = reply });
