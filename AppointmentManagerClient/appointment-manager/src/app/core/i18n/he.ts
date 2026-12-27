@@ -607,6 +607,40 @@ export const he = {
       Cancelled: 'בוטלה'
     }
   },
+  beta: {
+    label: 'האתר בהרצה',
+    badge: 'בהרצה',
+    title: 'האתר בשלב הרצה',
+    text: 'נשמח לשמוע כל הערה – תקלה, משהו שלא ברור או רעיון לשיפור.',
+    action: 'ספרי לנו',
+    dismiss: 'הסתרת ההודעה',
+    tab: 'משוב',
+    dialogTitle: 'נשמח לשמוע ממך',
+    dialogSubtitle: 'כל פנייה מגיעה ישירות אלינו ונקראת בעיון.',
+    typeLabel: 'על מה תרצי לספר?',
+    types: {
+      Bug: { label: 'תקלה', hint: 'משהו לא עובד כמו שצריך' },
+      Problem: { label: 'בעיה', hint: 'משהו לא ברור או מסובך' },
+      Suggestion: { label: 'רעיון', hint: 'הצעה לשיפור' }
+    },
+    messageLabel: 'ספרי לנו בכמה מילים',
+    placeholders: {
+      Bug: 'מה ניסית לעשות, ומה קרה בפועל?',
+      Problem: 'מה היה לא ברור או לא נוח?',
+      Suggestion: 'מה היה הופך את האתר לטוב יותר?'
+    },
+    counter: '{{count}}/{{max}}',
+    guestTitle: 'אם תרצי שנחזור אלייך (לא חובה)',
+    nameLabel: 'שם',
+    emailLabel: 'אימייל',
+    sendingAs: 'הפנייה תישלח בשם {{name}}, ונחזור אלייך למייל שבחשבון.',
+    send: 'שליחה',
+    sending: 'שולחת...',
+    successTitle: 'תודה רבה!',
+    successText: 'הפנייה התקבלה. כל משוב עוזר לנו לשפר את האתר.',
+    successClose: 'סגירה',
+    sendError: 'לא הצלחנו לשלוח את הפנייה. נסי שוב בעוד רגע.'
+  },
   privacy: {
     title: 'מדיניות פרטיות',
     footerLink: 'מדיניות פרטיות',
@@ -698,6 +732,11 @@ export const he = {
     'Conflict.Duplicate': 'הפריט כבר נוצר במקביל על ידי פעולה אחרת. רענני ונסי שוב.',
     'Chat.EmptyMessage': 'ההודעה לא יכולה להיות ריקה.',
     'Server.Error': 'אירעה שגיאה בשרת. נסי שוב מאוחר יותר.',
+    'Feedback.InvalidType': 'יש לבחור סוג פנייה.',
+    'Feedback.EmptyMessage': 'יש לכתוב את תוכן הפנייה.',
+    'Feedback.TooLong': 'הפנייה ארוכה מדי (עד {{max}} תווים).',
+    'Feedback.InvalidEmail': 'כתובת המייל אינה תקינה.',
+    'Feedback.SendFailed': 'לא הצלחנו לשלוח את הפנייה. נסי שוב מאוחר יותר.',
     'RateLimit': 'יותר מדי בקשות. נסי שוב בעוד רגע.'
   }
 };

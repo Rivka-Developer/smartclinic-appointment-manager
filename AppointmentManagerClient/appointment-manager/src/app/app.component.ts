@@ -17,16 +17,19 @@ import { RouterOutlet, RouterLink } from '@angular/router';
 import { HeaderComponent } from './shared/components/header/header.component';
 import { SnackbarComponent } from './shared/components/snackbar/snackbar.component';
 import { ChatbotComponent } from './shared/components/chatbot/chatbot.component';
+import { BetaBannerComponent } from './shared/components/beta-banner/beta-banner.component';
 import { I18nService } from './core/i18n/i18n.service';
+import { environment } from '../environments/environment';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-root',     // מתאים ל-<app-root> ב-index.html
   standalone: true,          // קומפוננטה עצמאית – לא שייכת ל-NgModule
-  imports: [RouterOutlet, RouterLink, HeaderComponent, SnackbarComponent, ChatbotComponent],
+  imports: [RouterOutlet, RouterLink, HeaderComponent, SnackbarComponent, ChatbotComponent, BetaBannerComponent],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
 export class AppComponent {
   readonly t = inject(I18nService).t;
+  readonly supportEmail = environment.supportEmail;
 }

@@ -594,6 +594,40 @@ export const en: Dictionary = {
       Cancelled: 'Cancelled'
     }
   },
+  beta: {
+    label: 'Site in beta',
+    badge: 'Beta',
+    title: 'This site is in beta',
+    text: "We'd love to hear anything – a bug, something unclear or an idea for improvement.",
+    action: 'Tell us',
+    dismiss: 'Hide this message',
+    tab: 'Feedback',
+    dialogTitle: "We'd love to hear from you",
+    dialogSubtitle: 'Every message comes straight to us and is read carefully.',
+    typeLabel: 'What would you like to tell us about?',
+    types: {
+      Bug: { label: 'Bug', hint: "Something isn't working" },
+      Problem: { label: 'Problem', hint: 'Something is unclear or hard' },
+      Suggestion: { label: 'Idea', hint: 'A suggestion for improvement' }
+    },
+    messageLabel: 'Tell us in a few words',
+    placeholders: {
+      Bug: 'What were you trying to do, and what actually happened?',
+      Problem: 'What was unclear or inconvenient?',
+      Suggestion: 'What would make the site better?'
+    },
+    counter: '{{count}}/{{max}}',
+    guestTitle: "If you'd like us to get back to you (optional)",
+    nameLabel: 'Name',
+    emailLabel: 'Email',
+    sendingAs: "Sent as {{name}} – we'll reply to your account email.",
+    send: 'Send',
+    sending: 'Sending...',
+    successTitle: 'Thank you!',
+    successText: 'Your message was received. Every bit of feedback helps us improve.',
+    successClose: 'Close',
+    sendError: "We couldn't send your message. Please try again in a moment."
+  },
   privacy: {
     title: 'Privacy policy',
     footerLink: 'Privacy policy',
@@ -682,6 +716,11 @@ export const en: Dictionary = {
     'Conflict.Duplicate': 'This item was just created by another action. Please refresh and try again.',
     'Chat.EmptyMessage': 'The message can\'t be empty.',
     'Server.Error': 'A server error occurred. Please try again later.',
+    'Feedback.InvalidType': 'Please choose a type.',
+    'Feedback.EmptyMessage': 'Please write your message.',
+    'Feedback.TooLong': 'The message is too long (up to {{max}} characters).',
+    'Feedback.InvalidEmail': 'The email address is not valid.',
+    'Feedback.SendFailed': "We couldn't send your message. Please try again later.",
     'RateLimit': 'Too many requests. Please try again in a moment.'
   }
 };

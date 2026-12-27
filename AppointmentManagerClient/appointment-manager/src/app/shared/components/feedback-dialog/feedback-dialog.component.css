@@ -1,0 +1,344 @@
+/* חלון פנייה – זכוכית רכה על רקע מטושטש, כרטיסי בחירה וכפתור בגרדיאנט */
+
+.fb-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: fbFade 0.2s ease;
+}
+
+.fb-panel {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg-white);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 30px 60px -15px rgba(15, 23, 42, 0.35);
+  animation: fbPop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  font-family: var(--font-body);
+}
+
+.fb-close {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: 14px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+.fb-close:hover { background: rgba(255, 255, 255, 0.3); transform: rotate(90deg); }
+.fb-close:disabled { opacity: 0.5; cursor: default; }
+
+/* ── כותרת בגרדיאנט ─────────────────────────────────────────────── */
+.fb-head {
+  position: relative;
+  padding: 30px 28px 26px;
+  text-align: center;
+  color: #fff;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(16, 185, 129, 0.35), transparent 45%),
+    radial-gradient(circle at 85% 0%, rgba(245, 158, 11, 0.28), transparent 40%),
+    linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+  overflow: hidden;
+}
+
+.fb-head-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 10px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  animation: fbFloat 3s ease-in-out infinite;
+}
+
+.fb-head .fb-title { color: #fff; }
+.fb-head .fb-subtitle { color: rgba(255, 255, 255, 0.8); }
+
+.fb-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.fb-subtitle {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+/* ── גוף הטופס ──────────────────────────────────────────────────── */
+.fb-body { padding: 24px 28px 28px; }
+
+.fb-label {
+  display: block;
+  margin: 0 0 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-mid);
+}
+.fb-label-soft { font-weight: 500; color: var(--text-muted); margin-top: 18px; }
+
+/* כרטיסי סוג */
+.fb-types {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.fb-type {
+  --tone: var(--primary);
+  --tone-bg: var(--primary-50);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 14px 8px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-white);
+  font-family: var(--font-body);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+.fb-type[data-type="Bug"]        { --tone: #dc2626; --tone-bg: #fef2f2; }
+.fb-type[data-type="Problem"]    { --tone: #d97706; --tone-bg: #fffbeb; }
+.fb-type[data-type="Suggestion"] { --tone: #059669; --tone-bg: #ecfdf5; }
+
+.fb-type:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+
+.fb-type.selected {
+  border-color: var(--tone);
+  background: var(--tone-bg);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 15%, transparent);
+}
+
+.fb-type-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--busy-light);
+  color: var(--text-muted);
+  transition: background 0.2s, color 0.2s;
+}
+.fb-type.selected .fb-type-icon { background: var(--tone); color: #fff; }
+
+.fb-type-label {
+  margin-top: 4px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+.fb-type.selected .fb-type-label { color: var(--tone); }
+
+.fb-type-hint {
+  font-size: 0.72rem;
+  line-height: 1.3;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* שדה טקסט */
+.fb-textarea-wrap { position: relative; }
+
+.fb-textarea,
+.fb-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-light);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--text-dark);
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+
+.fb-textarea {
+  min-height: 120px;
+  padding-bottom: 28px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.fb-textarea:focus,
+.fb-input:focus {
+  outline: none;
+  border-color: var(--primary-light);
+  background: var(--bg-white);
+  box-shadow: 0 0 0 3px var(--primary-50);
+}
+
+.fb-counter {
+  position: absolute;
+  bottom: 8px;
+  inset-inline-end: 12px;
+  font-size: 0.72rem;
+  color: var(--text-light);
+  direction: ltr;
+  pointer-events: none;
+}
+.fb-counter.near { color: var(--warn); font-weight: 600; }
+
+.fb-guest {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.fb-sending-as {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--primary-50);
+  font-size: 0.85rem;
+  color: var(--primary);
+}
+
+/* honeypot – מחוץ למסך */
+.fb-hp {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  inset-inline-start: -9999px;
+}
+
+.fb-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--warn-light);
+  color: #b91c1c;
+  font-size: 0.88rem;
+  animation: fbShake 0.35s ease;
+}
+
+/* כפתור שליחה */
+.fb-send {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 22px;
+  padding: 13px 20px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 20px -8px rgba(30, 58, 95, 0.6);
+  transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+}
+.fb-send:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 24px -8px rgba(30, 58, 95, 0.6); }
+.fb-send:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+
+
+.fb-send-soft { max-width: 220px; margin-inline: auto; }
+
+.fb-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+.fb-type:focus-visible,
+.fb-send:focus-visible,
+.fb-close:focus-visible {
+  outline: 2px solid var(--primary-light);
+  outline-offset: 2px;
+}
+
+/* ── הצלחה ──────────────────────────────────────────────────────── */
+.fb-success {
+  padding: 48px 28px 36px;
+  text-align: center;
+}
+/* כפתור הסגירה נמצא על רקע לבן במסך ההצלחה */
+.fb-panel:has(.fb-success) .fb-close { background: var(--busy-light); color: var(--text-muted); }
+
+.fb-check {
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 18px;
+}
+.fb-check svg { width: 100%; height: 100%; }
+.fb-check-circle {
+  fill: var(--accent-light);
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 151;
+  stroke-dashoffset: 151;
+  animation: fbDraw 0.6s ease forwards;
+}
+.fb-check-mark {
+  fill: none;
+  stroke: var(--accent-hover);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: fbDraw 0.4s 0.45s ease forwards;
+}
+.fb-success .fb-subtitle { margin-bottom: 6px; }
+
+/* ── אנימציות ───────────────────────────────────────────────────── */
+@keyframes fbFade  { from { opacity: 0 } to { opacity: 1 } }
+@keyframes fbPop   { from { opacity: 0; transform: translateY(24px) scale(0.96) } to { opacity: 1; transform: none } }
+@keyframes fbFloat { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
+@keyframes fbDraw  { to { stroke-dashoffset: 0 } }
+@keyframes fbShake { 0%, 100% { transform: translateX(0) } 25% { transform: translateX(-4px) } 75% { transform: translateX(4px) } }
+
+@media (max-width: 480px) {
+  .fb-head { padding: 26px 20px 22px; }
+  .fb-body { padding: 20px; }
+  .fb-type-hint { display: none; }
+  .fb-guest { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fb-overlay, .fb-panel, .fb-head-icon, .fb-error { animation: none; }
+  .fb-check-circle, .fb-check-mark { animation: none; stroke-dashoffset: 0; }
+}

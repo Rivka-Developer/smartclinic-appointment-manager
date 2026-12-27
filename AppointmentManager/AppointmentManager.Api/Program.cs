@@ -85,6 +85,7 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IWorkShiftService, WorkShiftService>();
 builder.Services.AddScoped<ISettingsService, SettingsService>();
 builder.Services.AddScoped<IChatBotService, ChatBotService>();
+builder.Services.AddScoped<IFeedbackService, FeedbackService>(); // פניות מפס "האתר בהרצה"
 builder.Services.AddScoped<ISwapOfferRepository, SwapOfferRepository>();
 builder.Services.AddScoped<ISwapOfferService, SwapOfferService>();
 
@@ -227,6 +228,15 @@ builder.Services.AddRateLimiter(options =>
     {
         o.PermitLimit = 15;
         o.Window = TimeSpan.FromMinutes(1);
+        o.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+        o.QueueLimit = 0;
+    });
+
+    // הגבלת קצב פניות תמיכה – הנקודה פתוחה לאורחות, אז שומרים מפני הצפת המייל
+    options.AddFixedWindowLimiter("FeedbackLimiter", o =>
+    {
+        o.PermitLimit = 5;
+        o.Window = TimeSpan.FromMinutes(10);
         o.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
         o.QueueLimit = 0;
     });
