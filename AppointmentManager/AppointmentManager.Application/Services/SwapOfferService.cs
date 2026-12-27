@@ -331,6 +331,7 @@ public class SwapOfferService(
         {
             var settings = await uow.Settings.GetSettingsAsync();
             string businessName = settings?.BusinessName ?? "SmartClinic";
+            int deadlineHours = settings?.CancellationDeadlineHours ?? 24;
 
             var offerer = await uow.Users.GetByIdAsync(offererClientId);
             var acceptor = await uow.Users.GetByIdAsync(acceptorClientId);
@@ -343,7 +344,7 @@ public class SwapOfferService(
 
             if (acceptor != null && acceptor.Role != UserRole.ManagedClient && !string.IsNullOrEmpty(acceptor.Email))
             {
-                var emailAcceptor = EmailTemplates.BookingConfirmation(acceptor.FullName, appointment.StartTime, appointment.DurationMinutes, businessName, acceptor.PreferredLanguage);
+                var emailAcceptor = EmailTemplates.BookingConfirmation(acceptor.FullName, appointment.StartTime, appointment.DurationMinutes, deadlineHours, businessName, acceptor.PreferredLanguage);
                 await emailService.SendEmailAsync(acceptor.Email, emailAcceptor.Subject, emailAcceptor.Body);
             }
         }

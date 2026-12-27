@@ -16,7 +16,7 @@ public class EmailTemplatesTests
     [Fact]
     public void BookingConfirmation_English_IsLtrWithGregorianMainAndHebrewSub()
     {
-        var email = EmailTemplates.BookingConfirmation("Dana", Start, 40, "SmartClinic", "en");
+        var email = EmailTemplates.BookingConfirmation("Dana", Start, 40, 24, "SmartClinic", "en");
 
         Assert.Equal("Appointment confirmed - SmartClinic", email.Subject);
         Assert.Contains("dir=\"ltr\"", email.Body);
@@ -29,12 +29,35 @@ public class EmailTemplatesTests
     [Fact]
     public void BookingConfirmation_Hebrew_KeepsHebrewDateAndSubject()
     {
-        var email = EmailTemplates.BookingConfirmation("דנה", Start, 40, "SmartClinic", "he");
+        var email = EmailTemplates.BookingConfirmation("דנה", Start, 40, 24, "SmartClinic", "he");
 
         Assert.Equal("אישור קביעת תור - SmartClinic", email.Subject);
         Assert.Contains("dir=\"rtl\"", email.Body);
         Assert.Contains("י\"ז בטבת", email.Body);
         Assert.Contains("(27/12/2026)", email.Body);
+    }
+
+    [Theory]
+    [InlineData("he", "ביטול פחות מ-48 שעות לפני התור, או אי-הגעה, כרוכים בתשלום של 50% מעלות הטיפול")]
+    [InlineData("en", "cancelling less than 48 hours before the appointment, or not showing up, incurs a charge of 50%")]
+    public void BookingConfirmation_ShowsPolicyWithConfiguredHours(string lang, string expected)
+    {
+        var email = EmailTemplates.BookingConfirmation("Dana", Start, 40, 48, "SmartClinic", lang);
+
+        Assert.Contains(expected, email.Body);
+        Assert.DoesNotContain("לביטול או שינוי", email.Body);
+        Assert.DoesNotContain("To cancel or change", email.Body);
+    }
+
+    [Theory]
+    [InlineData("he", "תורים פנויים", "לביטול")]
+    [InlineData("en", "Open slots", "To cancel")]
+    public void AppointmentReminder_PointsToOpenSlotsInsteadOfCancelling(string lang, string expected, string removed)
+    {
+        var email = EmailTemplates.AppointmentReminder("Dana", Start, "SmartClinic", lang);
+
+        Assert.Contains(expected, email.Body);
+        Assert.DoesNotContain(removed, email.Body);
     }
 
     [Fact]

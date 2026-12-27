@@ -208,10 +208,11 @@ public class AppointmentService(
 
             var settings = await uow.Settings.GetSettingsAsync();
             string businessName = settings?.BusinessName ?? "SmartClinic";
+            int deadlineHours = settings?.CancellationDeadlineHours ?? 24;
 
             var email = isCancellation
                 ? EmailTemplates.BookingCancellation(client.FullName, app.StartTime, businessName, client.PreferredLanguage)
-                : EmailTemplates.BookingConfirmation(client.FullName, app.StartTime, app.DurationMinutes, businessName, client.PreferredLanguage);
+                : EmailTemplates.BookingConfirmation(client.FullName, app.StartTime, app.DurationMinutes, deadlineHours, businessName, client.PreferredLanguage);
 
             await emailService.SendEmailAsync(client.Email, email.Subject, email.Body);
         }
