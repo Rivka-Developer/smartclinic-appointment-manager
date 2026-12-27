@@ -430,6 +430,7 @@ public class AppointmentServiceTests
         // === Assert ===
         Assert.False(result.IsSuccess);
         Assert.Equal("Appointment.CannotCancel", result.Error.Code); // ביטול מאוחר מדי
+        Assert.Equal(24, result.Error.Params?["hours"]); // השעות מההגדרות נשלחות ללקוח לתרגום
     }
 
     /// <summary>

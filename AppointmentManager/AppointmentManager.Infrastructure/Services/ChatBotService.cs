@@ -1,6 +1,7 @@
 using AppointmentManager.Application.DTOs.Chat;
 using AppointmentManager.Application.Interfaces;
 using AppointmentManager.Domain.Common;
+using AppointmentManager.Domain.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using System.Net.Http.Json;
@@ -11,6 +12,7 @@ namespace AppointmentManager.Infrastructure.Services;
 public class ChatBotService(
     IHttpClientFactory httpClientFactory,
     IConfiguration configuration,
+    IUnitOfWork uow,
     ILogger<ChatBotService> logger) : IChatBotService
 {
     private const string ModelPath = "v1/models/gemini-3.6-flash:generateContent";
@@ -20,7 +22,7 @@ public class ChatBotService(
 
         מה שאתה יכול לעזור בו:
         - הסבר על איך לקבוע תור דרך המערכת (לחץ על "קביעת תור" בתפריט העליון)
-        - ביטול תור — ניתן לבטל עד 24 שעות לפני מועד התור דרך "התורים שלי"
+        - ביטול תור — ניתן לבטל עד {0} שעות לפני מועד התור דרך "התורים שלי"
         - הצגת תורים קיימים — זמין דרך "התורים שלי" בתפריט
         - שאלות כלליות על השירות
 
@@ -38,7 +40,7 @@ public class ChatBotService(
 
         What you can help with:
         - Explaining how to book an appointment in the system (click "Book" in the top menu)
-        - Cancelling an appointment — you can cancel up to 24 hours before the appointment, from "My appointments"
+        - Cancelling an appointment — you can cancel up to {0} hours before the appointment, from "My appointments"
         - Showing existing appointments — available from "My appointments" in the menu
         - General questions about the service
 
@@ -50,7 +52,10 @@ public class ChatBotService(
         - If asked about the user's specific appointments — refer them to the "My appointments" page
         """;
 
-    /// <summary>הודעות קבועות למשתמש, לפי שפה.</summary>
+    /// <summary>ברירת מחדל לשעות הביטול אם אין הגדרות במסד (כמו ב-SystemSettings)</summary>
+    private const int DefaultCancellationHours = 24;
+
+    /// <summary>הודעות קבועות למשתמש, לפי שפה. ב-SystemPrompt, {0} = שעות הביטול מההגדרות.</summary>
     private sealed record Messages(string SystemPrompt, string Unavailable, string Error, string NoReply);
 
     private static readonly Messages Hebrew = new(
@@ -77,6 +82,10 @@ public class ChatBotService(
 
         try
         {
+            // שעות הביטול מההגדרות, כדי שהבוט לא יגיד מספר שונה ממה שהשרת אוכף
+            var settings = await uow.Settings.GetSettingsAsync();
+            var systemPrompt = string.Format(text.SystemPrompt, settings?.CancellationDeadlineHours ?? DefaultCancellationHours);
+
             var client = httpClientFactory.CreateClient("Gemini");
 
             var contents = history
@@ -89,7 +98,7 @@ public class ChatBotService(
                 .ToList();
 
             var requestBody = new GeminiRequest(
-                SystemInstruction: new GeminiSystemInstruction([new GeminiPart(text.SystemPrompt)]),
+                SystemInstruction: new GeminiSystemInstruction([new GeminiPart(systemPrompt)]),
                 Contents: contents);
 
             var response = await client.PostAsJsonAsync(

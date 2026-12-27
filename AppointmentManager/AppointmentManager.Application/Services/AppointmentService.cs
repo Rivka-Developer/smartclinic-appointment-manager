@@ -49,7 +49,7 @@ public class AppointmentService(
         // תאריך T חסום להזמנה אם עברנו את שעת הסגירה שלו: (T - יום) ב-LateBookingCutoffHour
         var settings = await uow.Settings.GetSettingsAsync();
         if (settings != null && BookingRules.IsBookingClosed(app.StartTime, IsraelClock.Now, settings))
-            return Result.Failure(AppointmentErrors.LateNightCutoff);
+            return Result.Failure(AppointmentErrors.LateNightCutoff(settings.LateBookingCutoffHour));
 
         await uow.BeginTransactionAsync(IsolationLevel.ReadCommitted);
         try
@@ -271,7 +271,7 @@ public class AppointmentService(
 
             var hoursUntilAppointment = (app.StartTime - IsraelClock.Now).TotalHours;
             if (hoursUntilAppointment < settings.CancellationDeadlineHours)
-                return Result.Failure(AppointmentErrors.CannotCancel);
+                return Result.Failure(AppointmentErrors.CannotCancel(settings.CancellationDeadlineHours));
         }
 
         if (app.Status == AppointmentStatus.Cancelled)
