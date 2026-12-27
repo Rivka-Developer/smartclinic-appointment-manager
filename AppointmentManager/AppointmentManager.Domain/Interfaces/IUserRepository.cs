@@ -70,5 +70,11 @@ namespace AppointmentManager.Domain.Interfaces
         /// מחזיר false אם הלקוח לא נמצא.
         /// </summary>
         Task<bool> DeleteAsync(Guid id);
+
+        /// <summary>
+        /// מחזיר את המנהלת (המשתמש הראשון עם Role = Admin), או null אם אין.
+        /// משמש לשליחת הדוח היומי בשפה המועדפת שלה.
+        /// </summary>
+        Task<User?> GetAdminAsync();
     }
 }

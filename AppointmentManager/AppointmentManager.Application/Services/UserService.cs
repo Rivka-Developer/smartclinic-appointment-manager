@@ -109,6 +109,32 @@ public class UserService(IUnitOfWork uow, IMapper mapper) : IUserService
         return Result.Success(mapper.Map<UserResponse>(client));
     }
 
+    public async Task<string> GetLanguageAsync(Guid userId)
+    {
+        var user = await uow.Users.GetByIdAsync(userId);
+        return Languages.Normalize(user?.PreferredLanguage);
+    }
+
+    public async Task<Result> SetLanguageAsync(Guid userId, string language)
+    {
+        if (!Languages.IsSupported(language))
+            return Result.Failure(InvalidLanguage);
+
+        var user = await uow.Users.GetByIdAsync(userId);
+        if (user == null)
+            return Result.Failure(AuthErrors.UserNotFound);
+
+        if (user.PreferredLanguage != language)
+        {
+            user.PreferredLanguage = language;
+            await uow.SaveChangesAsync();
+        }
+        return Result.Success();
+    }
+
+    /// <summary>שגיאה: קוד שפה שאינו נתמך.</summary>
+    private static Error InvalidLanguage => Error.Validation("User.InvalidLanguage", "השפה שנבחרה אינה נתמכת.");
+
     /// <summary>שגיאה: כבר קיימת לקוחה עם מספר הטלפון.</summary>
     private static Error PhoneExists => Error.Conflict("User.PhoneExists", "כבר קיימת לקוחה עם מספר הטלפון הזה.");
 }

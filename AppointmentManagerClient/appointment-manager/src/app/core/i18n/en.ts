@@ -634,6 +634,7 @@ export const en: Dictionary = {
   errors: {
     'User.PhoneExists': 'A client with this phone number already exists.',
     'User.NotFound': 'The client was not found.',
+    'User.InvalidLanguage': 'The selected language is not supported.',
     'Settings.NotFound': 'System settings were not found.',
     'Count.Invalid': 'You can request between 1 and 10 times.',
     'Block.NotFound': 'The selected time is no longer available.',

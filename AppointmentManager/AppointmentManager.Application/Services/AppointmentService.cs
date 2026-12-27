@@ -82,7 +82,7 @@ public class AppointmentService(
         }
 
         // שליחת אימייל אישור מחוץ לטרנזקציה – כישלון לא מבטל תור שנשמר
-        await TrySendConfirmationEmailAsync(app, "אישור קביעת תור");
+        await TrySendConfirmationEmailAsync(app, isCancellation: false);
         return Result.Success();
     }
 
@@ -196,9 +196,9 @@ public class AppointmentService(
     }
 
     /// <summary>
-    /// שליחת אימייל אישור/ביטול – כישלון נרשם בלבד, לא מעלה חריגה.
+    /// שליחת אימייל אישור/ביטול בשפה המועדפת של הלקוחה – כישלון נרשם בלבד, לא מעלה חריגה.
     /// </summary>
-    private async Task TrySendConfirmationEmailAsync(Appointment app, string subjectPrefix)
+    private async Task TrySendConfirmationEmailAsync(Appointment app, bool isCancellation)
     {
         try
         {
@@ -209,17 +209,15 @@ public class AppointmentService(
             var settings = await uow.Settings.GetSettingsAsync();
             string businessName = settings?.BusinessName ?? "SmartClinic";
 
-            bool isCancellation = subjectPrefix.Contains("ביטול");
-            string subject = $"{subjectPrefix} - SmartClinic";
-            string body = isCancellation
-                ? EmailTemplates.BookingCancellation(client.FullName, app.StartTime, businessName)
-                : EmailTemplates.BookingConfirmation(client.FullName, app.StartTime, app.DurationMinutes, businessName);
+            var email = isCancellation
+                ? EmailTemplates.BookingCancellation(client.FullName, app.StartTime, businessName, client.PreferredLanguage)
+                : EmailTemplates.BookingConfirmation(client.FullName, app.StartTime, app.DurationMinutes, businessName, client.PreferredLanguage);
 
-            await emailService.SendEmailAsync(client.Email, subject, body);
+            await emailService.SendEmailAsync(client.Email, email.Subject, email.Body);
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "שגיאה בשליחת אימייל {Prefix} - לקוח {ClientId}", subjectPrefix, app.ClientId);
+            logger.LogWarning(ex, "שגיאה בשליחת אימייל {Kind} - לקוח {ClientId}", isCancellation ? "ביטול" : "אישור", app.ClientId);
         }
     }
 
@@ -296,7 +294,7 @@ public class AppointmentService(
         logger.LogInformation("תור בוטל - מזהה תור {AppointmentId} על ידי {UserId} (תפקיד: {Role})",
             appointmentId, userId, userRole);
 
-        await TrySendConfirmationEmailAsync(app, "ביטול תור");
+        await TrySendConfirmationEmailAsync(app, isCancellation: true);
 
         return Result.Success();
     }

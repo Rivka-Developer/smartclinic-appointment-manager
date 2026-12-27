@@ -105,6 +105,9 @@ namespace AppointmentManager.Infrastructure.Repositories
         /// מוחק לקוח ואת כל התורים שלו.
         /// FK מוגדר עם Restrict — חייבים למחוק את התורים לפני המשתמש.
         /// </summary>
+        public async Task<User?> GetAdminAsync() =>
+            await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Role == UserRole.Admin);
+
         public async Task<bool> DeleteAsync(Guid id)
         {
             var user = await _context.Users

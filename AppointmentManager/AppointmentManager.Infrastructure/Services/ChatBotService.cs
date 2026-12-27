@@ -1,5 +1,6 @@
 using AppointmentManager.Application.DTOs.Chat;
 using AppointmentManager.Application.Interfaces;
+using AppointmentManager.Domain.Common;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using System.Net.Http.Json;
@@ -14,7 +15,7 @@ public class ChatBotService(
 {
     private const string ModelPath = "v1/models/gemini-3.6-flash:generateContent";
 
-    private const string SystemPrompt = """
+    private const string HebrewSystemPrompt = """
         אתה עוזר וירטואלי של קליניקה SmartClinic. תפקידך לסייע ללקוחות בכל שאלה הנוגעת לקביעת תורים, ביטולם, ושעות הפעילות.
 
         מה שאתה יכול לעזור בו:
@@ -31,13 +32,47 @@ public class ChatBotService(
         - אם שואלים על תורים ספציפיים של המשתמש — הפנה לעמוד "התורים שלי"
         """;
 
-    public async Task<string> GetReplyAsync(string userMessage, List<ChatMessage> history)
+    // שמות התפריטים כמו בממשק האנגלי (en.ts → header)
+    private const string EnglishSystemPrompt = """
+        You are the virtual assistant of the SmartClinic clinic. Your job is to help clients with any question about booking appointments, cancelling them, and opening hours.
+
+        What you can help with:
+        - Explaining how to book an appointment in the system (click "Book" in the top menu)
+        - Cancelling an appointment — you can cancel up to 24 hours before the appointment, from "My appointments"
+        - Showing existing appointments — available from "My appointments" in the menu
+        - General questions about the service
+
+        Important rules:
+        - Always answer in English only, in a friendly and professional tone
+        - Be brief and to the point — short sentences, no unnecessary words
+        - If you do not know specific information (prices, exact opening hours) — say so honestly and refer the client to the staff directly
+        - Do not make up information that was not given to you
+        - If asked about the user's specific appointments — refer them to the "My appointments" page
+        """;
+
+    /// <summary>הודעות קבועות למשתמש, לפי שפה.</summary>
+    private sealed record Messages(string SystemPrompt, string Unavailable, string Error, string NoReply);
+
+    private static readonly Messages Hebrew = new(
+        HebrewSystemPrompt,
+        "הצ'אטבוט אינו זמין כרגע. אנא פנה אלינו ישירות.",
+        "אירעה שגיאה בלתי צפויה. אנא נסה שנית.",
+        "לא קיבלתי תגובה. אנא נסה שנית.");
+
+    private static readonly Messages English = new(
+        EnglishSystemPrompt,
+        "The chatbot is not available right now. Please contact us directly.",
+        "An unexpected error occurred. Please try again.",
+        "I did not get a reply. Please try again.");
+
+    public async Task<string> GetReplyAsync(string userMessage, List<ChatMessage> history, string language)
     {
+        var text = language == Languages.English ? English : Hebrew;
         var apiKey = configuration["GeminiSettings:ApiKey"];
         if (string.IsNullOrWhiteSpace(apiKey))
         {
             logger.LogWarning("Gemini API Key אינו מוגדר תחת GeminiSettings:ApiKey");
-            return "הצ'אטבוט אינו זמין כרגע. אנא פנה אלינו ישירות.";
+            return text.Unavailable;
         }
 
         try
@@ -54,7 +89,7 @@ public class ChatBotService(
                 .ToList();
 
             var requestBody = new GeminiRequest(
-                SystemInstruction: new GeminiSystemInstruction([new GeminiPart(SystemPrompt)]),
+                SystemInstruction: new GeminiSystemInstruction([new GeminiPart(text.SystemPrompt)]),
                 Contents: contents);
 
             var response = await client.PostAsJsonAsync(
@@ -65,22 +100,22 @@ public class ChatBotService(
             {
                 var errorBody = await response.Content.ReadAsStringAsync();
                 logger.LogError("Gemini API החזיר {StatusCode}: {Error}", (int)response.StatusCode, errorBody);
-                return "אירעה שגיאה בלתי צפויה. אנא נסה שנית.";
+                return text.Error;
             }
 
             var result = await response.Content.ReadFromJsonAsync<GeminiResponse>();
             return result?.Candidates?.FirstOrDefault()?.Content?.Parts?.FirstOrDefault()?.Text
-                   ?? "לא קיבלתי תגובה. אנא נסה שנית.";
+                   ?? text.NoReply;
         }
         catch (HttpRequestException ex)
         {
             logger.LogError(ex, "שגיאת רשת בקריאה ל-Gemini API. StatusCode: {Status}", ex.StatusCode);
-            return "אירעה שגיאה בלתי צפויה. אנא נסה שנית.";
+            return text.Error;
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "שגיאה לא צפויה בקריאה ל-Gemini API");
-            return "אירעה שגיאה בלתי צפויה. אנא נסה שנית.";
+            return text.Error;
         }
     }
 

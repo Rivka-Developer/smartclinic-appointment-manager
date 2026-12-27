@@ -1,17 +1,159 @@
 // =====================================
 // קובץ: EmailTemplates.cs
 // שכבה: Application → Helpers
-// תפקיד: תבניות HTML מעוצבות לאימיילים (RTL, עברית).
+// תפקיד: תבניות HTML מעוצבות לאימיילים, בעברית (RTL) או באנגלית (LTR).
+//         כל תבנית מחזירה EmailMessage = נושא + גוף, בשפה המועדפת של הנמען.
+//         בעברית: תאריך עברי ראשי ולועזי משני. באנגלית: לועזי ראשי ועברי משני
+//         בתעתיק (כמו Intl בצד הלקוח, למשל "17 Tevet 5787").
 // =====================================
 
 using System.Globalization;
+using System.Net;
 using System.Text;
+using AppointmentManager.Domain.Common;
 
 namespace AppointmentManager.Application.Helpers;
 
 public static class EmailTemplates
 {
-    public record AppointmentReportRow(DateTime StartTime, DateTime EndTime, string ClientName);
+    /// <summary>אימייל מוכן לשליחה: נושא וגוף HTML.</summary>
+    public record EmailMessage(string Subject, string Body);
+
+    /// <summary>שורה בדוח היומי. ClientName = null כשאין לקוח משויך ("לקוח לא ידוע").</summary>
+    public record AppointmentReportRow(DateTime StartTime, DateTime EndTime, string? ClientName);
+
+    private static readonly CultureInfo EnUs = CultureInfo.GetCultureInfo("en-US");
+
+    // ── טקסטים לפי שפה ──────────────────────────────────────────────────────
+
+    /// <summary>כל הטקסטים הקבועים של המיילים בשפה אחת.</summary>
+    private sealed record Texts(
+        bool Rtl,
+        string Lang,
+        string Tagline,
+        string Footer,
+        string Greeting,          // {0} = שם
+        string DateLabel,
+        string TimeLabel,
+        string DurationLabel,
+        string Minutes,           // {0} = מספר דקות
+        // אישור
+        string ConfirmSubject,
+        string ConfirmTitle,
+        string ConfirmLead,
+        string ConfirmFooter,
+        // ביטול
+        string CancelSubject,
+        string CancelTitle,
+        string CancelLead,
+        string CancelFooter,
+        // תזכורת
+        string ReminderSubject,
+        string ReminderTitle,
+        string ReminderLead,
+        string ReminderFooter,
+        // העברת תור
+        string SwapSubject,
+        string SwapTitle,
+        string SwapLead,
+        string SwapFooter,
+        // דוח יומי
+        string ReportSubject,     // {0} = תאריך קצר
+        string ReportTitle,       // {0} = תאריך
+        string ReportGreeting,
+        string ReportLead,        // {0} = מספר תורים, {1} = תאריך
+        string ReportTimeCol,
+        string ReportClientCol,
+        string ReportDurationCol,
+        string ReportShortMinutes,// {0} = דקות
+        string ReportTotal,
+        string ReportHours,       // {0} = שעות:דקות
+        string ReportEmpty,
+        string UnknownClient);
+
+    private static readonly Texts He = new(
+        Rtl: true,
+        Lang: Languages.Hebrew,
+        Tagline: "מערכת ניהול תורים חכמה",
+        Footer: "הודעה זו נשלחה אוטומטית — אנא אל תשיב אליה",
+        Greeting: "שלום <strong>{0}</strong>,",
+        DateLabel: "תאריך",
+        TimeLabel: "שעה",
+        DurationLabel: "משך הטיפול",
+        Minutes: "{0} דקות",
+        ConfirmSubject: "אישור קביעת תור - SmartClinic",
+        ConfirmTitle: "אישור קביעת תור",
+        ConfirmLead: "תורך <strong>נקבע בהצלחה</strong> — אנו מצפים לראותך!",
+        ConfirmFooter: "לביטול או שינוי תור, אנא היכנס/י למערכת.",
+        CancelSubject: "ביטול תור - SmartClinic",
+        CancelTitle: "ביטול תור",
+        CancelLead: "תורך <strong>בוטל</strong> — נשמח לראותך בפעם אחרת.",
+        CancelFooter: "לקביעת תור חדש, אנא היכנס/י למערכת.",
+        ReminderSubject: "תזכורת לתור ב-SmartClinic",
+        ReminderTitle: "תזכורת לתור מחר",
+        ReminderLead: "תזכורת: יש לך <strong>תור מחר</strong> — אנו מצפים לראותך!",
+        ReminderFooter: "לביטול, אנא היכנס/י למערכת בהקדם האפשרי.",
+        SwapSubject: "העברת תור בהצלחה - SmartClinic",
+        SwapTitle: "העברת תור",
+        SwapLead: "תורך <strong>הועבר בהצלחה</strong> ללקוחה אחרת — אינך צריכה להגיע.",
+        SwapFooter: "לקביעת תור חדש, אנא היכנסי למערכת.",
+        ReportSubject: "דו\"ח תורים מפורט למחר ({0})",
+        ReportTitle: "דו\"ח תורים למחר — {0}",
+        ReportGreeting: "שלום,",
+        ReportLead: "להלן <strong>סיכום {0} התורים</strong> המתוכננים למחר, {1}:",
+        ReportTimeCol: "שעה",
+        ReportClientCol: "לקוח/ה",
+        ReportDurationCol: "משך",
+        ReportShortMinutes: "{0} דק'",
+        ReportTotal: "סה\"כ זמן טיפולים",
+        ReportHours: "{0} ש'",
+        ReportEmpty: "אין תורים מתוכננים למחר",
+        UnknownClient: "לקוח לא ידוע");
+
+    private static readonly Texts En = new(
+        Rtl: false,
+        Lang: Languages.English,
+        Tagline: "Smart appointment management",
+        Footer: "This message was sent automatically — please do not reply",
+        Greeting: "Hello <strong>{0}</strong>,",
+        DateLabel: "Date",
+        TimeLabel: "Time",
+        DurationLabel: "Duration",
+        Minutes: "{0} minutes",
+        ConfirmSubject: "Appointment confirmed - SmartClinic",
+        ConfirmTitle: "Appointment confirmed",
+        ConfirmLead: "Your appointment was <strong>booked successfully</strong> — we look forward to seeing you!",
+        ConfirmFooter: "To cancel or change your appointment, please log in to the system.",
+        CancelSubject: "Appointment cancelled - SmartClinic",
+        CancelTitle: "Appointment cancelled",
+        CancelLead: "Your appointment was <strong>cancelled</strong> — we hope to see you another time.",
+        CancelFooter: "To book a new appointment, please log in to the system.",
+        ReminderSubject: "Appointment reminder - SmartClinic",
+        ReminderTitle: "Reminder: your appointment is tomorrow",
+        ReminderLead: "Reminder: you have an <strong>appointment tomorrow</strong> — we look forward to seeing you!",
+        ReminderFooter: "To cancel, please log in to the system as soon as possible.",
+        SwapSubject: "Appointment transferred - SmartClinic",
+        SwapTitle: "Appointment transferred",
+        SwapLead: "Your appointment was <strong>transferred</strong> to another client — you do not need to come.",
+        SwapFooter: "To book a new appointment, please log in to the system.",
+        ReportSubject: "Detailed report of tomorrow's appointments ({0})",
+        ReportTitle: "Tomorrow's appointments — {0}",
+        ReportGreeting: "Hello,",
+        ReportLead: "Here is a <strong>summary of the {0} appointments</strong> scheduled for tomorrow, {1}:",
+        ReportTimeCol: "Time",
+        ReportClientCol: "Client",
+        ReportDurationCol: "Duration",
+        ReportShortMinutes: "{0} min",
+        ReportTotal: "Total treatment time",
+        ReportHours: "{0} h",
+        ReportEmpty: "No appointments scheduled for tomorrow",
+        UnknownClient: "Unknown client");
+
+    /// <summary>הטקסטים לפי קוד השפה. שפה לא מוכרת = עברית.</summary>
+    private static Texts For(string? lang) => lang == Languages.English ? En : He;
+
+    /// <summary>קידוד HTML לערכים שהגיעו מהמשתמש (שמות), כדי שלא יוזרק HTML למייל.</summary>
+    private static string Enc(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
 
     // ── המרת תאריך לעברי — מבוסס על HebrewCalendarService.ts ────────────────
 
@@ -30,56 +172,81 @@ public static class EmailTemplates
         return _tens[n / 10] + "\"" + _ones[n % 10];
     }
 
+    /// <summary>
+    /// שם החודש העברי לפי מספרו ב-HebrewCalendar של .NET.
+    /// בשנה מעוברת: 6 = אדר א׳, 7 = אדר ב׳, ומשם כל החודשים זזים באחד.
+    /// </summary>
+    private static (string He, string En) HebrewMonthName(int month, bool leap) => (month, leap) switch
+    {
+        (1,  _)     => ("תשרי", "Tishri"),
+        (2,  _)     => ("חשוון", "Heshvan"),
+        (3,  _)     => ("כסלו", "Kislev"),
+        (4,  _)     => ("טבת", "Tevet"),
+        (5,  _)     => ("שבט", "Shevat"),
+        (6,  false) => ("אדר", "Adar"),
+        (6,  true)  => ("אדר א׳", "Adar I"),
+        (7,  false) => ("ניסן", "Nisan"),
+        (7,  true)  => ("אדר ב׳", "Adar II"),
+        (8,  false) => ("אייר", "Iyar"),
+        (8,  true)  => ("ניסן", "Nisan"),
+        (9,  false) => ("סיוון", "Sivan"),
+        (9,  true)  => ("אייר", "Iyar"),
+        (10, false) => ("תמוז", "Tamuz"),
+        (10, true)  => ("סיוון", "Sivan"),
+        (11, false) => ("אב", "Av"),
+        (11, true)  => ("תמוז", "Tamuz"),
+        (12, false) => ("אלול", "Elul"),
+        (12, true)  => ("אב", "Av"),
+        (13, true)  => ("אלול", "Elul"),
+        _           => (month.ToString(), month.ToString())
+    };
+
+    /// <summary>תאריך עברי באותיות, למשל "י״ז בטבת".</summary>
     private static string HebrewDate(DateTime date)
     {
         int year  = _hc.GetYear(date);
         int month = _hc.GetMonth(date);
         int day   = _hc.GetDayOfMonth(date);
-        bool leap = _hc.IsLeapYear(year);
-
-        string monthName = (month, leap) switch
-        {
-            (1,  _)     => "תשרי",
-            (2,  _)     => "חשוון",
-            (3,  _)     => "כסלו",
-            (4,  _)     => "טבת",
-            (5,  _)     => "שבט",
-            (6,  false) => "אדר",
-            (6,  true)  => "אדר א׳",
-            (7,  false) => "ניסן",
-            (7,  true)  => "אדר ב׳",
-            (8,  false) => "אייר",
-            (8,  true)  => "ניסן",
-            (9,  false) => "סיוון",
-            (9,  true)  => "אייר",
-            (10, false) => "תמוז",
-            (10, true)  => "סיוון",
-            (11, false) => "אב",
-            (11, true)  => "תמוז",
-            (12, false) => "אלול",
-            (12, true)  => "אב",
-            (13, true)  => "אלול",
-            _           => month.ToString()
-        };
-
-        return $"{ToHebrewDay(day)} ב{monthName}";
+        return $"{ToHebrewDay(day)} ב{HebrewMonthName(month, _hc.IsLeapYear(year)).He}";
     }
 
-    // תאריך עברי ראשי + לועזי קטן בצד
-    private static string FormatDate(DateTime date) =>
-        $"{HebrewDate(date)} <span style=\"font-size:12px;color:#9ca3af;font-weight:400;\">({date:dd/MM/yyyy})</span>";
+    /// <summary>תאריך עברי בתעתיק אנגלי, כמו Intl ('en-u-ca-hebrew'): "17 Tevet 5787".</summary>
+    private static string HebrewDateEn(DateTime date)
+    {
+        int year  = _hc.GetYear(date);
+        int month = _hc.GetMonth(date);
+        int day   = _hc.GetDayOfMonth(date);
+        return $"{day} {HebrewMonthName(month, _hc.IsLeapYear(year)).En} {year}";
+    }
+
+    /// <summary>תאריך לועזי מלא באנגלית: "Sunday, December 27, 2026".</summary>
+    private static string GregorianLongEn(DateTime date) => date.ToString("dddd, MMMM d, yyyy", EnUs);
+
+    /// <summary>תאריך ראשי (מודגש) + משני קטן בצד, לפי השפה.</summary>
+    private static string FormatDate(DateTime date, Texts t)
+    {
+        var (main, sub) = t.Rtl
+            ? (HebrewDate(date), date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))
+            : (GregorianLongEn(date), HebrewDateEn(date));
+        return $"{main} <span style=\"font-size:12px;color:#9ca3af;font-weight:400;\">({sub})</span>";
+    }
+
+    private static string Time(DateTime date) => date.ToString("HH:mm", CultureInfo.InvariantCulture);
 
     // ── תבנית עטיפה אחידה (header כחול כמו דף הבית) ───────────────────────────
 
-    private static string Wrap(string title, string bodyContent, string businessName) => $"""
+    private static string Wrap(string title, string bodyContent, string businessName, Texts t)
+    {
+        string dir = t.Rtl ? "rtl" : "ltr";
+        return $"""
         <!DOCTYPE html>
-        <html dir="rtl" lang="he">
+        <html dir="{dir}" lang="{t.Lang}">
         <head>
           <meta charset="UTF-8">
           <meta name="viewport" content="width=device-width,initial-scale=1.0">
           <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap" rel="stylesheet">
         </head>
-        <body style="margin:0;padding:0;background-color:#f8fafc;font-family:'Heebo','Segoe UI',Tahoma,Arial,sans-serif;direction:rtl;">
+        <body style="margin:0;padding:0;background-color:#f8fafc;font-family:'Heebo','Segoe UI',Tahoma,Arial,sans-serif;direction:{dir};">
           <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f8fafc;">
             <tr><td align="center" style="padding:32px 16px;">
               <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08);border:1px solid #e2e8f0;">
@@ -88,7 +255,7 @@ public static class EmailTemplates
                 <tr>
                   <td style="background:linear-gradient(135deg,#1e3a5f 0%,#2d5282 100%);padding:36px 40px;text-align:center;">
                     <h1 style="color:#ffffff;margin:0 0 4px;font-size:24px;font-weight:700;letter-spacing:0.3px;">SmartClinic</h1>
-                    <p style="color:rgba(255,255,255,0.70);margin:0 0 20px;font-size:13px;">מערכת ניהול תורים חכמה</p>
+                    <p style="color:rgba(255,255,255,0.70);margin:0 0 20px;font-size:13px;">{t.Tagline}</p>
                     <p style="color:#ffffff;font-size:18px;font-weight:600;margin:0;">{title}</p>
                   </td>
                 </tr>
@@ -103,8 +270,8 @@ public static class EmailTemplates
                 <!-- Footer -->
                 <tr>
                   <td style="background:#f8fafc;padding:20px 40px;text-align:center;border-top:1px solid #e2e8f0;">
-                    <p style="color:#6b7280;font-size:13px;margin:0 0 3px;">{businessName}</p>
-                    <p style="color:#9ca3af;font-size:12px;margin:0;">הודעה זו נשלחה אוטומטית — אנא אל תשיב אליה</p>
+                    <p style="color:#6b7280;font-size:13px;margin:0 0 3px;">{Enc(businessName)}</p>
+                    <p style="color:#9ca3af;font-size:12px;margin:0;">{t.Footer}</p>
                   </td>
                 </tr>
 
@@ -114,6 +281,7 @@ public static class EmailTemplates
         </body>
         </html>
         """;
+    }
 
     // ── שורת מידע בטבלת פרטים ──────────────────────────────────────────────
 
@@ -126,97 +294,81 @@ public static class EmailTemplates
         </tr>
         """;
 
-    // ── כרטיס פרטי תור אחיד ────────────────────────────────────────────────
+    // ── כרטיס פרטי תור אחיד (פס צבע בצד שבו מתחיל הטקסט) ────────────────────
 
-    private static string InfoCard(string accentColor, string tableRows) => $"""
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-right:3px solid {accentColor};border-radius:10px;padding:20px 24px;margin-bottom:24px;">
+    private static string InfoCard(string accentColor, string tableRows, Texts t)
+    {
+        string side = t.Rtl ? "right" : "left";
+        return $"""
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-{side}:3px solid {accentColor};border-radius:10px;padding:20px 24px;margin-bottom:24px;">
           <table width="100%" cellpadding="0" cellspacing="0">
             {tableRows}
           </table>
         </div>
         """;
+    }
+
+    /// <summary>גוף אחיד למיילים ללקוחה: ברכה, משפט פתיחה, כרטיס פרטים ושורת סיום.</summary>
+    private static string ClientBody(Texts t, string fullName, string lead, string accent, string rows, string footer) => $"""
+        <p style="color:#111827;font-size:17px;margin:0 0 8px;">{string.Format(t.Greeting, Enc(fullName))}</p>
+        <p style="color:#374151;font-size:15px;margin:0 0 24px;">{lead}</p>
+
+        {InfoCard(accent, rows, t)}
+
+        <p style="color:#6b7280;font-size:14px;margin:0;">{footer}</p>
+        """;
+
+    /// <summary>שורות תאריך + שעה בכרטיס.</summary>
+    private static string DateTimeRows(DateTime startTime, Texts t) =>
+        InfoRow(t.DateLabel, FormatDate(startTime, t)) +
+        InfoRow(t.TimeLabel, Time(startTime));
 
     // ── אישור קביעת תור ────────────────────────────────────────────────────
 
-    public static string BookingConfirmation(string fullName, DateTime startTime, int durationMinutes, string businessName)
+    public static EmailMessage BookingConfirmation(string fullName, DateTime startTime, int durationMinutes, string businessName, string? lang)
     {
-        string content = $"""
-            <p style="color:#111827;font-size:17px;margin:0 0 8px;">שלום <strong>{fullName}</strong>,</p>
-            <p style="color:#374151;font-size:15px;margin:0 0 24px;">תורך <strong>נקבע בהצלחה</strong> — אנו מצפים לראותך!</p>
-
-            {InfoCard("#10b981",
-                InfoRow("תאריך", FormatDate(startTime)) +
-                InfoRow("שעה", startTime.ToString("HH:mm")) +
-                InfoRow("משך הטיפול", $"{durationMinutes} דקות")
-            )}
-
-            <p style="color:#6b7280;font-size:14px;margin:0;">לביטול או שינוי תור, אנא היכנס/י למערכת.</p>
-            """;
-
-        return Wrap("אישור קביעת תור", content, businessName);
+        var t = For(lang);
+        string rows = DateTimeRows(startTime, t) +
+                      InfoRow(t.DurationLabel, string.Format(t.Minutes, durationMinutes));
+        string content = ClientBody(t, fullName, t.ConfirmLead, "#10b981", rows, t.ConfirmFooter);
+        return new(t.ConfirmSubject, Wrap(t.ConfirmTitle, content, businessName, t));
     }
 
     // ── ביטול תור ──────────────────────────────────────────────────────────
 
-    public static string BookingCancellation(string fullName, DateTime startTime, string businessName)
+    public static EmailMessage BookingCancellation(string fullName, DateTime startTime, string businessName, string? lang)
     {
-        string content = $"""
-            <p style="color:#111827;font-size:17px;margin:0 0 8px;">שלום <strong>{fullName}</strong>,</p>
-            <p style="color:#374151;font-size:15px;margin:0 0 24px;">תורך <strong>בוטל</strong> — נשמח לראותך בפעם אחרת.</p>
-
-            {InfoCard("#ef4444",
-                InfoRow("תאריך", FormatDate(startTime)) +
-                InfoRow("שעה", startTime.ToString("HH:mm"))
-            )}
-
-            <p style="color:#6b7280;font-size:14px;margin:0;">לקביעת תור חדש, אנא היכנס/י למערכת.</p>
-            """;
-
-        return Wrap("ביטול תור", content, businessName);
+        var t = For(lang);
+        string content = ClientBody(t, fullName, t.CancelLead, "#ef4444", DateTimeRows(startTime, t), t.CancelFooter);
+        return new(t.CancelSubject, Wrap(t.CancelTitle, content, businessName, t));
     }
 
     // ── תזכורת לתור ────────────────────────────────────────────────────────
 
-    public static string AppointmentReminder(string fullName, DateTime startTime, string businessName)
+    public static EmailMessage AppointmentReminder(string fullName, DateTime startTime, string businessName, string? lang)
     {
-        string content = $"""
-            <p style="color:#111827;font-size:17px;margin:0 0 8px;">שלום <strong>{fullName}</strong>,</p>
-            <p style="color:#374151;font-size:15px;margin:0 0 24px;">תזכורת: יש לך <strong>תור מחר</strong> — אנו מצפים לראותך!</p>
-
-            {InfoCard("#2d5282",
-                InfoRow("תאריך", FormatDate(startTime)) +
-                InfoRow("שעה", startTime.ToString("HH:mm"))
-            )}
-
-            <p style="color:#6b7280;font-size:14px;margin:0;">לביטול, אנא היכנס/י למערכת בהקדם האפשרי.</p>
-            """;
-
-        return Wrap("תזכורת לתור מחר", content, businessName);
+        var t = For(lang);
+        string content = ClientBody(t, fullName, t.ReminderLead, "#2d5282", DateTimeRows(startTime, t), t.ReminderFooter);
+        return new(t.ReminderSubject, Wrap(t.ReminderTitle, content, businessName, t));
     }
 
     // ── העברת תור (מציעה) ──────────────────────────────────────────────────────
 
-    public static string SwapTransferredAway(string fullName, DateTime startTime, string businessName)
+    public static EmailMessage SwapTransferredAway(string fullName, DateTime startTime, string businessName, string? lang)
     {
-        string content = $"""
-            <p style="color:#111827;font-size:17px;margin:0 0 8px;">שלום <strong>{fullName}</strong>,</p>
-            <p style="color:#374151;font-size:15px;margin:0 0 24px;">תורך <strong>הועבר בהצלחה</strong> ללקוחה אחרת — אינך צריכה להגיע.</p>
-
-            {InfoCard("#f59e0b",
-                InfoRow("תאריך", FormatDate(startTime)) +
-                InfoRow("שעה", startTime.ToString("HH:mm"))
-            )}
-
-            <p style="color:#6b7280;font-size:14px;margin:0;">לקביעת תור חדש, אנא היכנסי למערכת.</p>
-            """;
-
-        return Wrap("העברת תור", content, businessName);
+        var t = For(lang);
+        string content = ClientBody(t, fullName, t.SwapLead, "#f59e0b", DateTimeRows(startTime, t), t.SwapFooter);
+        return new(t.SwapSubject, Wrap(t.SwapTitle, content, businessName, t));
     }
 
     // ── דו"ח יומי למנהל ────────────────────────────────────────────────────
 
-    public static string AdminDailyReport(DateTime tomorrow, List<AppointmentReportRow> rows, string businessName)
+    public static EmailMessage AdminDailyReport(DateTime tomorrow, List<AppointmentReportRow> rows, string businessName, string? lang)
     {
+        var t = For(lang);
+        string start = t.Rtl ? "right" : "left"; // צד תחילת הטקסט
+        string end = t.Rtl ? "left" : "right";   // הצד הנגדי (עמודת המשך)
+
         var tableRows = new StringBuilder();
         double totalMinutes = 0;
 
@@ -226,15 +378,15 @@ public static class EmailTemplates
             totalMinutes += duration;
             tableRows.Append($"""
                 <tr>
-                  <td style="padding:11px 14px;border-bottom:1px solid #e2e8f0;font-weight:600;color:#111827;white-space:nowrap;">{row.StartTime:HH:mm}</td>
-                  <td style="padding:11px 14px;border-bottom:1px solid #e2e8f0;color:#374151;">{row.ClientName}</td>
-                  <td style="padding:11px 14px;border-bottom:1px solid #e2e8f0;color:#6b7280;text-align:left;white-space:nowrap;">{duration} דק'</td>
+                  <td style="padding:11px 14px;border-bottom:1px solid #e2e8f0;font-weight:600;color:#111827;white-space:nowrap;">{Time(row.StartTime)}</td>
+                  <td style="padding:11px 14px;border-bottom:1px solid #e2e8f0;color:#374151;">{(row.ClientName == null ? t.UnknownClient : Enc(row.ClientName))}</td>
+                  <td style="padding:11px 14px;border-bottom:1px solid #e2e8f0;color:#6b7280;text-align:{end};white-space:nowrap;">{string.Format(t.ReportShortMinutes, duration)}</td>
                 </tr>
                 """);
         }
 
         string emptyRow = rows.Count == 0
-            ? """<tr><td colspan="3" style="padding:20px;text-align:center;color:#6b7280;">אין תורים מתוכננים למחר</td></tr>"""
+            ? $"""<tr><td colspan="3" style="padding:20px;text-align:center;color:#6b7280;">{t.ReportEmpty}</td></tr>"""
             : string.Empty;
 
         var hours = Math.Floor(totalMinutes / 60);
@@ -242,23 +394,23 @@ public static class EmailTemplates
         string summaryRow = rows.Count > 0
             ? $"""
               <tr style="background:#eef2ff;">
-                <td colspan="2" style="padding:11px 14px;font-weight:700;color:#1e3a5f;">סה"כ זמן טיפולים</td>
-                <td style="padding:11px 14px;font-weight:700;color:#1e3a5f;text-align:left;">{hours}:{minutes:00} ש'</td>
+                <td colspan="2" style="padding:11px 14px;font-weight:700;color:#1e3a5f;">{t.ReportTotal}</td>
+                <td style="padding:11px 14px;font-weight:700;color:#1e3a5f;text-align:{end};">{string.Format(t.ReportHours, $"{hours}:{minutes:00}")}</td>
               </tr>
               """
             : string.Empty;
 
         string content = $"""
-            <p style="color:#111827;font-size:17px;margin:0 0 8px;">שלום,</p>
-            <p style="color:#374151;font-size:15px;margin:0 0 24px;">להלן <strong>סיכום {rows.Count} התורים</strong> המתוכננים למחר, {FormatDate(tomorrow)}:</p>
+            <p style="color:#111827;font-size:17px;margin:0 0 8px;">{t.ReportGreeting}</p>
+            <p style="color:#374151;font-size:15px;margin:0 0 24px;">{string.Format(t.ReportLead, rows.Count, FormatDate(tomorrow, t))}</p>
 
             <div style="border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;margin-bottom:16px;">
               <table width="100%" cellpadding="0" cellspacing="0">
                 <thead>
                   <tr style="background:#f8fafc;">
-                    <th style="padding:12px 14px;text-align:right;color:#6b7280;font-size:12px;font-weight:600;letter-spacing:0.5px;border-bottom:1px solid #e2e8f0;">שעה</th>
-                    <th style="padding:12px 14px;text-align:right;color:#6b7280;font-size:12px;font-weight:600;border-bottom:1px solid #e2e8f0;">לקוח/ה</th>
-                    <th style="padding:12px 14px;text-align:left;color:#6b7280;font-size:12px;font-weight:600;border-bottom:1px solid #e2e8f0;">משך</th>
+                    <th style="padding:12px 14px;text-align:{start};color:#6b7280;font-size:12px;font-weight:600;letter-spacing:0.5px;border-bottom:1px solid #e2e8f0;">{t.ReportTimeCol}</th>
+                    <th style="padding:12px 14px;text-align:{start};color:#6b7280;font-size:12px;font-weight:600;border-bottom:1px solid #e2e8f0;">{t.ReportClientCol}</th>
+                    <th style="padding:12px 14px;text-align:{end};color:#6b7280;font-size:12px;font-weight:600;border-bottom:1px solid #e2e8f0;">{t.ReportDurationCol}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -269,6 +421,14 @@ public static class EmailTemplates
             </div>
             """;
 
-        return Wrap($"דו\"ח תורים למחר — {HebrewDate(tomorrow)}", content, businessName);
+        // נושא: תאריך קצר. כותרת: בעברית התאריך העברי (כמו קודם), באנגלית הלועזי המלא.
+        string subjectDate = t.Rtl
+            ? tomorrow.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+            : tomorrow.ToString("MMM d, yyyy", EnUs);
+        string titleDate = t.Rtl ? HebrewDate(tomorrow) : GregorianLongEn(tomorrow);
+
+        return new(
+            string.Format(t.ReportSubject, subjectDate),
+            Wrap(string.Format(t.ReportTitle, titleDate), content, businessName, t));
     }
 }

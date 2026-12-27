@@ -82,6 +82,12 @@ namespace AppointmentManager.Infrastructure
                 entity.Property(u => u.FullName)
                     .IsRequired()          // שדה חובה
                     .HasMaxLength(100);    // מקסימום 100 תווים
+
+                // שפה מועדפת: "he" / "en". משתמשים קיימים יקבלו עברית בהגירה.
+                entity.Property(u => u.PreferredLanguage)
+                    .IsRequired()
+                    .HasMaxLength(2)
+                    .HasDefaultValue("he");
             });
 
             // --- הגדרות טבלת Appointments ---

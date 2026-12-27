@@ -337,14 +337,14 @@ public class SwapOfferService(
 
             if (offerer != null && offerer.Role != UserRole.ManagedClient && !string.IsNullOrEmpty(offerer.Email))
             {
-                string bodyOfferer = EmailTemplates.SwapTransferredAway(offerer.FullName, appointment.StartTime, businessName);
-                await emailService.SendEmailAsync(offerer.Email, "העברת תור בהצלחה - SmartClinic", bodyOfferer);
+                var emailOfferer = EmailTemplates.SwapTransferredAway(offerer.FullName, appointment.StartTime, businessName, offerer.PreferredLanguage);
+                await emailService.SendEmailAsync(offerer.Email, emailOfferer.Subject, emailOfferer.Body);
             }
 
             if (acceptor != null && acceptor.Role != UserRole.ManagedClient && !string.IsNullOrEmpty(acceptor.Email))
             {
-                string bodyAcceptor = EmailTemplates.BookingConfirmation(acceptor.FullName, appointment.StartTime, appointment.DurationMinutes, businessName);
-                await emailService.SendEmailAsync(acceptor.Email, "אישור קביעת תור - SmartClinic", bodyAcceptor);
+                var emailAcceptor = EmailTemplates.BookingConfirmation(acceptor.FullName, appointment.StartTime, appointment.DurationMinutes, businessName, acceptor.PreferredLanguage);
+                await emailService.SendEmailAsync(acceptor.Email, emailAcceptor.Subject, emailAcceptor.Body);
             }
         }
         catch (Exception ex)

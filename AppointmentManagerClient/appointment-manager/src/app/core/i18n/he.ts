@@ -650,6 +650,7 @@ export const he = {
     /** הודעות לפי קוד השגיאה שהשרת מחזיר (ProblemDetails.title / Error.code). {{...}} = ערך מ-params */
     'User.PhoneExists': 'כבר קיימת לקוחה עם מספר הטלפון הזה.',
     'User.NotFound': 'הלקוחה לא נמצאה.',
+    'User.InvalidLanguage': 'השפה שנבחרה אינה נתמכת.',
     'Settings.NotFound': 'הגדרות מערכת לא נמצאו.',
     'Count.Invalid': 'אפשר לבקש בין שעה אחת ל-10 שעות.',
     'Block.NotFound': 'הבלוק הנבחר כבר אינו פנוי במערכת.',

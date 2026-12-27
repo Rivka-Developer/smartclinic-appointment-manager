@@ -44,4 +44,15 @@ public interface IUserService
     /// <param name="request">שם וטלפון הלקוחה</param>
     /// <returns>פרטי הלקוחה שנוצרה, או Conflict אם המספר כבר קיים</returns>
     Task<Result<UserResponse>> CreateManagedClientAsync(CreateClientRequest request);
+
+    /// <summary>
+    /// מחזיר את השפה המועדפת של המשתמש ("he"/"en"). משתמש שלא נמצא - עברית.
+    /// </summary>
+    Task<string> GetLanguageAsync(Guid userId);
+
+    /// <summary>
+    /// מעדכן את השפה המועדפת של המשתמש (כשמחליף שפה בממשק).
+    /// </summary>
+    /// <returns>Validation אם השפה לא נתמכת, NotFound אם המשתמש לא קיים</returns>
+    Task<Result> SetLanguageAsync(Guid userId, string language);
 }
