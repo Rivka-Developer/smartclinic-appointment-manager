@@ -15,8 +15,8 @@
   &:disabled { opacity: .35; cursor: default; }
 }
 .month-title { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.month-hebrew { font-family: var(--font-heading); font-weight: 700; font-size: 1.1rem; color: var(--primary); }
-.month-gregorian { font-size: 0.75rem; color: var(--text-muted); }
+.month-main { font-family: var(--font-heading); font-weight: 700; font-size: 1.1rem; color: var(--primary); }
+.month-sub { font-size: 0.75rem; color: var(--text-muted); }
 
 /* רשת 7 עמודות */
 .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 3px; }

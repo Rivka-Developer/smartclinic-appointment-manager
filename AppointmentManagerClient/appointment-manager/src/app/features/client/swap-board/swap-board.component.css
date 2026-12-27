@@ -22,8 +22,8 @@
   padding: 18px 22px;
 }
 
-.scenario-stuck  { border-right: 4px solid var(--primary); background: var(--primary-50); }
-.scenario-urgent { border-right: 4px solid var(--accent);  background: #f0fdf9; }
+.scenario-stuck  { border-inline-start: 4px solid var(--primary); background: var(--primary-50); }
+.scenario-urgent { border-inline-start: 4px solid var(--accent);  background: #f0fdf9; }
 
 .scenario-icon {
   flex-shrink: 0;
@@ -111,7 +111,7 @@
 
 .swap-row-sep { color: var(--text-light); font-weight: 300; flex-shrink: 0; }
 
-.swap-hebrew-date { font-weight: 600; color: var(--text-dark); direction: rtl; }
+.swap-hebrew-date { font-weight: 600; color: var(--text-dark); direction: var(--doc-dir); }
 
 .swap-greg-date { color: var(--text-muted); direction: ltr; font-variant-numeric: tabular-nums; }
 

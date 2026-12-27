@@ -68,6 +68,13 @@ namespace AppointmentManager.Domain.Entities
         public UserRole Role { get; set; }
 
         /// <summary>
+        /// השפה המועדפת של המשתמש ("he" / "en"), ראה Languages.cs.
+        /// מתעדכנת לפי שפת הממשק בכניסה, בהרשמה ובהחלפת שפה,
+        /// וקובעת את שפת המיילים ותשובות הצ'אטבוט.
+        /// </summary>
+        public string PreferredLanguage { get; set; } = Common.Languages.Hebrew;
+
+        /// <summary>
         /// רשימת כל התורים שקבע משתמש זה.
         /// זהו "קשר אחד לרבים" (One-to-Many): לקוח אחד - הרבה תורים.
         /// ICollection מאפשר הוספה, הסרה וספירה של פריטים ברשימה.

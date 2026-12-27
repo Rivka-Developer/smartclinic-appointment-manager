@@ -14,7 +14,8 @@ namespace AppointmentManager.Application.DTOs.Auth;
 /// נתוני התחברות עם Google שמגיעים מהלקוח (Frontend) ל-API.
 /// </summary>
 /// <param name="IdToken">ה-ID Token החתום שהתקבל מ-Google Identity Services בצד הלקוח</param>
-public record GoogleLoginRequest([Required] string IdToken)
+/// <param name="Language">שפת הממשק בזמן הכניסה (אופציונלי)</param>
+public record GoogleLoginRequest([Required] string IdToken, string? Language = null)
 {
     /// <summary>
     /// בנאי ריק הנדרש ל-JSON Deserialization.

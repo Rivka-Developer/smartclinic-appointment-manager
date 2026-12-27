@@ -1,6 +1,8 @@
 using AppointmentManager.Application.DTOs.Auth;
 using AppointmentManager.Application.Interfaces;
 using AppointmentManager.Api.Extensions;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -9,7 +11,7 @@ namespace AppointmentManager.Api.Controllers
     [ApiController]
     [Route("api/[controller]")]
     [EnableRateLimiting("AuthLimiter")]
-    public class AuthController(IAuthService authService, IWebHostEnvironment env) : ControllerBase
+    public class AuthController(IAuthService authService, IUserService userService, IWebHostEnvironment env) : ControllerBase
     {
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterRequest request)
@@ -36,6 +38,22 @@ namespace AppointmentManager.Api.Controllers
             if (!result.IsSuccess) return result.ToActionResult();
             SetAuthCookie(result.Value.Token);
             return Ok(new { result.Value.FullName, result.Value.Role });
+        }
+
+        /// <summary>
+        /// מעדכן את השפה המועדפת של המשתמש המחובר (נקרא כשמחליפה שפה בממשק).
+        /// DisableRateLimiting: המגבלה של המחלקה (AuthLimiter) נועדה לניסיונות כניסה, לא להחלפת שפה.
+        /// </summary>
+        [HttpPut("language")]
+        [Authorize]
+        [DisableRateLimiting]
+        public async Task<IActionResult> SetLanguage([FromBody] SetLanguageRequest request)
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!Guid.TryParse(userIdClaim, out var userId)) return Unauthorized();
+
+            var result = await userService.SetLanguageAsync(userId, request.Language);
+            return result.IsSuccess ? NoContent() : result.ToActionResult();
         }
 
         [HttpPost("logout")]

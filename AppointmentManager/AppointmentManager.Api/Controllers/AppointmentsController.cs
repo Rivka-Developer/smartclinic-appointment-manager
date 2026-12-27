@@ -14,6 +14,7 @@ using AppointmentManager.Application.Helpers;
 using AppointmentManager.Application.Interfaces;
 using AppointmentManager.Application.Services;
 using AppointmentManager.Domain;
+using AppointmentManager.Domain.Common;
 using AppointmentManager.Domain.Entities;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
@@ -216,7 +217,7 @@ namespace AppointmentManager.Api.Controllers
             var userId = Guid.Parse(userIdClaim.Value);
             var result = await appointmentService.GetUserHistoryAsync(userId);
 
-            return result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
+            return result.ToActionResult();
         }
 
         /// <summary>
@@ -233,7 +234,7 @@ namespace AppointmentManager.Api.Controllers
             // TryParse = מנסה להמיר ומחזיר false אם לא הצליח (בלי לזרוק Exception)
             if (!TimeSpan.TryParse(selectedBlockStart, out var blockStartTime))
             {
-                return BadRequest("פורמט שעת התחלה לא תקין. יש לשלוח בפורמט HH:mm");
+                return Result.Failure(AppointmentErrors.InvalidStartTime).ToActionResult();
             }
 
             var result = await availabilityService.GetPlacementOptionsForBlockAsync(DateTimeHelpers.AsUtc(date), durationMinutes, blockStartTime);

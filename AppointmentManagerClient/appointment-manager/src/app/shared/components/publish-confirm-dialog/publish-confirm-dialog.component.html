@@ -4,13 +4,13 @@
 
     <div class="dialog-title">
       <app-icon name="warning" [size]="18"></app-icon>
-      פרסום תור פנוי
+      {{ t().dialogs.publishTitle }}
     </div>
 
     <!-- פרטי התור -->
     <div class="cancel-date-block">
-      <span class="cancel-hebrew">{{ hebrewCalendar.formatDateStr(appointment.startTime) }}</span>
-      <span class="cancel-greg">{{ appointment.startTime | date:'d/M/y' }}</span>
+      <span class="cancel-date-main">{{ dates.primaryFull(appointment.startTime) }}</span>
+      <span class="cancel-date-sub">{{ dates.secondaryFull(appointment.startTime) }}</span>
       <span class="cancel-time">
         <app-icon name="clock" [size]="15"></app-icon>
         {{ appointment.startTime | date:'HH:mm' }}
@@ -19,24 +19,24 @@
 
     <!-- כללים -->
     <div class="publish-rules">
-      <p class="rules-title">לפני שמאשרים — חשוב לדעת:</p>
+      <p class="rules-title">{{ t().dialogs.publishRulesTitle }}</p>
       <ul class="rules-list">
         <li>
           <app-icon name="warning" [size]="14"></app-icon>
-          <span>כל לקוחה יכולה לקחת את התור — לאחר שהתור נלקח, <strong>לא תוכלי להגיע</strong> למרפאה.</span>
+          <span [innerHTML]="t().dialogs.publishRule1"></span>
         </li>
         <li>
           <app-icon name="warning" [size]="14"></app-icon>
-          <span>אם אף לקוחה לא תיקח את התור — <strong>את עדיין חייבת להגיע לטיפול</strong>. אי-הגעה תחויב בקנס, ללא יוצא מן הכלל.</span>
+          <span [innerHTML]="t().dialogs.publishRule2"></span>
         </li>
       </ul>
     </div>
 
     <div class="dialog-actions">
-      <button class="btn btn-ghost" (click)="closed.emit()" [disabled]="publishing">חזרה</button>
+      <button class="btn btn-ghost" (click)="closed.emit()" [disabled]="publishing">{{ t().common.back }}</button>
       <button class="btn btn-primary" (click)="confirmed.emit()" [disabled]="publishing">
         @if (!publishing) {
-          <span>מאשרת ומפרסמת</span>
+          <span>{{ t().dialogs.publishConfirm }}</span>
         } @else {
           <span class="btn-loader-dark"></span>
         }

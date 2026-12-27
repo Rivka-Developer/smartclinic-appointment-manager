@@ -19,16 +19,16 @@
       @if (!auth.isAdmin()) {
         <nav class="nav">
           <a routerLink="/client/new-appointment" routerLinkActive="active" class="nav-link">
-            קביעת תור
+            {{ t().header.bookAppointment }}
           </a>
           <a routerLink="/client/my-appointments" routerLinkActive="active" class="nav-link">
-            התורים שלי
+            {{ t().header.myAppointments }}
           </a>
           <a routerLink="/client/swap-board" routerLinkActive="active" class="nav-link">
-            תורים פנויים
+            {{ t().header.swapBoard }}
           </a>
           <a routerLink="/client/policy" routerLinkActive="active" class="nav-link">
-            כללי המערכת
+            {{ t().header.policy }}
           </a>
         </nav>
       }
@@ -37,28 +37,29 @@
       @if (auth.isAdmin()) {
         <nav class="nav">
           <a routerLink="/admin/calendar" routerLinkActive="active" class="nav-link">
-            יומן
+            {{ t().header.calendar }}
           </a>
           <a routerLink="/admin/book" routerLinkActive="active" class="nav-link">
-            קביעת תור
+            {{ t().header.bookAppointment }}
           </a>
           <a routerLink="/admin/clients" routerLinkActive="active" class="nav-link">
-            לקוחות
+            {{ t().header.clients }}
           </a>
           <a routerLink="/admin/swap-management" routerLinkActive="active" class="nav-link">
-            העברות תורים
+            {{ t().header.swapManagement }}
           </a>
           <a routerLink="/admin/settings" routerLinkActive="active" class="nav-link">
-            הגדרות
+            {{ t().header.settings }}
           </a>
         </nav>
       }
 
       <!-- אזור משתמשת: ברכה + כפתור התנתקות -->
       <div class="user-area">
-        <span class="greeting">שלום, {{ auth.user()?.fullName }}</span>
+        <app-lang-switch />
+        <span class="greeting">{{ i18n.format(t().header.greeting, { name: auth.user()?.fullName ?? '' }) }}</span>
         <button class="btn btn-outline btn-sm" (click)="auth.logout()">
-          יציאה
+          {{ t().header.logout }}
         </button>
       </div>
     </div>

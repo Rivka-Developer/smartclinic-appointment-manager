@@ -1,6 +1,6 @@
 <!-- בחירת לקוחה לקביעת תור: חיפוש, לקוחה חדשה, או כרטיס הלקוחה שנבחרה -->
 <div class="picker" role="group" aria-labelledby="picker-label">
-  <span class="picker-label" id="picker-label">קביעת תור עבור</span>
+  <span class="picker-label" id="picker-label">{{ t().clientPicker.label }}</span>
 
   @if (selected(); as c) {
     <!-- הלקוחה שנבחרה -->
@@ -9,43 +9,43 @@
       <div class="chosen-text">
         <b>{{ c.name }}</b>
         <span class="muted"><span class="ltr">{{ c.phone }}</span>
-          @if (c.id === null) { · לקוחה חדשה }
-          @else if (nextAppt()) { · התור הבא: {{ nextAppt() }} }
+          @if (c.id === null) { · {{ t().clientPicker.newClient }} }
+          @else if (nextAppt()) { · {{ i18n.format(t().clientPicker.nextAppt, { text: nextAppt() ?? '' }) }} }
         </span>
       </div>
-      <button type="button" class="link-btn" (click)="change()">החלפה</button>
+      <button type="button" class="link-btn" (click)="change()">{{ t().clientPicker.change }}</button>
     </div>
   } @else if (creating()) {
     <!-- לקוחה חדשה -->
     <div class="new-client">
       <div class="new-fields">
         <label class="field">
-          <span class="form-label">שם מלא</span>
+          <span class="form-label">{{ t().auth.fullName }}</span>
           <input #nameInput type="text" class="form-control" autocomplete="off"
                  [value]="newName()" (input)="newName.set($any($event.target).value)"
                  (keydown.enter)="saveNew()" />
           @if (triedSave() && !nameValid() && !existingByPhone()) {
-            <span class="form-error">צריך שם (לפחות 2 אותיות)</span>
+            <span class="form-error">{{ t().clientPicker.nameRequired }}</span>
           }
         </label>
         <label class="field">
-          <span class="form-label">טלפון</span>
+          <span class="form-label">{{ t().clients.colPhone }}</span>
           <input type="tel" class="form-control" dir="ltr" autocomplete="off" placeholder="05X-XXXXXXX"
                  [value]="newPhone()" (input)="newPhone.set($any($event.target).value)"
                  (keydown.enter)="saveNew()" />
           @if (triedSave() && !phoneValid()) {
-            <span class="form-error">מספר טלפון לא תקין</span>
+            <span class="form-error">{{ t().clients.phoneInvalid }}</span>
           }
         </label>
       </div>
       @if (existingByPhone(); as ex) {
-        <p class="hint">המספר הזה שייך ל<b>{{ ex.fullName }}</b>. "המשך" יבחר אותה.</p>
+        <p class="hint">{{ t().clientPicker.phoneBelongsBefore }}<b>{{ ex.fullName }}</b>{{ t().clientPicker.phoneBelongsAfter }}</p>
       } @else {
-        <p class="hint">היא תתווסף לרשימת הלקוחות כשהתור ייקבע.</p>
+        <p class="hint">{{ t().clientPicker.willBeAdded }}</p>
       }
       <div class="new-actions">
-        <button type="button" class="btn btn-ghost btn-sm" (click)="cancelCreate()">חזרה לחיפוש</button>
-        <button type="button" class="btn btn-primary btn-sm" (click)="saveNew()">המשך</button>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="cancelCreate()">{{ t().clientPicker.backToSearch }}</button>
+        <button type="button" class="btn btn-primary btn-sm" (click)="saveNew()">{{ t().booking.continue }}</button>
       </div>
     </div>
   } @else {
@@ -53,7 +53,7 @@
     <div class="search">
       <app-icon name="search" [size]="18" class="search-icon"></app-icon>
       <input #searchInput type="text" class="form-control search-input" autocomplete="off"
-             placeholder="חיפוש לפי שם או טלפון..."
+             [placeholder]="t().clients.search"
              role="combobox" aria-autocomplete="list" aria-controls="picker-list"
              [attr.aria-expanded]="query().trim().length > 0"
              [attr.aria-activedescendant]="query().trim() ? 'picker-opt-' + active() : null"
@@ -72,9 +72,9 @@
             </li>
           } @empty {
             @if (usersService.loading()) {
-              <li class="list-note">טוען לקוחות...</li>
+              <li class="list-note">{{ t().clients.loading }}</li>
             } @else {
-              <li class="list-note">לא נמצאה לקוחה בשם או בטלפון הזה</li>
+              <li class="list-note">{{ t().clientPicker.notFound }}</li>
             }
           }
           <li role="option" class="opt-new" [id]="'picker-opt-' + matches().length"
@@ -82,7 +82,7 @@
               [attr.aria-selected]="active() === matches().length"
               (mousedown)="$event.preventDefault(); startCreate()" (mouseenter)="active.set(matches().length)">
             <app-icon name="plus" [size]="16"></app-icon>
-            לקוחה חדשה
+            {{ t().clientPicker.newClient }}
           </li>
         </ul>
       }

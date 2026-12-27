@@ -12,11 +12,12 @@
 //   <app-snackbar>  – הודעות קופצות (מוצגות מעל הכל)
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { Component , ChangeDetectionStrategy} from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { RouterOutlet, RouterLink } from '@angular/router';
 import { HeaderComponent } from './shared/components/header/header.component';
 import { SnackbarComponent } from './shared/components/snackbar/snackbar.component';
 import { ChatbotComponent } from './shared/components/chatbot/chatbot.component';
+import { I18nService } from './core/i18n/i18n.service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,4 +27,6 @@ import { ChatbotComponent } from './shared/components/chatbot/chatbot.component'
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
-export class AppComponent {}
+export class AppComponent {
+  readonly t = inject(I18nService).t;
+}

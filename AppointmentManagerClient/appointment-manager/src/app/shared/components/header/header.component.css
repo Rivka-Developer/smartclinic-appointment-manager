@@ -74,12 +74,12 @@
   &.active { color: var(--primary); background: var(--primary-50); font-weight: 600; }
 }
 
-/* אזור משתמשת נדחף לצד ימין (margin-right: auto ב-RTL) */
+/* אזור משתמשת נדחף לסוף השורה (margin-inline-start: auto) */
 .user-area {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-right: auto;
+  margin-inline-start: auto;
 }
 
 .greeting {

@@ -68,8 +68,8 @@
   }
 }
 
-.free-time  { direction: rtl; unicode-bidi: plaintext; font-weight: 500; }
-.free-label { font-size: 0.65rem; color: var(--text-muted); direction: rtl; }
+.free-time  { direction: var(--doc-dir); unicode-bidi: plaintext; font-weight: 500; }
+.free-label { font-size: 0.65rem; color: var(--text-muted); direction: var(--doc-dir); }
 
 /* חלון פרטי תור */
 .appt-details { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 4px; }

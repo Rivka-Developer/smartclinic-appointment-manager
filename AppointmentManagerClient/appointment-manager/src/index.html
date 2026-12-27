@@ -6,7 +6,24 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/svg+xml" href="star-icon.svg?v=2">
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <!-- קובע שפה וכיוון לפני שהאפליקציה עולה, כדי שהדף לא יקפוץ מ-RTL ל-LTR -->
+  <script>
+    try {
+      if (localStorage.getItem('lang') === 'en') {
+        document.documentElement.lang = 'en';
+        document.documentElement.dir = 'ltr';
+      }
+    } catch (e) {}
+    // הסקריפט של Google נטען עם hl לפי השפה: בלי זה הכפתור מתעלם לפעמים מ-locale
+    // ומוצג בשפת הדפדפן / חשבון Google
+    (function () {
+      var s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client?hl=' + document.documentElement.lang;
+      s.async = true;
+      s.defer = true;
+      document.head.appendChild(s);
+    })();
+  </script>
 </head>
 <body>
   <app-root></app-root>

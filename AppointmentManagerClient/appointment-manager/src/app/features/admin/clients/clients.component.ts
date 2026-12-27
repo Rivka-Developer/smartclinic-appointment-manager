@@ -21,7 +21,8 @@ import { SnackService } from '../../../core/services/snack.service';
 import { SpinnerComponent } from '../../../shared/components/spinner/spinner.component';
 import { CancelConfirmDialogComponent } from '../../../shared/components/cancel-confirm-dialog/cancel-confirm-dialog.component';
 import { UserHistoryResponse, AppointmentResponse, UserResponse } from '../../../core/models';
-import { HebrewCalendarService } from '../../../core/services/hebrew-calendar.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { DateDisplayService } from '../../../core/i18n/date-display.service';
 import { statusClass, statusLabel } from '../../../core/utils/appointment-status.utils';
 import { performCancel } from '../../../core/utils/signal.utils';
 
@@ -38,7 +39,9 @@ export class ClientsComponent implements OnInit {
   readonly usersService      = inject(UsersService);
   private apptService        = inject(AppointmentsService);
   private snack              = inject(SnackService);
-  readonly hebrewCalendar    = inject(HebrewCalendarService);
+  readonly dates             = inject(DateDisplayService);
+  readonly i18n              = inject(I18nService);
+  readonly t                 = this.i18n.t;
   private destroyRef         = inject(DestroyRef);
   private router             = inject(Router);
 
@@ -119,13 +122,13 @@ export class ClientsComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: c => {
-          this.snack.success(`${c.fullName} נוספה – עכשיו היא יכולה להירשם עם המספר שלה`);
+          this.snack.success(this.i18n.format(this.t().clients.added, { name: c.fullName }));
           this.adding.set(false);
           this.showAddDialog.set(false);
           this.usersService.loadClients();
         },
         error: err => {
-          this.snack.error(err?.error?.detail ?? 'שגיאה בהוספת הלקוחה');
+          this.snack.error(this.i18n.errorText(err, this.t().clients.addFailed));
           this.adding.set(false);
         }
       });
@@ -175,7 +178,7 @@ export class ClientsComponent implements OnInit {
     this.historyLoading.set(true);
     this.usersService.getClientHistory(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: h => { this.historyClient.set(h); this.historyLoading.set(false); },
-      error: () => { this.snack.error('שגיאה בטעינת היסטוריה'); this.historyLoading.set(false); }
+      error: () => { this.snack.error(this.t().clients.historyFailed); this.historyLoading.set(false); }
     });
   }
 
@@ -195,12 +198,12 @@ export class ClientsComponent implements OnInit {
       this.apptService.cancel(appt.id),
       this.cancelling,
       () => {
-        this.snack.success('התור בוטל בהצלחה');
+        this.snack.success(this.t().booking.cancelled);
         this.confirmAppt.set(null);
         const client = this.historyClient();
         if (client) this.loadHistory(client.id);
       },
-      () => this.snack.error('שגיאה בביטול'),
+      err => this.snack.error(this.i18n.errorText(err, this.t().adminCalendar.cancelFailed)),
       this.destroyRef
     );
   }
@@ -218,13 +221,13 @@ export class ClientsComponent implements OnInit {
     this.deleting.set(true);
     this.usersService.deleteUser(client.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
-        this.snack.success(`${client.fullName} נמחקה`);
+        this.snack.success(this.i18n.format(this.t().clients.deleted, { name: client.fullName }));
         this.confirmDeleteClient.set(null);
         this.deleting.set(false);
         this.usersService.loadClients();
       },
-      error: () => {
-        this.snack.error('שגיאה במחיקת הלקוחה');
+      error: err => {
+        this.snack.error(this.i18n.errorText(err, this.t().clients.deleteFailed));
         this.deleting.set(false);
       }
     });

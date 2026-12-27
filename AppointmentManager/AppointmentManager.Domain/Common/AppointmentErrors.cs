@@ -36,7 +36,16 @@ namespace AppointmentManager.Domain.Common
         /// HTTP 400 Bad Request.
         /// </summary>
         /// <param name="max">המשך המקסימלי המותר בדקות</param>
-        public static Error TooLong(int max) => Error.Validation("Appointment.TooLong", $"בשעה זו ניתן לקבוע מקסימום {max} דקות.");
+        public static Error TooLong(int max) => Error.Validation(
+            "Appointment.TooLong",
+            $"בשעה זו ניתן לקבוע מקסימום {max} דקות.",
+            new Dictionary<string, object> { ["max"] = max });
+
+        /// <summary>
+        /// שגיאה: שעת ההתחלה שנשלחה לא בפורמט HH:mm.
+        /// HTTP 400 Bad Request.
+        /// </summary>
+        public static Error InvalidStartTime => Error.Validation("Appointment.InvalidStartTime", "פורמט שעת התחלה לא תקין. יש לשלוח בפורמט HH:mm");
 
         /// <summary>
         /// שגיאה: הזמן שנבחר אינו פנוי - אין חלון זמן מתאים.
@@ -54,16 +63,29 @@ namespace AppointmentManager.Domain.Common
 
         /// <summary>
         /// שגיאה: ניסיון לבטל תור בתוך חלון הזמן האסור לביטול.
-        /// ברירת מחדל: לא ניתן לבטל פחות מ-24 שעות לפני.
+        /// מקבלת את מספר השעות מההגדרות (CancellationDeadlineHours), כדי שההודעה תתאים להגדרה בפועל.
         /// HTTP 400 Bad Request.
         /// </summary>
-        public static Error CannotCancel => Error.Validation("Appointment.CannotCancel", "לא ניתן לבטל תור פחות מ-24 שעות לפני המועד.");
+        /// <param name="hours">כמה שעות לפני התור נסגרת האפשרות לבטל</param>
+        public static Error CannotCancel(int hours) => Error.Validation(
+            "Appointment.CannotCancel",
+            $"לא ניתן לבטל תור פחות מ-{hours} שעות לפני המועד.",
+            new Dictionary<string, object> { ["hours"] = hours });
 
         /// <summary>
-        /// שגיאה: ניסיון לקבוע תור ליום המחרת לאחר שעת הסגירה (23:00).
+        /// שגיאה: ניסיון לקבוע תור ליום המחרת לאחר שעת הסגירה (LateBookingCutoffHour בהגדרות).
+        /// השעה נשלחת ב-params כ-"time" בפורמט HH:00.
         /// HTTP 400 Bad Request.
         /// </summary>
-        public static Error LateNightCutoff => Error.Validation("Appointment.LateNightCutoff", "הזמנת תורים ליום המחרת נסגרת בשעה 23:00. אנא צרי קשר ישירות עם המרפאה.");
+        /// <param name="hour">שעת הסגירה (0–23)</param>
+        public static Error LateNightCutoff(int hour)
+        {
+            var time = $"{hour:00}:00";
+            return Error.Validation(
+                "Appointment.LateNightCutoff",
+                $"הזמנת תורים ליום המחרת נסגרת בשעה {time}. אנא צרי קשר ישירות עם המרפאה.",
+                new Dictionary<string, object> { ["time"] = time });
+        }
 
         /// <summary>
         /// שגיאה: חיפוש תור לפי מזהה לא הניב תוצאה.

@@ -4,17 +4,17 @@
 <div class="page-wrapper settings-page">
   <div class="page-header">
     <div>
-      <h1 class="page-title">הגדרות</h1>
-      <p class="page-sub">חוקי קביעת התורים ופרטי העסק. שינוי חל מיד על השעות שהלקוחות רואות.</p>
+      <h1 class="page-title">{{ t().settings.title }}</h1>
+      <p class="page-sub">{{ t().settings.subtitle }}</p>
     </div>
   </div>
 
-  <app-spinner [show]="loading()" text="טוען הגדרות..." />
+  <app-spinner [show]="loading()" [text]="t().settings.loading" />
 
   @if (failed()) {
     <div class="card load-failed" role="alert">
-      <p>לא הצלחנו לטעון את ההגדרות.</p>
-      <button type="button" class="btn btn-outline btn-sm" (click)="load()">לנסות שוב</button>
+      <p>{{ t().settings.loadFailed }}</p>
+      <button type="button" class="btn btn-outline btn-sm" (click)="load()">{{ t().settings.retry }}</button>
     </div>
   }
 
@@ -23,77 +23,75 @@
 
       <!-- ─── תורים ─────────────────────────────────────────────────────── -->
       <section class="card settings-section">
-        <h2 class="section-title">תורים</h2>
+        <h2 class="section-title">{{ t().settings.appointmentsSection }}</h2>
 
         <div class="fields-grid">
           <div class="form-group">
-            <label class="form-label" for="eveningStart">שעת תחילת הערב</label>
+            <label class="form-label" for="eveningStart">{{ t().settings.eveningStart }}</label>
             <input id="eveningStart" name="eveningStart" type="time" class="form-control" dir="ltr" step="300"
                    [ngModel]="f.eveningStartTime" (ngModelChange)="set('eveningStartTime', $event)" />
-            <span class="form-hint">מכאן והלאה היום נחשב ערב, ביומן ובמגבלת משך התור.</span>
+            <span class="form-hint">{{ t().settings.eveningStartHint }}</span>
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="morningMax">משך מקסימלי לתור בבוקר (דקות)</label>
+            <label class="form-label" for="morningMax">{{ t().settings.morningMax }}</label>
             <input id="morningMax" name="morningMax" type="number" class="form-control" dir="ltr"
                    [min]="limits.maxDuration.min" [max]="limits.maxDuration.max" step="5"
                    [ngModel]="f.morningMaxDuration" (ngModelChange)="setNumber('morningMaxDuration', $event)" />
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="eveningMax">משך מקסימלי לתור בערב (דקות)</label>
+            <label class="form-label" for="eveningMax">{{ t().settings.eveningMax }}</label>
             <input id="eveningMax" name="eveningMax" type="number" class="form-control" dir="ltr"
                    [min]="limits.maxDuration.min" [max]="limits.maxDuration.max" step="5"
                    [ngModel]="f.eveningMaxDuration" (ngModelChange)="setNumber('eveningMaxDuration', $event)" />
-            <span class="form-hint">לקוחה שהתור שלה ארוך מזה לא תראה שעות בערב.</span>
+            <span class="form-hint">{{ t().settings.eveningMaxHint }}</span>
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="buffer">הפסקה אחרי כל תור (דקות)</label>
+            <label class="form-label" for="buffer">{{ t().settings.buffer }}</label>
             <input id="buffer" name="buffer" type="number" class="form-control" dir="ltr"
                    [min]="limits.bufferTime.min" [max]="limits.bufferTime.max"
                    [ngModel]="f.bufferTime" (ngModelChange)="setNumber('bufferTime', $event)" />
-            <span class="form-hint">זמן להתארגנות בין לקוחה ללקוחה.</span>
+            <span class="form-hint">{{ t().settings.bufferHint }}</span>
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="minGap">רווח פנוי מינימלי (דקות)</label>
+            <label class="form-label" for="minGap">{{ t().settings.minGap }}</label>
             <input id="minGap" name="minGap" type="number" class="form-control" dir="ltr"
                    [min]="limits.minGapSize.min" [max]="limits.minGapSize.max"
                    [ngModel]="f.minGapSize" (ngModelChange)="setNumber('minGapSize', $event)" />
-            <span class="form-hint">לא יוצעו שעות שמשאירות ביומן חור קצר מזה, שאי אפשר לנצל.</span>
+            <span class="form-hint">{{ t().settings.minGapHint }}</span>
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="cancelHours">ביטול עצמי עד (שעות לפני התור)</label>
+            <label class="form-label" for="cancelHours">{{ t().settings.cancelHours }}</label>
             <input id="cancelHours" name="cancelHours" type="number" class="form-control" dir="ltr"
                    [min]="limits.cancellation.min" [max]="limits.cancellation.max"
                    [ngModel]="f.cancellationDeadlineHours" (ngModelChange)="setNumber('cancellationDeadlineHours', $event)" />
-            <span class="form-hint">אחרי זה רק את יכולה לבטל. 0 = הלקוחה יכולה לבטל עד תחילת התור.</span>
+            <span class="form-hint">{{ t().settings.cancelHoursHint }}</span>
           </div>
         </div>
 
-        <p class="readonly-note">
-          הרישום לכל יום נסגר ללקוחות ב-<b dir="ltr">{{ cutoffLabel() }}</b> ביום הקודם. את יכולה לקבוע תורים גם אחרי השעה הזו.
-        </p>
+        <p class="readonly-note" [innerHTML]="i18n.format(t().settings.cutoffNote, { time: cutoffLabel() })"></p>
       </section>
 
       <!-- ─── פרטי העסק ─────────────────────────────────────────────────── -->
       <section class="card settings-section">
-        <h2 class="section-title">פרטי העסק</h2>
+        <h2 class="section-title">{{ t().settings.businessSection }}</h2>
         <div class="fields-grid">
           <div class="form-group">
-            <label class="form-label" for="businessName">שם העסק</label>
+            <label class="form-label" for="businessName">{{ t().settings.businessName }}</label>
             <input id="businessName" name="businessName" type="text" class="form-control" maxlength="100"
                    [ngModel]="f.businessName" (ngModelChange)="set('businessName', $event)" />
-            <span class="form-hint">מופיע במיילים ללקוחות.</span>
+            <span class="form-hint">{{ t().settings.businessNameHint }}</span>
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="adminEmail">האימייל שלך</label>
+            <label class="form-label" for="adminEmail">{{ t().settings.adminEmail }}</label>
             <input id="adminEmail" name="adminEmail" type="email" class="form-control" dir="ltr" maxlength="150"
                    [ngModel]="f.adminContactEmail" (ngModelChange)="set('adminContactEmail', $event)" />
-            <span class="form-hint">לכאן נשלח הדוח היומי בשעה 20:00. ריק = בלי דוח.</span>
+            <span class="form-hint">{{ t().settings.adminEmailHint }}</span>
           </div>
         </div>
       </section>
@@ -103,11 +101,11 @@
         @if (dirty() && error(); as err) {
           <span class="form-error" role="alert">{{ err }}</span>
         } @else if (dirty()) {
-          <span class="unsaved">יש שינויים שלא נשמרו</span>
+          <span class="unsaved">{{ t().settings.unsaved }}</span>
         }
-        <button type="button" class="btn btn-ghost" (click)="reset()" [disabled]="!dirty() || saving()">ביטול השינויים</button>
+        <button type="button" class="btn btn-ghost" (click)="reset()" [disabled]="!dirty() || saving()">{{ t().settings.resetChanges }}</button>
         <button type="submit" class="btn btn-primary" [disabled]="!dirty() || !!error() || saving()">
-          @if (saving()) { שומר... } @else { שמירה }
+          @if (saving()) { {{ t().settings.saving }} } @else { {{ t().common.save }} }
         </button>
       </div>
     </form>

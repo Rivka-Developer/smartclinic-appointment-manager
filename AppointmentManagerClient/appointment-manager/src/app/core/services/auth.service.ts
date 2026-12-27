@@ -4,11 +4,13 @@ import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { AuthResponse, GoogleLoginRequest, LoginRequest, RegisterRequest } from '../models';
 import { environment } from '../../../environments/environment';
+import { I18nService, Lang } from '../i18n/i18n.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private http   = inject(HttpClient);
   private router = inject(Router);
+  private i18n   = inject(I18nService);
 
   private readonly BASE = `${environment.apiUrl}/auth`;
 
@@ -25,23 +27,29 @@ export class AuthService {
 
   // ─── קריאות API ────────────────────────────────────────────────────────────
 
+  // כל כניסה/הרשמה שולחת את שפת הממשק, והשרת שומר אותה כשפה המועדפת
   login(body: LoginRequest): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.BASE}/login`, body).pipe(
+    return this.http.post<AuthResponse>(`${this.BASE}/login`, { ...body, language: this.i18n.lang() }).pipe(
       tap(res => this._persist(res))
     );
   }
 
   register(body: RegisterRequest): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.BASE}/register`, body).pipe(
+    return this.http.post<AuthResponse>(`${this.BASE}/register`, { ...body, language: this.i18n.lang() }).pipe(
       tap(res => this._persistUser(res))
     );
   }
 
   loginWithGoogle(idToken: string): Observable<AuthResponse> {
-    const body: GoogleLoginRequest = { idToken };
+    const body: GoogleLoginRequest = { idToken, language: this.i18n.lang() };
     return this.http.post<AuthResponse>(`${this.BASE}/google`, body).pipe(
       tap(res => this._persist(res))
     );
+  }
+
+  /** מעדכן בשרת את השפה המועדפת של המשתמשת המחוברת */
+  setLanguage(language: Lang): Observable<void> {
+    return this.http.put<void>(`${this.BASE}/language`, { language });
   }
 
   logout(): void {

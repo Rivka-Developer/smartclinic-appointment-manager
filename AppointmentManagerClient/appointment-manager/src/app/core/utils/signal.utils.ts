@@ -30,13 +30,13 @@ export function performCancel(
   obs$: Observable<void>,
   cancelling: WritableSignal<boolean>,
   onSuccess: () => void,
-  onError: () => void,
+  onError: (err: unknown) => void,
   destroyRef?: DestroyRef
 ): void {
   cancelling.set(true);
   const source$ = destroyRef ? obs$.pipe(takeUntilDestroyed(destroyRef)) : obs$;
   source$.subscribe({
     next: () => { cancelling.set(false); onSuccess(); },
-    error: () => { cancelling.set(false); onError(); }
+    error: err => { cancelling.set(false); onError(err); }
   });
 }

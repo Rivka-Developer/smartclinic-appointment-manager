@@ -2,10 +2,11 @@
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { DateDisplayService } from '../../../core/i18n/date-display.service';
 import { AppointmentsService } from '../../../core/services/appointments.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { SnackService } from '../../../core/services/snack.service';
-import { HebrewCalendarService } from '../../../core/services/hebrew-calendar.service';
 import { ShiftDialogComponent } from '../shift-dialog/shift-dialog.component';
 import { CancelConfirmDialogComponent } from '../../../shared/components/cancel-confirm-dialog/cancel-confirm-dialog.component';
 import { WeekCalendarComponent } from '../../../shared/components/week-calendar/week-calendar.component';
@@ -50,7 +51,9 @@ export class AdminCalendarComponent implements OnInit {
   private destroyRef         = inject(DestroyRef);
   protected router           = inject(Router);
   private route              = inject(ActivatedRoute);
-  readonly hebrewCalendar    = inject(HebrewCalendarService);
+  readonly dates             = inject(DateDisplayService);
+  readonly i18n              = inject(I18nService);
+  readonly t                 = this.i18n.t;
 
   /** ?date=YYYY-MM-DD (למשל אחרי קביעת תור): היומן נפתח על השבוע של היום הזה ומדגיש אותו */
   private readonly paramDate = parseDateParam(this.route.snapshot.queryParamMap.get('date'));
@@ -84,7 +87,7 @@ export class AdminCalendarComponent implements OnInit {
   readonly selectedDate = signal<Date | null>(this.paramDate);
   readonly minDate = addDays(sundayOf(startOfToday()), -this.WEEKS_RANGE * 7);
   readonly maxDate = addDays(sundayOf(startOfToday()), this.WEEKS_RANGE * 7 + 6);
-  private readonly shownMonth = computed(() => this.hebrewCalendar.monthOf(this.monthAnchor()));
+  private readonly shownMonth = computed(() => this.dates.monthOf(this.monthAnchor()));
   readonly canPrevMonth = computed(() => this.shownMonth().start > this.minDate);
   readonly canNextMonth = computed(() => this.shownMonth().end < this.maxDate);
   private monthSub?: Subscription;
@@ -136,7 +139,7 @@ export class AdminCalendarComponent implements OnInit {
       error: () => {
         this.weekDays.set(days.map(d => ({ ...d, loaded: true })));
         this.loading.set(false);
-        this.snack.error('שגיאה בטעינת היומן');
+        this.snack.error(this.t().adminCalendar.loadFailed);
       }
     });
   }
@@ -167,8 +170,8 @@ export class AdminCalendarComponent implements OnInit {
     performCancel(
       this.apptService.cancel(appt.id),
       this.cancelling,
-      () => { this.snack.success('התור בוטל'); this.cancelAppt.set(null); this.weekCal.rebuildWeek(); },
-      () => this.snack.error('שגיאה בביטול'),
+      () => { this.snack.success(this.t().adminCalendar.cancelled); this.cancelAppt.set(null); this.weekCal.rebuildWeek(); },
+      err => this.snack.error(this.i18n.errorText(err, this.t().adminCalendar.cancelFailed)),
       this.destroyRef
     );
   }
@@ -250,11 +253,6 @@ export class AdminCalendarComponent implements OnInit {
     this.router.navigate(['/admin/book'], { queryParams: { date: toLocalDateStr(date) } });
   }
 
-  /** "יום שני, 5 בינואר" */
-  longDate(iso: string): string {
-    return new Date(iso).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  }
-
   // ─── עיבוד פריטים לתצוגה ──────────────────────────────────────────────────
 
   sortedItems(day: AdminDayData): SortedItem[] {
@@ -300,10 +298,12 @@ export class AdminCalendarComponent implements OnInit {
 
   /** "45 דק׳", "שעה", "שעתיים", "5 שעות", "4:20 ש׳" */
   durationLabel(minutes: number): string {
-    if (minutes < 60) return `${minutes} דק׳`;
+    const t = this.t().adminCalendar;
+    const f = (text: string, p: Record<string, number>) => this.i18n.format(text, p);
+    if (minutes < 60) return f(t.durMin, { m: minutes });
     const h = Math.floor(minutes / 60), m = minutes % 60;
-    if (m) return h === 1 ? `שעה ו-${m} דק׳` : `${h} ש׳ ו-${m} דק׳`;
-    return h === 1 ? 'שעה' : h === 2 ? 'שעתיים' : `${h} שעות`;
+    if (m) return h === 1 ? f(t.durHourMin, { m }) : f(t.durHoursMin, { h, m });
+    return h === 1 ? t.durHour : h === 2 ? t.durTwoHours : f(t.durHours, { h });
   }
 
   /** סיכום לכותרת היום: "2 תורים · 30% תפוס". ריק ביום בלי משמרות ובלי תורים */
@@ -311,11 +311,13 @@ export class AdminCalendarComponent implements OnInit {
     const active = day.appointments.filter(a => a.status !== 'Cancelled');
     const shiftMinutes = day.shifts.reduce((sum, s) => sum + toMinutes(s.endTime) - toMinutes(s.startTime), 0);
     if (!shiftMinutes && !active.length) return '';
-    const count = active.length === 0 ? 'אין תורים' : active.length === 1 ? 'תור אחד' : `${active.length} תורים`;
+    const mp = this.t().monthPicker;
+    const count = active.length === 0 ? this.t().adminCalendar.noAppts
+      : active.length === 1 ? mp.apptOne : this.i18n.format(mp.apptMany, { count: active.length });
     if (!shiftMinutes) return count;
     const booked = active.reduce((sum, a) => sum + a.durationMinutes, 0);
     const percent = Math.min(100, Math.round(booked / shiftMinutes * 100));
-    return `${count} · ${percent}% תפוס`;
+    return `${count} · ${this.i18n.format(mp.booked, { percent })}`;
   }
 
   toAppt(item: SortedItem): AppointmentResponse { return item.appt as AppointmentResponse; }

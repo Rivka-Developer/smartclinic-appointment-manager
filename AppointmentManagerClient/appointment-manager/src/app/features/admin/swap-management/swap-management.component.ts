@@ -12,6 +12,9 @@ import { SnackService } from '../../../core/services/snack.service';
 import { SpinnerComponent } from '../../../shared/components/spinner/spinner.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { DateDisplayService } from '../../../core/i18n/date-display.service';
+import { formatTime } from '../../../core/utils/calendar.utils';
 import { AdminSwapOfferResponse, AppointmentResponse, SwapOfferStatus } from '../../../core/models';
 
 @Component({
@@ -28,6 +31,9 @@ export class SwapManagementComponent implements OnInit {
   private apptService   = inject(AppointmentsService);
   private snack         = inject(SnackService);
   private destroyRef    = inject(DestroyRef);
+  private dates         = inject(DateDisplayService);
+  readonly i18n         = inject(I18nService);
+  readonly t            = this.i18n.t;
 
   // ── פילטר ──────────────────────────────────────────
   activeFilter = signal<SwapOfferStatus | undefined>(undefined);
@@ -77,7 +83,7 @@ export class SwapManagementComponent implements OnInit {
           this.selectedApptId.set('');
           this.showAddDialog.set(true);
         },
-        error: () => this.snack.error('שגיאה בטעינת תורים')
+        error: () => this.snack.error(this.t().swapManagement.loadApptsFailed)
       });
   }
 
@@ -91,12 +97,12 @@ export class SwapManagementComponent implements OnInit {
         next: () => {
           this.addSubmitting.set(false);
           this.showAddDialog.set(false);
-          this.snack.success('ההצעה פורסמה בלוח בהצלחה!');
+          this.snack.success(this.t().swapManagement.posted);
           this.swapService.loadAdminOffers(this.activeFilter());
         },
         error: (err) => {
           this.addSubmitting.set(false);
-          this.snack.error(err?.error?.detail ?? 'שגיאה בפרסום ההצעה');
+          this.snack.error(this.i18n.errorText(err, this.t().swapManagement.postFailed));
         }
       });
   }
@@ -118,12 +124,12 @@ export class SwapManagementComponent implements OnInit {
         next: () => {
           this.acceptSubmitting.set(false);
           this.pendingAcceptOffer.set(null);
-          this.snack.success('התור הועבר ללקוחה בהצלחה!');
+          this.snack.success(this.t().swapManagement.moved);
           this.swapService.loadAdminOffers(this.activeFilter());
         },
         error: (err) => {
           this.acceptSubmitting.set(false);
-          this.snack.error(err?.error?.detail ?? 'שגיאה בקבלת ההצעה');
+          this.snack.error(this.i18n.errorText(err, this.t().swapManagement.moveFailed));
         }
       });
   }
@@ -136,37 +142,34 @@ export class SwapManagementComponent implements OnInit {
       .subscribe({
         next: () => {
           this.cancelling.set(null);
-          this.snack.success('ההצעה בוטלה בהצלחה.');
+          this.snack.success(this.t().swapManagement.offerCancelled);
           this.swapService.loadAdminOffers(this.activeFilter());
         },
-        error: () => {
+        error: (err) => {
           this.cancelling.set(null);
-          this.snack.error('שגיאה בביטול ההצעה');
+          this.snack.error(this.i18n.errorText(err, this.t().swapManagement.cancelFailed));
         }
       });
   }
 
   // ── עזרים לתצוגה ────────────────────────────────────
   formatTime(iso: string): string {
-    return new Date(iso).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+    return formatTime(iso);
   }
 
+  /** בעברית "27/12/2026" כמו קודם; באנגלית "Dec 27, 2026" */
   formatDate(iso: string): string {
+    if (!this.i18n.isRtl()) return this.dates.gregorian(iso, { month: 'short', day: 'numeric', year: 'numeric' });
     const d = new Date(iso);
     return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getFullYear()}`;
   }
 
   getEndTime(iso: string, duration: number): string {
-    return new Date(new Date(iso).getTime() + duration * 60_000)
-      .toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+    return formatTime(new Date(new Date(iso).getTime() + duration * 60_000).toISOString());
   }
 
   statusLabel(status: SwapOfferStatus): string {
-    switch (status) {
-      case 'Active':    return 'פעילה';
-      case 'Accepted':  return 'התקבלה';
-      case 'Cancelled': return 'בוטלה';
-    }
+    return this.t().swapManagement.offerStatus[status] ?? status;
   }
 
   statusClass(status: SwapOfferStatus): string {

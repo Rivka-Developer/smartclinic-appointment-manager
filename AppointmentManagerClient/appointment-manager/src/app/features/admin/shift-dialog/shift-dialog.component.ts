@@ -19,6 +19,8 @@ import { WorkShiftsService } from '../../../core/services/work-shifts.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { SnackService } from '../../../core/services/snack.service';
 import { HebrewCalendarService } from '../../../core/services/hebrew-calendar.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { DateDisplayService } from '../../../core/i18n/date-display.service';
 import { AppointmentResponse, WorkShiftResponse } from '../../../core/models';
 import { formatTime, toMinutes } from '../../../core/utils/calendar.utils';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
@@ -57,6 +59,9 @@ export class ShiftDialogComponent {
   private settingsService = inject(SettingsService);
   private snack          = inject(SnackService);
   private hebrewCalendar = inject(HebrewCalendarService);
+  private dates          = inject(DateDisplayService);
+  readonly i18n          = inject(I18nService);
+  readonly t             = this.i18n.t;
 
   /** האם בקשת שמירה/מחיקה בתהליך? */
   saving = signal(false);
@@ -109,19 +114,18 @@ export class ShiftDialogComponent {
    * ניתן להרחיב בעתיד על ידי הוספת אובייקטים לרשימה.
    */
   presets: PresetShift[] = [
-    { label: 'בוקר', start: '09:30', end: '15:00' },
-    { label: 'ערב',  start: '20:00', end: '23:00' }
+    { label: this.t().common.morning, start: '09:30', end: '15:00' },
+    { label: this.t().common.evening, start: '20:00', end: '23:00' }
   ];
 
   /**
    * תווית התאריך המוצגת בכותרת הדיאלוג.
-   * מחזיר: "יום שני, 21 במאי | כ״א אייר"
+   * מחזיר: "יום שני, 21 במאי | כ״א אייר" (באנגלית: "Monday, May 21 | 21 Iyar")
    */
   get dateLabel(): string {
     if (!this.date) return '';
-    const gregorian = this.date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
-    const hebrew = this.hebrewCalendar.formatDate(this.date);
-    return `${gregorian} | ${hebrew}`;
+    const gregorian = this.dates.gregorian(this.date, { weekday: 'long', day: 'numeric', month: 'long' });
+    return `${gregorian} | ${this.dates.hebrew(this.date)}`;
   }
 
   /** רשימת חגים ביום זה מה-HebrewCalendarService */
@@ -141,7 +145,7 @@ export class ShiftDialogComponent {
       ? this.getDatesInRange(this.date, new Date(this.endDateStr)).length
       : 1;
     const total = shiftsCount * daysCount;
-    return total > 1 ? `הוסף ${total} משמרות` : 'הוסף משמרת';
+    return total > 1 ? this.i18n.format(this.t().shiftDialog.addMany, { count: total }) : this.t().shiftDialog.addOne;
   }
 
   /**
@@ -158,11 +162,11 @@ export class ShiftDialogComponent {
     if (closed.length === 0) return null;
 
     if (dates.length > 1) {
-      const days = closed.length === 1 ? 'לאחד הימים שבחרת' : `ל-${closed.length} מהימים שבחרת`;
-      return `הרישום ${days} כבר נסגר. לקוחות לא יראו שם שעות פנויות.`;
+      return closed.length === 1 ? this.t().shiftDialog.closedOneOfMany
+        : this.i18n.format(this.t().shiftDialog.closedSomeOfMany, { count: closed.length });
     }
-    if (dates[0] < today) return 'היום הזה כבר עבר. לקוחות לא יראו בו שעות פנויות.';
-    return 'הרישום ליום הזה כבר נסגר. לקוחות לא יראו בו שעות פנויות, אבל את עדיין יכולה לקבוע בו תורים.';
+    if (dates[0] < today) return this.t().shiftDialog.dayPast;
+    return this.t().shiftDialog.dayClosed;
   }
 
   /**
@@ -305,11 +309,11 @@ export class ShiftDialogComponent {
 
       // הודעה מסכמת: הצלחה מלאה / כשל מלא / חלקי
       if (failed === 0) {
-        this.snack.success(succeeded > 1 ? `${succeeded} משמרות נוספו בהצלחה` : 'משמרת נוספה בהצלחה');
+        this.snack.success(succeeded > 1 ? this.i18n.format(this.t().shiftDialog.addedMany, { count: succeeded }) : this.t().shiftDialog.addedOne);
       } else if (succeeded === 0) {
-        this.snack.error(failed > 1 ? `${failed} משמרות לא נוספו בגלל שגיאה` : 'משמרת לא נוספה בגלל שגיאה');
+        this.snack.error(failed > 1 ? this.i18n.format(this.t().shiftDialog.failedMany, { count: failed }) : this.t().shiftDialog.failedOne);
       } else {
-        this.snack.info(`${succeeded} משמרות נוספו, ${failed} לא נוספו בגלל שגיאה`);
+        this.snack.info(this.i18n.format(this.t().shiftDialog.partial, { ok: succeeded, failed }));
       }
 
       // איפוס הטופס לאחר שמירה
@@ -332,11 +336,11 @@ export class ShiftDialogComponent {
     this.saving.set(true);
     this.shiftsService.delete(id).subscribe({
       next: () => {
-        this.snack.success('משמרת הוסרה');
+        this.snack.success(this.t().shiftDialog.removed);
         this.saving.set(false);
         this.changed.emit();
       },
-      error: () => { this.snack.error('שגיאה בהסרת משמרת'); this.saving.set(false); }
+      error: err => { this.snack.error(this.i18n.errorText(err, this.t().shiftDialog.removeFailed)); this.saving.set(false); }
     });
   }
 

@@ -170,6 +170,13 @@ namespace AppointmentManager.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("PreferredLanguage")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasDefaultValue("he");
+
                     b.Property<int>("Role")
                         .IsConcurrencyToken()
                         .HasColumnType("integer");

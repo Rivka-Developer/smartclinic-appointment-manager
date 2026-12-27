@@ -31,7 +31,7 @@
 .page-title { font-size: 1.6rem; margin-bottom: 4px; }
 .page-sub   { color: var(--text-muted); font-size: 0.9rem; }
 
-/* תיבת חיפוש עם אייקון עוגן מימין */
+/* תיבת חיפוש עם אייקון עוגן בתחילת השורה */
 .search-box {
   position: relative;
   display: flex;
@@ -40,13 +40,14 @@
 
 .search-icon {
   position: absolute;
-  right: 12px;
+  inset-inline-start: 12px;
   font-size: 0.9rem;
   pointer-events: none; /* האייקון לא חוסם לחיצות על השדה */
 }
 
 .search-input {
-  padding: 10px 36px 10px 14px; /* ריווח ימני גדול לאייקון */
+  padding-block: 10px;
+  padding-inline: 36px 14px; /* ריווח גדול בתחילת השורה לאייקון */
   border: 1.5px solid var(--border);
   border-radius: var(--radius-md);
   font-family: var(--font-body);
@@ -127,16 +128,16 @@
   flex-shrink: 0;
 }
 
-.hebrew-date-main {
+.date-main {
   font-size: 0.95rem;
   font-weight: 700;
   color: var(--primary);
-  direction: rtl;
+  direction: var(--doc-dir);
   text-align: center;
   line-height: 1.2;
 }
 
-.gregorian-sub {
+.date-sub {
   font-size: 0.68rem;
   color: var(--text-light);
   text-align: center;
@@ -154,7 +155,7 @@
   font-weight: 600;
   color: var(--text-dark);
   direction: ltr;
-  text-align: right;
+  text-align: var(--doc-start);
 }
 
 .hist-meta {
@@ -184,14 +185,14 @@
   gap: 4px;
 }
 
-.cancel-hebrew {
+.cancel-date-main {
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--primary);
-  direction: rtl;
+  direction: var(--doc-dir);
 }
 
-.cancel-greg {
+.cancel-date-sub {
   font-size: 0.75rem;
   color: var(--text-light);
 }

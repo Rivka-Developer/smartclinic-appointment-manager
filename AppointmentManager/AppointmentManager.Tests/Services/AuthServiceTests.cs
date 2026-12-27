@@ -245,4 +245,64 @@ public class AuthServiceTests
         Assert.False(result.IsSuccess);
         Assert.Equal("Auth.InvalidCredentials", result.Error.Code);
     }
+
+    // ─── שפה מועדפת ──────────────────────────────────────────────────────────
+
+    private User ClientWithPassword(string lang = "he")
+    {
+        var user = new User
+        {
+            FullName = "Test User",
+            Email = "test@test.com",
+            PasswordHash = BC.HashPassword("password123"),
+            Role = UserRole.Client,
+            PreferredLanguage = lang
+        };
+        _usersMock.Setup(r => r.GetByEmailAsync("test@test.com")).ReturnsAsync(user);
+        return user;
+    }
+
+    /// <summary>בדיקה: כניסה עם שפת ממשק חדשה שומרת אותה כשפה המועדפת.</summary>
+    [Fact]
+    public async Task LoginAsync_WithNewLanguage_SavesPreferredLanguage()
+    {
+        var user = ClientWithPassword("he");
+
+        var result = await _svc.LoginAsync(new LoginRequest("test@test.com", "password123", "en"));
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("en", user.PreferredLanguage);
+        _uowMock.Verify(u => u.SaveChangesAsync(), Times.Once);
+    }
+
+    /// <summary>בדיקה: אותה שפה או שפה לא נתמכת - אין שינוי ואין שמירה.</summary>
+    [Theory]
+    [InlineData("he")]
+    [InlineData("fr")]
+    [InlineData(null)]
+    public async Task LoginAsync_SameOrUnsupportedLanguage_DoesNotSave(string? language)
+    {
+        var user = ClientWithPassword("he");
+
+        var result = await _svc.LoginAsync(new LoginRequest("test@test.com", "password123", language));
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("he", user.PreferredLanguage);
+        _uowMock.Verify(u => u.SaveChangesAsync(), Times.Never);
+    }
+
+    /// <summary>בדיקה: הרשמה שומרת את שפת הממשק.</summary>
+    [Fact]
+    public async Task RegisterAsync_WithEnglish_StoresPreferredLanguage()
+    {
+        var managed = ManagedClient("0501234567");
+        _usersMock.Setup(r => r.FindByPhoneAsync("0501234567")).ReturnsAsync(managed);
+        _usersMock.Setup(r => r.GetByEmailAsync(It.IsAny<string>())).ReturnsAsync((User?)null);
+
+        var result = await _svc.RegisterAsync(
+            new RegisterRequest("Dana Levi", "dana@test.com", "0501234567", "password123", "en"));
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("en", managed.PreferredLanguage);
+    }
 }

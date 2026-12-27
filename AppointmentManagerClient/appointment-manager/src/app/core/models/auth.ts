@@ -2,6 +2,8 @@
 export interface LoginRequest {
   email: string;
   password: string;
+  /** שפת הממשק – השרת שומר אותה כשפה המועדפת (מיילים, צ'אטבוט) */
+  language?: string;
 }
 
 /** נתוני הרשמה למערכת – נשלחים ב-POST /auth/register */
@@ -10,11 +12,13 @@ export interface RegisterRequest {
   email: string;
   phoneNumber: string;
   password: string;
+  language?: string;
 }
 
 /** נתוני התחברות עם Google – נשלחים ב-POST /auth/google */
 export interface GoogleLoginRequest {
   idToken: string;
+  language?: string;
 }
 
 /**

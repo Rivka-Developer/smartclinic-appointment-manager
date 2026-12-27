@@ -8,7 +8,7 @@
   <div class="dialog-panel shift-dialog" (click)="$event.stopPropagation()">
     <!-- כותרת עם תאריך היום בעברית + לועזי -->
     <div class="dialog-title">
-      <app-icon name="clipboard" [size]="18"></app-icon> ניהול משמרות
+      <app-icon name="clipboard" [size]="18"></app-icon> {{ t().shiftDialog.title }}
       <span class="date-label">{{ dateLabel }}</span>
     </div>
 
@@ -24,13 +24,13 @@
     <!-- ─── משמרות קיימות ──────────────────────────────────────────────── -->
     @if (existingShifts.length > 0) {
       <div class="existing-shifts">
-        <label class="form-label">משמרות קיימות</label>
+        <label class="form-label">{{ t().shiftDialog.existing }}</label>
         @for (s of existingShifts; track s.id) {
           <div class="shift-row">
             <span class="shift-time">{{ formatTS(s.startTime) }} – {{ formatTS(s.endTime) }}</span>
             <!-- כפתור הסרה: פותח אישור. מושבת בזמן שמירה -->
             <button class="btn btn-danger btn-sm" (click)="pendingDelete.set(s)" [disabled]="saving()">
-              הסר
+              {{ t().shiftDialog.remove }}
             </button>
           </div>
           <!-- אישור מחיקה, עם אזהרה אם יש תורים במשמרת -->
@@ -39,19 +39,19 @@
             <div class="delete-confirm" [class.has-appts]="appts.length > 0" role="alert">
               @if (appts.length > 0) {
                 <p>
-                  <b>{{ appts.length === 1 ? 'במשמרת יש תור אחד' : 'במשמרת יש ' + appts.length + ' תורים' }}:</b>
+                  <b>{{ appts.length === 1 ? t().shiftDialog.hasOneAppt : i18n.format(t().shiftDialog.hasAppts, { count: appts.length }) }}:</b>
                   @for (a of appts; track a.id; let last = $last) {
                     <span>{{ apptLabel(a) }}{{ last ? '' : ', ' }}</span>
                   }
                 </p>
-                <p class="muted">התורים לא יבוטלו, ויישארו מחוץ לשעות העבודה. כדאי לבטל או להעביר אותם קודם.</p>
+                <p class="muted">{{ t().shiftDialog.apptsKept }}</p>
               } @else {
-                <p>להסיר את המשמרת? אין בה תורים.</p>
+                <p>{{ t().shiftDialog.removeEmpty }}</p>
               }
               <div class="delete-confirm-actions">
-                <button class="btn btn-ghost btn-sm" (click)="pendingDelete.set(null)">ביטול</button>
+                <button class="btn btn-ghost btn-sm" (click)="pendingDelete.set(null)">{{ t().common.cancel }}</button>
                 <button class="btn btn-danger btn-sm" (click)="deleteShift(s.id)" [disabled]="saving()">
-                  {{ appts.length > 0 ? 'להסיר בכל זאת' : 'כן, להסיר' }}
+                  {{ appts.length > 0 ? t().shiftDialog.removeAnyway : t().shiftDialog.removeYes }}
                 </button>
               </div>
             </div>
@@ -66,7 +66,7 @@
     }
 
     <!-- ─── הוספת משמרת חדשה ───────────────────────────────────────────── -->
-    <label class="form-label">הוסף משמרות</label>
+    <label class="form-label">{{ t().shiftDialog.addShifts }}</label>
     <!-- כפתורי פריסט: בחירה/ביטול בחירה עם toggle -->
     <div class="presets">
       @for (p of presets; track p.label) {
@@ -91,8 +91,8 @@
         @if (isSelected('other')) {
           <app-icon name="check" [size]="13" class="check-icon"></app-icon>
         }
-        אחר<br>
-        <small>בחירה חופשית</small>
+        {{ t().shiftDialog.other }}<br>
+        <small>{{ t().shiftDialog.otherSub }}</small>
       </button>
     </div>
 
@@ -100,11 +100,11 @@
     @if (isSelected('other')) {
       <div class="custom-times">
         <div class="form-group">
-          <label class="form-label">שעת התחלה</label>
+          <label class="form-label">{{ t().shiftDialog.startTime }}</label>
           <input type="time" class="form-control" [(ngModel)]="customStart" dir="ltr" />
         </div>
         <div class="form-group">
-          <label class="form-label">שעת סיום</label>
+          <label class="form-label">{{ t().shiftDialog.endTime }}</label>
           <input type="time" class="form-control" [(ngModel)]="customEnd" dir="ltr" />
         </div>
       </div>
@@ -116,14 +116,14 @@
       <div class="multi-day-row">
         <label class="toggle-label">
           <input type="checkbox" [checked]="multiDayMode()" (change)="toggleMultiDay()" />
-          הוסף לכמה ימים
+          {{ t().shiftDialog.multiDay }}
         </label>
       </div>
     }
     <!-- שדה תאריך סיום – מוצג רק במצב ריבוי ימים -->
     @if (multiDayMode()) {
       <div class="form-group">
-        <label class="form-label">עד תאריך (כולל)</label>
+        <label class="form-label">{{ t().shiftDialog.untilDate }}</label>
         <!-- minEndDate מונע בחירת תאריך לפני היום הנוכחי -->
         <input type="date" class="form-control" [(ngModel)]="endDateStr" [min]="minEndDate" dir="ltr" />
       </div>
@@ -136,7 +136,7 @@
 
     <!-- ─── כפתורי פעולה ───────────────────────────────────────────────── -->
     <div class="dialog-actions">
-      <button class="btn btn-ghost" (click)="close.emit()">סגור</button>
+      <button class="btn btn-ghost" (click)="close.emit()">{{ t().common.close }}</button>
       <!-- addButtonLabel מציג "הוסף X משמרות" כאשר X > 1 -->
       <button
         class="btn btn-accent"

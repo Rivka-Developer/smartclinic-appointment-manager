@@ -11,7 +11,7 @@
 // מועבר ל-bootstrapApplication() ב-main.ts.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { ApplicationConfig, provideZoneChangeDetection, LOCALE_ID } from '@angular/core';
+import { ApplicationConfig, provideZoneChangeDetection, LOCALE_ID, inject, provideAppInitializer } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
@@ -19,10 +19,13 @@ import { routes } from './app.routes';
 import { jwtInterceptor } from './core/interceptors/jwt.interceptor';
 import { registerLocaleData } from '@angular/common';
 import localeHe from '@angular/common/locales/he'; // נתוני לוקאל עברית
+import localeEn from '@angular/common/locales/en'; // נתוני לוקאל אנגלית
+import { I18nService, storedLang } from './core/i18n/i18n.service';
 
-// רישום נתוני הלוקאל העברית – נדרש לפני שניתן להשתמש ב-LOCALE_ID: 'he'
-// מאפשר לפייפים כגון DatePipe ו-CurrencyPipe לעבוד בעברית
+// רישום נתוני הלוקאלים – נדרש לפני שניתן להשתמש ב-LOCALE_ID
+// מאפשר לפייפים כגון DatePipe ו-CurrencyPipe לעבוד בשפה שנבחרה
 registerLocaleData(localeHe);
+registerLocaleData(localeEn);
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -39,7 +42,11 @@ export const appConfig: ApplicationConfig = {
     // מספק תמיכה באנימציות Angular (דרוש לדיאלוגים ומעברים)
     provideAnimations(),
 
-    // קובע את שפת הלוקאל לעברית – משפיע על DatePipe, NumberPipe וכו'
-    { provide: LOCALE_ID, useValue: 'he' }
+    // שפת הלוקאל לפי השפה שנבחרה – משפיע על DatePipe, NumberPipe וכו'.
+    // נקבע פעם אחת בעליית האפליקציה; החלפת שפה טוענת את הדף מחדש.
+    { provide: LOCALE_ID, useFactory: () => storedLang() },
+
+    // מעדכן lang ו-dir על <html> לפי השפה שנבחרה
+    provideAppInitializer(() => inject(I18nService).applyToDocument())
   ]
 };

@@ -7,6 +7,7 @@ import { catchError } from 'rxjs/operators';
 import { WorkShiftsService } from '../../../core/services/work-shifts.service';
 import { SnackService } from '../../../core/services/snack.service';
 import { toLocalDateStr } from '../../../core/utils/calendar.utils';
+import { I18nService } from '../../../core/i18n/i18n.service';
 
 interface TemplateShift {
   startTime: string; // "HH:mm"
@@ -26,7 +27,6 @@ interface DayTemplate {
   shifts: TemplateShift[];
 }
 
-const DAY_LABELS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const STORAGE_KEY = 'smartclinic_weekly_template';
 
 const DEFAULT_TEMPLATE: DayTemplate[] = [
@@ -57,8 +57,10 @@ export class WeeklyTemplateComponent implements OnInit {
 
   private shiftsService = inject(WorkShiftsService);
   private snack         = inject(SnackService);
+  readonly i18n         = inject(I18nService);
+  readonly t            = this.i18n.t;
 
-  readonly dayLabels = DAY_LABELS;
+  readonly dayLabels = this.t().common.dayNames;
 
   panelOpen = signal(false);
   editMode  = signal(false);
@@ -149,7 +151,7 @@ export class WeeklyTemplateComponent implements OnInit {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch { /* ignore */ }
     this.template.set(saved);
     this.editMode.set(false);
-    this.snack.success('תבנית שמורה');
+    this.snack.success(this.t().weeklyTemplate.saved);
   }
 
   /** "החל על שבוע זה": קודם מראים מה יתווסף. ימים שכבר עברו לא נכללים */
@@ -170,11 +172,11 @@ export class WeeklyTemplateComponent implements OnInit {
 
       const dateStr = toLocalDateStr(date);
       if (dateStr < today) { skippedPast++; continue; }
-      days.push({ dateStr, label: `${DAY_LABELS[date.getDay()]} ${date.getDate()}/${date.getMonth() + 1}`, shifts: dayT.shifts });
+      days.push({ dateStr, label: `${this.dayLabels[date.getDay()]} ${this.i18n.isRtl() ? `${date.getDate()}/${date.getMonth() + 1}` : `${date.getMonth() + 1}/${date.getDate()}`}`, shifts: dayT.shifts });
     }
 
     if (!days.length) {
-      this.snack.info(skippedPast ? 'כל ימי התבנית בשבוע הזה כבר עברו' : 'אין ימים פעילים בתבנית');
+      this.snack.info(skippedPast ? this.t().weeklyTemplate.allPast : this.t().weeklyTemplate.noActive);
       return;
     }
     this.preview.set({ days, skippedPast, total: days.reduce((n, d) => n + d.shifts.length, 0) });
@@ -201,9 +203,9 @@ export class WeeklyTemplateComponent implements OnInit {
       this.preview.set(null);
       const ok  = results.filter(r => r !== null).length;
       const err = results.length - ok;
-      if      (err === 0) this.snack.success(`${ok} משמרות נוספו בהצלחה`);
-      else if (ok  === 0) this.snack.error('לא נוספו משמרות – ייתכן שכבר קיימות');
-      else                this.snack.info(`${ok} נוספו, ${err} כבר קיימות או נכשלו`);
+      if      (err === 0) this.snack.success(this.i18n.format(this.t().weeklyTemplate.added, { count: ok }));
+      else if (ok  === 0) this.snack.error(this.t().weeklyTemplate.noneAdded);
+      else                this.snack.info(this.i18n.format(this.t().weeklyTemplate.partial, { ok, failed: err }));
       this.applied.emit();
     });
   }

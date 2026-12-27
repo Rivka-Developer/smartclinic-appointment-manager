@@ -59,10 +59,9 @@ public class BackgroundJobService(IServiceScopeFactory scopeFactory, ILogger<Bac
             {
                 var settings = await uow.Settings.GetSettingsAsync();
                 string businessName = settings?.BusinessName ?? "SmartClinic";
-                string subject = "תזכורת לתור ב-SmartClinic";
-                string body = EmailTemplates.AppointmentReminder(app.Client.FullName, app.StartTime, businessName);
+                var email = EmailTemplates.AppointmentReminder(app.Client.FullName, app.StartTime, businessName, app.Client.PreferredLanguage);
 
-                await emailService.SendEmailAsync(app.Client.Email, subject, body);
+                await emailService.SendEmailAsync(app.Client.Email, email.Subject, email.Body);
 
                 app.SetReminderSent(DateTime.UtcNow);
                 await uow.Appointments.UpdateAsync(app);
@@ -100,18 +99,18 @@ public class BackgroundJobService(IServiceScopeFactory scopeFactory, ILogger<Bac
 
         if (sortedApps.Count == 0) return;
 
-        string subject = $"דו\"ח תורים מפורט למחר ({tomorrow:dd/MM/yyyy})";
-
         var reportRows = sortedApps
             .Select(a => new EmailTemplates.AppointmentReportRow(
                 a.StartTime,
                 a.EndTime,
-                a.Client?.FullName ?? "לקוח לא ידוע"))
+                a.Client?.FullName)) // null → "לקוח לא ידוע" בשפת הדוח
             .ToList();
 
-        string body = EmailTemplates.AdminDailyReport(tomorrow, reportRows, settings.BusinessName ?? "SmartClinic");
+        // הדוח נשלח בשפה המועדפת של המנהלת
+        var admin = await uow.Users.GetAdminAsync();
+        var email = EmailTemplates.AdminDailyReport(tomorrow, reportRows, settings.BusinessName ?? "SmartClinic", admin?.PreferredLanguage);
 
-        await emailService.SendEmailAsync(settings.AdminContactEmail, subject, body);
+        await emailService.SendEmailAsync(settings.AdminContactEmail, email.Subject, email.Body);
     }
 }
 //http://localhost:5225/hangfire-כאן אפשר לראות את לוח הבקרה של Hangfire עם כל המשימות המתוזמנות והסטטוס שלהן.

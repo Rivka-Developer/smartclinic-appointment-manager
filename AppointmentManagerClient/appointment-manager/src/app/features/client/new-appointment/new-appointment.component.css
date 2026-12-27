@@ -131,7 +131,7 @@
 }
 .next-times { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
 .next-label { font-size: 0.88rem; font-weight: 600; color: var(--text-mid); }
-.next-times .chip { direction: rtl; height: 34px; padding: 0 12px; font-size: 0.88rem; }
+.next-times .chip { direction: var(--doc-dir); height: 34px; padding: 0 12px; font-size: 0.88rem; }
 .success-client { font-size: 1rem; color: var(--text-mid); }
 .manual-fields { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0 4px; }
 .manual-field { flex: 1 1 160px; display: flex; flex-direction: column; gap: 4px; }

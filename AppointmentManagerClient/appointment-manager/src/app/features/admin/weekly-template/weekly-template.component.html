@@ -2,7 +2,7 @@
 
   <!-- כפתור toggle — תמיד מוצג -->
   <button class="wt-toggle-btn" (click)="togglePanel()">
-    <span class="wt-toggle-label">הגדרת משמרות שבועיות</span>
+    <span class="wt-toggle-label">{{ t().weeklyTemplate.toggle }}</span>
     <span class="wt-chevron" [class.rotated]="panelOpen()">›</span>
   </button>
 
@@ -12,26 +12,26 @@
       <!-- כפתורי פעולה -->
       <div class="wt-actions">
         @if (!editMode() && !preview()) {
-          <button class="btn-wt-edit" (click)="openEdit()">ערוך תבנית</button>
+          <button class="btn-wt-edit" (click)="openEdit()">{{ t().weeklyTemplate.edit }}</button>
           <button
             class="btn-wt-apply"
             [disabled]="applying() || !weekStart"
             (click)="applyToWeek()"
           >
-            @if (applying()) { מחיל... } @else { החל על שבוע זה }
+            @if (applying()) { {{ t().weeklyTemplate.applying }} } @else { {{ t().weeklyTemplate.apply }} }
           </button>
         }
         @if (editMode()) {
-          <button class="btn-wt-ghost" (click)="resetToDefault()">ברירת מחדל</button>
-          <button class="btn-wt-ghost" (click)="cancelEdit()">ביטול</button>
-          <button class="btn-wt-save" (click)="saveTemplate()">שמור תבנית</button>
+          <button class="btn-wt-ghost" (click)="resetToDefault()">{{ t().weeklyTemplate.reset }}</button>
+          <button class="btn-wt-ghost" (click)="cancelEdit()">{{ t().common.cancel }}</button>
+          <button class="btn-wt-save" (click)="saveTemplate()">{{ t().weeklyTemplate.save }}</button>
         }
       </div>
 
       <!-- תצוגה מקדימה לפני ההחלה על השבוע -->
       @if (preview(); as p) {
         <div class="wt-preview" role="alert">
-          <b>{{ p.total === 1 ? 'תתווסף משמרת אחת' : 'יתווספו ' + p.total + ' משמרות' }}:</b>
+          <b>{{ p.total === 1 ? t().weeklyTemplate.willAddOne : i18n.format(t().weeklyTemplate.willAddMany, { count: p.total }) }}:</b>
           <ul>
             @for (day of p.days; track day.dateStr) {
               <li>
@@ -43,13 +43,13 @@
             }
           </ul>
           @if (p.skippedPast > 0) {
-            <p class="wt-preview-note">{{ p.skippedPast === 1 ? 'יום אחד בשבוע כבר עבר ולא ייכלל.' : p.skippedPast + ' ימים בשבוע כבר עברו ולא ייכללו.' }}</p>
+            <p class="wt-preview-note">{{ p.skippedPast === 1 ? t().weeklyTemplate.skippedOne : i18n.format(t().weeklyTemplate.skippedMany, { count: p.skippedPast }) }}</p>
           }
-          <p class="wt-preview-note">משמרת שחופפת למשמרת קיימת לא תתווסף.</p>
+          <p class="wt-preview-note">{{ t().weeklyTemplate.overlapNote }}</p>
           <div class="wt-actions">
-            <button class="btn-wt-ghost" (click)="preview.set(null)" [disabled]="applying()">ביטול</button>
+            <button class="btn-wt-ghost" (click)="preview.set(null)" [disabled]="applying()">{{ t().common.cancel }}</button>
             <button class="btn-wt-apply" (click)="confirmApply()" [disabled]="applying()">
-              @if (applying()) { מוסיף... } @else { אישור והוספה }
+              @if (applying()) { {{ t().weeklyTemplate.adding }} } @else { {{ t().weeklyTemplate.confirm }} }
             </button>
           </div>
         </div>
@@ -71,7 +71,7 @@
             </div>
           }
           @if (activeDays().length === 0) {
-            <span class="wt-empty">אין ימים פעילים — לחצי על "ערוך תבנית" להגדרה</span>
+            <span class="wt-empty">{{ t().weeklyTemplate.empty }}</span>
           }
         </div>
       }
@@ -109,12 +109,12 @@
                           (change)="updateTime(i, j, 'endTime', $any($event.target).value)"
                         />
                       </span>
-                      <button class="ed-btn-del" (click)="removeShift(i, j)" title="הסר משמרת">✕</button>
+                      <button class="ed-btn-del" (click)="removeShift(i, j)" [title]="t().weeklyTemplate.removeShift">✕</button>
                     </div>
                   }
-                  <button class="ed-btn-add" (click)="addShift(i)">+ הוסף משמרת</button>
+                  <button class="ed-btn-add" (click)="addShift(i)">{{ t().weeklyTemplate.addShift }}</button>
                 } @else {
-                  <span class="ed-day-off">לא פעיל</span>
+                  <span class="ed-day-off">{{ t().weeklyTemplate.dayOff }}</span>
                 }
               </div>
 

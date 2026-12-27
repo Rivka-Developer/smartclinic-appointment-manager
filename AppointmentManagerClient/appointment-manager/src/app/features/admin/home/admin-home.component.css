@@ -66,7 +66,7 @@
 .today-item.over { opacity: .5; }
 .today-item.next { background: var(--primary-50); border-bottom-color: transparent; }
 
-.today-time { font-weight: 600; color: var(--primary); font-variant-numeric: tabular-nums; text-align: right; }
+.today-time { font-weight: 600; color: var(--primary); font-variant-numeric: tabular-nums; text-align: start; }
 .today-name { font-weight: 500; color: var(--text-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .today-dur  { font-size: 0.82rem; color: var(--text-muted); }
 
@@ -78,7 +78,7 @@
 
 .next-badge {
   display: inline-block;
-  margin-right: 6px;
+  margin-inline-start: 6px;
   padding: 1px 8px;
   border-radius: 10px;
   background: var(--primary);

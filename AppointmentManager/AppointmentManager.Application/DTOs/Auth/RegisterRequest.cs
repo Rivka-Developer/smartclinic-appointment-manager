@@ -17,6 +17,7 @@ namespace AppointmentManager.Application.DTOs.Auth;
 /// <param name="Email">כתובת אימייל (שדה חובה, פורמט תקין, עד 150 תווים)</param>
 /// <param name="PhoneNumber">מספר טלפון ישראלי (שדה חובה, פורמט מוגדר)</param>
 /// <param name="Password">סיסמה (שדה חובה, לפחות 6 תווים)</param>
+/// <param name="Language">שפת הממשק בזמן ההרשמה (אופציונלי)</param>
 public record RegisterRequest(
     [Required][MinLength(2)][MaxLength(100)] string FullName,       // [MinLength(2)] = מינימום 2 תווים | [MaxLength(100)] = עד 100 תווים
     [Required][EmailAddress][MaxLength(150)] string Email,           // [EmailAddress] = מוודא פורמט אימייל תקין
@@ -24,7 +25,8 @@ public record RegisterRequest(
         @"^0[2-9]\d{7,8}$",                                         // התבנית: מתחיל ב-0, ספרה 2-9, ואז 7-8 ספרות
         ErrorMessage = "מספר טלפון לא תקין. יש להזין מספר ישראלי תקין (לדוגמה: 0501234567)")]
         string PhoneNumber,
-    [Required][MinLength(6)] string Password)                        // [MinLength(6)] = לפחות 6 תווים בסיסמה
+    [Required][MinLength(6)] string Password,                        // [MinLength(6)] = לפחות 6 תווים בסיסמה
+    string? Language = null)                                         // שפת הממשק ("he"/"en") - נשמרת כשפה המועדפת
 {
     /// <summary>
     /// בנאי ריק הנדרש ל-JSON Deserialization.

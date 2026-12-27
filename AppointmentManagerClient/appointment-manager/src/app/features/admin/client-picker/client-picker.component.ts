@@ -17,6 +17,7 @@ import {
   computed, inject, input, output, signal
 } from '@angular/core';
 import { UsersService } from '../../../core/services/users.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { UserResponse } from '../../../core/models';
 
@@ -50,6 +51,8 @@ export class ClientPickerComponent implements AfterViewInit {
   readonly cleared = output<void>();
 
   readonly usersService = inject(UsersService);
+  readonly i18n         = inject(I18nService);
+  readonly t            = this.i18n.t;
 
   @ViewChild('searchInput') private searchInput?: ElementRef<HTMLInputElement>;
   @ViewChild('nameInput') private nameInput?: ElementRef<HTMLInputElement>;

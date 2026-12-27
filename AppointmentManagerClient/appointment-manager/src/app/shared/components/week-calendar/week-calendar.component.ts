@@ -2,21 +2,26 @@ import {
   Component, Input, Output, EventEmitter,
   ContentChild, TemplateRef, inject, signal, computed, OnInit
 , ChangeDetectionStrategy} from '@angular/core';
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { SpinnerComponent } from '../spinner/spinner.component';
 import { HebrewCalendarService } from '../../../core/services/hebrew-calendar.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { DateDisplayService } from '../../../core/i18n/date-display.service';
 import { buildWeekDays, WeekDayBase, WeekBuiltEvent } from '../../../core/utils/calendar.utils';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-week-calendar',
   standalone: true,
-  imports: [DatePipe, NgTemplateOutlet, SpinnerComponent],
+  imports: [NgTemplateOutlet, SpinnerComponent],
   templateUrl: './week-calendar.component.html',
   styleUrls: ['./week-calendar.component.css']
 })
 export class WeekCalendarComponent implements OnInit {
   private hebrewCalendar = inject(HebrewCalendarService);
+  readonly i18n = inject(I18nService);
+  readonly t = this.i18n.t;
+  readonly dates = inject(DateDisplayService);
 
   @Input() title       = '';
   @Input() subtitle    = '';
@@ -24,7 +29,7 @@ export class WeekCalendarComponent implements OnInit {
   @Input() hasAnyEvening = false;
   @Input() minWeek     = -Infinity;
   @Input() maxWeek     =  Infinity;
-  @Input() spinnerText = 'טוען...';
+  @Input() spinnerText = '';
   /** הסתרת עמודות שישי-שבת (ברירת מחדל: מוצגות, כמו בלוח של המנהלת) */
   @Input() hideWeekend = false;
   /** גובה מינימלי קטן יותר לשורות, כדי שבשבוע רגוע לא יישאר הרבה רווח ריק */
@@ -46,17 +51,20 @@ export class WeekCalendarComponent implements OnInit {
   weekOffset       = signal(0);
   internalWeekDays = signal<WeekDayBase[]>([]);
 
-  weekLabel = computed(() => {
+  /** טווח השבוע בלוח הראשי של השפה: עברי בעברית, לועזי באנגלית */
+  weekLabelMain = computed(() => {
     const d = this.internalWeekDays();
     if (!d.length) return '';
-    const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' };
-    return `${d[0].date.toLocaleDateString('he-IL', opts)} – ${d[6].date.toLocaleDateString('he-IL', opts)}`;
+    return `${this.dates.primary(d[0].date)} – ${this.dates.primary(d[6].date)}`;
   });
 
-  hebrewWeekLabel = computed(() => {
+  /** טווח השבוע בלוח השני: לועזי מלא בעברית ("27 בדצמבר – 2 בינואר"), עברי בתעתיק באנגלית */
+  weekLabelSub = computed(() => {
     const d = this.internalWeekDays();
     if (!d.length) return '';
-    return `${d[0].hebrewDate} – ${d[6].hebrewDate}`;
+    if (!this.i18n.isRtl()) return `${this.dates.hebrew(d[0].date)} – ${this.dates.hebrew(d[6].date)}`;
+    const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' };
+    return `${this.dates.gregorian(d[0].date, opts)} – ${this.dates.gregorian(d[6].date, opts)}`;
   });
 
   /** הימים שמוצגים בפועל, עם האינדקס המקורי (0–6) כדי שהתבניות של ההורה יישארו מסונכרנות */
@@ -110,7 +118,7 @@ export class WeekCalendarComponent implements OnInit {
   }
 
   private buildInternalWeek(): void {
-    const { days, weekStart, weekEnd } = buildWeekDays(this.weekOffset(), this.hebrewCalendar);
+    const { days, weekStart, weekEnd } = buildWeekDays(this.weekOffset(), this.hebrewCalendar, this.i18n.t().common.dayNames);
     this.internalWeekDays.set(days);
     this.weekBuilt.emit({ weekOffset: this.weekOffset(), days, weekStart, weekEnd });
   }

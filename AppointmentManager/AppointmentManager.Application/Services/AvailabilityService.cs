@@ -52,8 +52,7 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
     public async Task<Result<WeekStartTimesResponse>> GetWeekStartTimesAsync(DateTime weekStart, int durationMinutes, bool ignoreBookingCutoff = false)
     {
         if (!BookingRules.IsValidDuration(durationMinutes))
-            return Result.Failure<WeekStartTimesResponse>(Error.Validation("Duration.Invalid",
-                $"משך התור חייב להיות בין {BookingRules.MinDuration} ל-{BookingRules.MaxDuration} דקות, בקפיצות של {BookingRules.DurationStep}."));
+            return Result.Failure<WeekStartTimesResponse>(InvalidDuration);
 
         var settings = await GetCachedSettingsAsync();
         if (settings == null)
@@ -101,6 +100,18 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
     /// <summary>הטווח הארוך ביותר שאפשר לבקש בבת אחת: לוח חודש מלא הוא עד 6 שבועות (42 ימים).</summary>
     public const int MaxRangeDays = 42;
 
+    /// <summary>שגיאה: משך תור מחוץ לטווח או לא בקפיצות הנכונות. הערכים נשלחים ב-params לתרגום בלקוח</summary>
+    private static readonly Error InvalidDuration = Error.Validation(
+        "Duration.Invalid",
+        $"משך התור חייב להיות בין {BookingRules.MinDuration} ל-{BookingRules.MaxDuration} דקות, בקפיצות של {BookingRules.DurationStep}.",
+        new Dictionary<string, object> { ["min"] = BookingRules.MinDuration, ["max"] = BookingRules.MaxDuration, ["step"] = BookingRules.DurationStep });
+
+    /// <summary>שגיאה: טווח תאריכים לא תקין</summary>
+    private static readonly Error InvalidRange = Error.Validation(
+        "Range.Invalid",
+        $"הטווח חייב להיות בין יום אחד ל-{MaxRangeDays} ימים, ותאריך הסיום לא יכול להיות לפני תאריך ההתחלה.",
+        new Dictionary<string, object> { ["maxDays"] = MaxRangeDays });
+
     /// <summary>
     /// לכל יום בטווח: מצב ומספר השעות הפנויות למשך המבוקש - ללוח החודשי.
     /// שתי שאילתות לכל הטווח, ואותו חישוב בדיוק כמו בלוח השבועי (BuildDays).
@@ -108,14 +119,12 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
     public async Task<Result<List<DayAvailability>>> GetRangeAvailabilityAsync(DateTime from, DateTime to, int durationMinutes, bool ignoreBookingCutoff = false)
     {
         if (!BookingRules.IsValidDuration(durationMinutes))
-            return Result.Failure<List<DayAvailability>>(Error.Validation("Duration.Invalid",
-                $"משך התור חייב להיות בין {BookingRules.MinDuration} ל-{BookingRules.MaxDuration} דקות, בקפיצות של {BookingRules.DurationStep}."));
+            return Result.Failure<List<DayAvailability>>(InvalidDuration);
 
         var first = DateTimeHelpers.AsUtc(from.Date);
         var dayCount = (int)(to.Date - from.Date).TotalDays + 1;
         if (dayCount < 1 || dayCount > MaxRangeDays)
-            return Result.Failure<List<DayAvailability>>(Error.Validation("Range.Invalid",
-                $"הטווח חייב להיות בין יום אחד ל-{MaxRangeDays} ימים, ותאריך הסיום לא יכול להיות לפני תאריך ההתחלה."));
+            return Result.Failure<List<DayAvailability>>(InvalidRange);
 
         var settings = await GetCachedSettingsAsync();
         if (settings == null)
@@ -138,8 +147,7 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
         var first = DateTimeHelpers.AsUtc(from.Date);
         var dayCount = (int)(to.Date - from.Date).TotalDays + 1;
         if (dayCount < 1 || dayCount > MaxRangeDays)
-            return Result.Failure<List<DayLoad>>(Error.Validation("Range.Invalid",
-                $"הטווח חייב להיות בין יום אחד ל-{MaxRangeDays} ימים, ותאריך הסיום לא יכול להיות לפני תאריך ההתחלה."));
+            return Result.Failure<List<DayLoad>>(InvalidRange);
 
         var (shifts, apps) = await LoadRangeAsync(first, dayCount);
         var shiftsByDay = shifts.GroupBy(s => s.Date.Date).ToDictionary(g => g.Key, g => g.ToList());
@@ -167,8 +175,7 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
     public async Task<Result<List<StartTimeOption>>> GetNextStartTimesAsync(int durationMinutes, int count, bool ignoreBookingCutoff = false)
     {
         if (!BookingRules.IsValidDuration(durationMinutes))
-            return Result.Failure<List<StartTimeOption>>(Error.Validation("Duration.Invalid",
-                $"משך התור חייב להיות בין {BookingRules.MinDuration} ל-{BookingRules.MaxDuration} דקות, בקפיצות של {BookingRules.DurationStep}."));
+            return Result.Failure<List<StartTimeOption>>(InvalidDuration);
         if (count < 1 || count > 10)
             return Result.Failure<List<StartTimeOption>>(Error.Validation("Count.Invalid", "אפשר לבקש בין שעה אחת ל-10 שעות."));
 
@@ -360,8 +367,7 @@ public class AvailabilityService(IUnitOfWork unitOfWork, IMemoryCache cache) : I
         var first = DateTimeHelpers.AsUtc(from.Date);
         var dayCount = (int)(to.Date - from.Date).TotalDays + 1;
         if (dayCount < 1 || dayCount > MaxRangeDays)
-            return Result.Failure<List<AdminDay>>(Error.Validation("Range.Invalid",
-                $"הטווח חייב להיות בין יום אחד ל-{MaxRangeDays} ימים, ותאריך הסיום לא יכול להיות לפני תאריך ההתחלה."));
+            return Result.Failure<List<AdminDay>>(InvalidRange);
 
         var settings = await GetCachedSettingsAsync();
         if (settings == null)

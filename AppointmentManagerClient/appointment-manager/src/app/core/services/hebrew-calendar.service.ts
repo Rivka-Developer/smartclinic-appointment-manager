@@ -12,10 +12,16 @@
 // שתומך בלוח שנה עברי (ca-hebrew).
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { I18nService } from '../i18n/i18n.service';
+import { Dictionary } from '../i18n/he';
+
+/** מפתח של חג במילון (holidays) */
+type HolidayKey = keyof Dictionary['holidays'];
 
 @Injectable({ providedIn: 'root' })
 export class HebrewCalendarService {
+  private readonly i18n = inject(I18nService);
 
   /**
    * מעצב לתצוגה בעברית עם לוח שנה עברי.
@@ -182,7 +188,8 @@ export class HebrewCalendarService {
       const month     = monthRaw.toLowerCase().trim();    // חודש באותיות קטנות לנוחות השוואה
 
       if (!day || !month) return []; // נתונים חסרים – אין חגים
-      return this.lookup(month, day); // חיפוש החגים בטבלה
+      const names = this.i18n.t().holidays;
+      return this.lookup(month, day).map(key => names[key]); // שמות החגים בשפה הנוכחית
     } catch {
       return []; // שגיאה – מחזירים רשימה ריקה
     }
@@ -196,83 +203,83 @@ export class HebrewCalendarService {
    * @param day   – יום החודש (1–30)
    * @returns מערך שמות חגים בעברית
    */
-  private lookup(month: string, day: number): string[] {
-    const h: string[] = []; // רשימת החגים שנמצאו
+  private lookup(month: string, day: number): HolidayKey[] {
+    const h: HolidayKey[] = []; // רשימת החגים שנמצאו
 
     // ── תשרי (החודש הראשון של השנה האזרחית) ──
     if (month.startsWith('tishri') || month.startsWith('tishrei')) {
-      if (day === 1 || day === 2)              h.push('ראש השנה');
-      else if (day === 3)                      h.push('צום גדליה');
-      else if (day === 10)                     h.push('יום כיפור');
-      else if (day === 15)                     h.push('סוכות');
-      else if (day >= 16 && day <= 20)         h.push('חול המועד סוכות');
-      else if (day === 21)                     h.push('הושענא רבה');
-      else if (day === 22)                     h.push('שמיני עצרת / שמחת תורה');
+      if (day === 1 || day === 2)              h.push('roshHashanah');
+      else if (day === 3)                      h.push('tzomGedaliah');
+      else if (day === 10)                     h.push('yomKippur');
+      else if (day === 15)                     h.push('sukkot');
+      else if (day >= 16 && day <= 20)         h.push('cholHamoedSukkot');
+      else if (day === 21)                     h.push('hoshanaRabbah');
+      else if (day === 22)                     h.push('sheminiAtzeret');
     }
 
     // ── כסלו – חנוכה מתחילה ב-כ"ה ──
     else if (month.startsWith('kislev')) {
-      if (day >= 25) h.push('חנוכה'); // כ"ה כסלו עד סוף החודש
+      if (day >= 25) h.push('hanukkah'); // כ"ה כסלו עד סוף החודש
     }
 
     // ── טבת – חנוכה ממשיכה + צום עשרה בטבת ──
     else if (month.startsWith('tevet')) {
-      if (day <= 3)        h.push('חנוכה');       // ב'-ד' טבת (המשך חנוכה)
-      else if (day === 10) h.push('עשרה בטבת');   // צום
+      if (day <= 3)        h.push('hanukkah');       // ב'-ד' טבת (המשך חנוכה)
+      else if (day === 10) h.push('asaraBeTevet');   // צום
     }
 
     // ── שבט ──
     else if (month.startsWith('shevat') || month.startsWith('shvat')) {
-      if (day === 15) h.push('ט"ו בשבט'); // ראש השנה לאילנות
+      if (day === 15) h.push('tuBishvat'); // ראש השנה לאילנות
     }
 
     // ── אדר ב' (שנה מעוברת) – פורים חל בו ──
     // בדיקת 'ii' או '2' בשם מזהה שנה מעוברת
     else if (month.includes('ii') || month.includes('2')) {
-      if (day === 13)      h.push('תענית אסתר');
-      else if (day === 14) h.push('פורים');
-      else if (day === 15) h.push('שושן פורים');
+      if (day === 13)      h.push('taanitEsther');
+      else if (day === 14) h.push('purim');
+      else if (day === 15) h.push('shushanPurim');
     }
 
     // ── אדר (שנה רגילה) – לא אדר א' ──
     else if (month.startsWith('adar')) {
       if (!month.includes('i')) { // "adar" בלבד (לא "adari" = אדר א')
-        if (day === 13)      h.push('תענית אסתר');
-        else if (day === 14) h.push('פורים');
-        else if (day === 15) h.push('שושן פורים');
+        if (day === 13)      h.push('taanitEsther');
+        else if (day === 14) h.push('purim');
+        else if (day === 15) h.push('shushanPurim');
       }
     }
 
     // ── ניסן – פסח ויום השואה ──
     else if (month.startsWith('nisan')) {
-      if (day === 15)                  h.push('פסח');
-      else if (day >= 16 && day <= 20) h.push('חול המועד פסח');
-      else if (day === 21)             h.push('שביעי של פסח');
-      else if (day === 27)             h.push('יום השואה');
+      if (day === 15)                  h.push('pesach');
+      else if (day >= 16 && day <= 20) h.push('cholHamoedPesach');
+      else if (day === 21)             h.push('shviiShelPesach');
+      else if (day === 27)             h.push('yomHashoah');
     }
 
     // ── אייר – יום זיכרון, יום העצמאות, ל"ג בעומר, יום ירושלים ──
     else if (month.startsWith('iyar')) {
-      if (day === 4)       h.push('יום הזיכרון');
-      else if (day === 5)  h.push('יום העצמאות');
-      else if (day === 18) h.push('ל"ג בעומר');
-      else if (day === 28) h.push('יום ירושלים');
+      if (day === 4)       h.push('yomHazikaron');
+      else if (day === 5)  h.push('yomHaatzmaut');
+      else if (day === 18) h.push('lagBaomer');
+      else if (day === 28) h.push('yomYerushalayim');
     }
 
     // ── סיון – שבועות ──
     else if (month.startsWith('sivan')) {
-      if (day === 6) h.push('שבועות'); // חג מתן תורה
+      if (day === 6) h.push('shavuot'); // חג מתן תורה
     }
 
     // ── תמוז – צום יז בתמוז ──
     else if (month.startsWith('tamuz') || month.startsWith('tammuz')) {
-      if (day === 17) h.push('י"ז בתמוז'); // צום
+      if (day === 17) h.push('shivaAsarBeTammuz'); // צום
     }
 
     // ── אב – תשעה באב וטו באב ──
     else if (month === 'av' || month.startsWith('av ')) {
-      if (day === 9)       h.push('תשעה באב'); // צום (חורבן בית המקדש)
-      else if (day === 15) h.push('ט"ו באב');  // חג האהבה הישראלי
+      if (day === 9)       h.push('tishaBeAv'); // צום (חורבן בית המקדש)
+      else if (day === 15) h.push('tuBeAv');  // חג האהבה הישראלי
     }
 
     return h; // רשימת החגים שנמצאו (ריקה אם אין)

@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { SettingsService } from '../../../core/services/settings.service';
 import { SnackService } from '../../../core/services/snack.service';
 import { SystemSettingsDto } from '../../../core/models';
+import { I18nService } from '../../../core/i18n/i18n.service';
 import { SpinnerComponent } from '../../../shared/components/spinner/spinner.component';
 
 /** ערכי הטופס. שעת הערב בפורמט "HH:mm" של input[type=time] */
@@ -47,6 +48,8 @@ export class SettingsComponent implements OnInit {
   private settingsService = inject(SettingsService);
   private snack           = inject(SnackService);
   private destroyRef      = inject(DestroyRef);
+  readonly i18n           = inject(I18nService);
+  readonly t              = this.i18n.t;
 
   readonly limits = LIMITS;
 
@@ -73,17 +76,18 @@ export class SettingsComponent implements OnInit {
   readonly error = computed(() => {
     const f = this.form();
     if (!f) return null;
-    if (!f.businessName.trim()) return 'צריך למלא את שם העסק.';
-    if (f.businessName.trim().length > 100) return 'שם העסק ארוך מדי (עד 100 תווים).';
+    const msg = this.t().settings.invalid;
+    if (!f.businessName.trim()) return msg.nameRequired;
+    if (f.businessName.trim().length > 100) return msg.nameTooLong;
     if (f.adminContactEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.adminContactEmail.trim()))
-      return 'כתובת האימייל לא תקינה.';
-    if (!/^\d{2}:\d{2}$/.test(f.eveningStartTime)) return 'צריך לבחור שעת תחילת ערב.';
+      return msg.emailInvalid;
+    if (!/^\d{2}:\d{2}$/.test(f.eveningStartTime)) return msg.eveningRequired;
     if (!inRange(f.morningMaxDuration, LIMITS.maxDuration) || !inRange(f.eveningMaxDuration, LIMITS.maxDuration))
-      return 'משך תור מקסימלי צריך להיות בין 5 ל-120 דקות.';
-    if (f.morningMaxDuration % 5 || f.eveningMaxDuration % 5) return 'משך תור מקסימלי צריך להיות בקפיצות של 5 דקות.';
-    if (!inRange(f.bufferTime, LIMITS.bufferTime)) return 'ההפסקה בין תורים צריכה להיות בין 0 ל-60 דקות.';
-    if (!inRange(f.minGapSize, LIMITS.minGapSize)) return 'הרווח המינימלי צריך להיות בין 0 ל-120 דקות.';
-    if (!inRange(f.cancellationDeadlineHours, LIMITS.cancellation)) return 'זמן הביטול צריך להיות בין 0 ל-168 שעות.';
+      return msg.durationRange;
+    if (f.morningMaxDuration % 5 || f.eveningMaxDuration % 5) return msg.durationStep;
+    if (!inRange(f.bufferTime, LIMITS.bufferTime)) return msg.bufferRange;
+    if (!inRange(f.minGapSize, LIMITS.minGapSize)) return msg.minGapRange;
+    if (!inRange(f.cancellationDeadlineHours, LIMITS.cancellation)) return msg.cancelRange;
     return null;
   });
 
@@ -135,9 +139,9 @@ export class SettingsComponent implements OnInit {
         this.original.set(dto);
         this.form.set(toForm(dto));
         this.saving.set(false);
-        this.snack.success('ההגדרות נשמרו');
+        this.snack.success(this.t().settings.saved);
       },
-      error: () => { this.saving.set(false); this.snack.error('שגיאה בשמירת ההגדרות'); }
+      error: () => { this.saving.set(false); this.snack.error(this.t().settings.saveFailed); }
     });
   }
 

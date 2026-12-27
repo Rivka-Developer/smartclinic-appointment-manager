@@ -60,6 +60,7 @@ public class AuthService(IUnitOfWork uow, IConfiguration config, ILogger<AuthSer
         user.Email = request.Email;
         user.PasswordHash = BC.HashPassword(request.Password); // הצפנת הסיסמה - לא שומרים את הסיסמה המקורית!
         user.Role = UserRole.Client; // רישום עצמאי מקבל תפקיד Client (לא Admin)
+        ApplyLanguage(user, request.Language); // שפת הממשק בזמן ההרשמה
 
         // שמירה בפועל לבסיס הנתונים (EF עוקב אחרי הישות ומזהה את השינויים).
         // Role מוגדר כ-Concurrency Token: אם הרשמה מקבילה כבר שדרגה את הרשומה - נקבל Conflict ולא דריסה.
@@ -99,6 +100,10 @@ public class AuthService(IUnitOfWork uow, IConfiguration config, ILogger<AuthSer
         // PasswordHash == null אצל משתמשים שנרשמו רק דרך Google - אין להם סיסמה לאמת מולה.
         if (user == null || user.PasswordHash == null || !BC.Verify(request.Password, user.PasswordHash))
             return Result.Failure<AuthResponse>(AuthErrors.InvalidCredentials); // שגיאה כללית (לא מפרטים מה שגוי)
+
+        // שמירת שפת הממשק כשפה המועדפת (רק אם השתנתה)
+        if (ApplyLanguage(user, request.Language))
+            await uow.SaveChangesAsync();
 
         // יצירת Token
         var token = GenerateJwtToken(user);
@@ -160,16 +165,31 @@ public class AuthService(IUnitOfWork uow, IConfiguration config, ILogger<AuthSer
             return Result.Failure<AuthResponse>(AuthErrors.GoogleAccountNotFound);
         }
 
+        var changed = ApplyLanguage(user, request.Language); // שפת הממשק בזמן הכניסה
         if (user.GoogleId == null)
         {
             // משתמש קיים שנרשם עם סיסמה - קישור חשבון Google אליו.
             user.GoogleId = payload.Subject;
-            await uow.SaveChangesAsync();
+            changed = true;
         }
+        if (changed)
+            await uow.SaveChangesAsync(); // שמירה אחת לשני השינויים
 
         var token = GenerateJwtToken(user);
         var response = new AuthResponse(token, user.FullName, user.Role.ToString());
         return Result.Success(response);
+    }
+
+    /// <summary>
+    /// מעדכן את השפה המועדפת אם התקבלה שפה נתמכת ששונה מהשמורה.
+    /// מחזיר true אם היה שינוי (וצריך לשמור).
+    /// </summary>
+    private static bool ApplyLanguage(User user, string? language)
+    {
+        if (!Languages.IsSupported(language) || user.PreferredLanguage == language)
+            return false;
+        user.PreferredLanguage = language!;
+        return true;
     }
 
     /// <summary>
