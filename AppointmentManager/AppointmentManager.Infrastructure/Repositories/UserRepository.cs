@@ -114,6 +114,16 @@ namespace AppointmentManager.Infrastructure.Repositories
 
             if (user == null) return false;
 
+            // הצעות החלפה מפנות גם למשתמשת וגם לתורים שלה (Restrict) - חייבים למחוק אותן קודם,
+            // אחרת מחיקה של לקוחה שהשתמשה פעם בלוח ההחלפות נכשלת על מפתח זר.
+            var appointmentIds = user.Appointments.Select(a => a.Id).ToList();
+            var offers = await _context.SwapOffers
+                .Where(o => o.OfferedByClientId == id
+                         || o.AcceptedByClientId == id
+                         || appointmentIds.Contains(o.AppointmentId))
+                .ToListAsync();
+            _context.SwapOffers.RemoveRange(offers);
+
             _context.Appointments.RemoveRange(user.Appointments);
             _context.Users.Remove(user);
             return true;

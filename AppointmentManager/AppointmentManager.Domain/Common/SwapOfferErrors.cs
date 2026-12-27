@@ -35,6 +35,15 @@ namespace AppointmentManager.Domain.Common
         public static Error NotYourAppointment =>
             Error.Unauthorized("SwapOffer.NotYourAppointment", "תור זה אינו שלך.");
 
+        public static Error AppointmentCancelled =>
+            Error.Validation("SwapOffer.AppointmentCancelled", "התור בוטל ולכן אינו זמין עוד להעברה.");
+
+        public static Error InvalidTargetClient =>
+            Error.Validation("SwapOffer.InvalidTargetClient", "אפשר להעביר תור רק ללקוחה.");
+
+        public static Error SameClient =>
+            Error.Validation("SwapOffer.SameClient", "התור כבר שייך ללקוחה הזו.");
+
         public static Error TargetClientNotFound =>
             Error.NotFound("SwapOffer.TargetClientNotFound", "לקוחה היעד לא נמצאה.");
     }

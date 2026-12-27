@@ -41,22 +41,31 @@ namespace AppointmentManager.Api.Controllers
         [HttpPost("logout")]
         public IActionResult Logout()
         {
-            Response.Cookies.Delete("access_token");
+            // המחיקה חייבת לשאת את אותן הגדרות כמו היצירה: בייצור העוגייה היא SameSite=None; Secure,
+            // ודפדפן מתעלם מ-Set-Cookie של מחיקה בלי SameSite=None בתגובה cross-site - והמשתמשת נשארת מחוברת.
+            Response.Cookies.Delete("access_token", AuthCookieOptions());
             return NoContent();
         }
 
         private void SetAuthCookie(string token)
         {
+            var options = AuthCookieOptions();
+            options.Expires = DateTimeOffset.UtcNow.AddHours(2);
+            Response.Cookies.Append("access_token", token, options);
+        }
+
+        /// <summary>הגדרות עוגיית ה-JWT - משותפות ליצירה ולמחיקה.</summary>
+        private CookieOptions AuthCookieOptions()
+        {
             var isDev = env.IsDevelopment();
-            Response.Cookies.Append("access_token", token, new CookieOptions
+            return new CookieOptions
             {
                 HttpOnly = true,
                 Secure = !isDev,                          // Secure רק בייצור
                 // SameSite=None נדרש בייצור כי ה-Frontend (Static Web Apps) וה-API (App Service)
                 // יושבים על דומיינים שונים — קוקי Strict/Lax לא היה נשלח בבקשות cross-site
-                SameSite = isDev ? SameSiteMode.Lax : SameSiteMode.None,
-                Expires = DateTimeOffset.UtcNow.AddHours(2)
-            });
+                SameSite = isDev ? SameSiteMode.Lax : SameSiteMode.None
+            };
         }
     }
 }

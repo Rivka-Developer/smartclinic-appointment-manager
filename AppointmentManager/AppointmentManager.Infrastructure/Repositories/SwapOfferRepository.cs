@@ -29,6 +29,7 @@ namespace AppointmentManager.Infrastructure.Repositories
 
             return await _context.SwapOffers
                 .Where(o => o.Status == SwapOfferStatus.Active
+                         && o.Appointment.Status == AppointmentStatus.Scheduled // תור שבוטל לא מוצג בלוח
                          && o.Appointment.StartTime > now
                          && o.Appointment.StartTime <= ceiling)
                 .Include(o => o.Appointment)
