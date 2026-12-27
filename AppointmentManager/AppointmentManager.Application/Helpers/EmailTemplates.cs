@@ -366,6 +366,47 @@ public static class EmailTemplates
         return new(t.SwapSubject, Wrap(t.SwapTitle, content, businessName, t));
     }
 
+    // ── הודעה כללית דחופה לכל הלקוחות ─────────────────────────────────────
+
+    /// <summary>
+    /// מייל של הודעה כללית. הכותרת והתוכן נכתבו ע"י המנהלת ונשלחים כמו שהם
+    /// (בשפה שבה נכתבו); המעטפת – ברכה, תוויות וכפתור – בשפת הנמענת.
+    /// siteUrl = כתובת האתר לכפתור "לאתר", או null כדי לא להציג כפתור.
+    /// </summary>
+    public static EmailMessage Announcement(string fullName, string title, string body, string businessName, string? siteUrl, string? lang)
+    {
+        var t = For(lang);
+        string side = t.Rtl ? "right" : "left";
+        string label = t.Rtl ? "הודעה חשובה" : "Important notice";
+        string button = t.Rtl ? "לאתר" : "Go to the site";
+
+        // שבירות שורה בתוכן נשמרות – אחרי הקידוד, כדי שלא יוזרק HTML
+        string bodyHtml = Enc(body).Replace("\r\n", "\n").Replace("\n", "<br>");
+
+        string link = string.IsNullOrWhiteSpace(siteUrl)
+            ? string.Empty
+            : $"""
+              <p style="margin:0;text-align:center;">
+                <a href="{Enc(siteUrl)}" style="display:inline-block;background:#1e3a5f;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:10px;font-weight:600;font-size:15px;">{button}</a>
+              </p>
+              """;
+
+        string content = $"""
+            <p style="color:#111827;font-size:17px;margin:0 0 20px;">{string.Format(t.Greeting, Enc(fullName))}</p>
+
+            <div style="background:#fef2f2;border:1px solid #fecaca;border-{side}:4px solid #dc2626;border-radius:10px;padding:20px 24px;margin-bottom:24px;">
+              <p style="color:#b91c1c;font-size:12px;font-weight:700;margin:0 0 6px;letter-spacing:0.3px;">{label}</p>
+              <p style="color:#111827;font-size:18px;font-weight:700;margin:0 0 10px;">{Enc(title)}</p>
+              <p style="color:#374151;font-size:15px;line-height:1.7;margin:0;">{bodyHtml}</p>
+            </div>
+
+            {link}
+            """;
+
+        string subject = $"{label}: {title} - {businessName}";
+        return new(subject, Wrap(Enc(title), content, businessName, t));
+    }
+
     // ── דו"ח יומי למנהל ────────────────────────────────────────────────────
 
     public static EmailMessage AdminDailyReport(DateTime tomorrow, List<AppointmentReportRow> rows, string businessName, string? lang)

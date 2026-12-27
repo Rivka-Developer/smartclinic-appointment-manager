@@ -37,6 +37,9 @@ namespace AppointmentManager.Domain.Interfaces
         /// <summary>Repository לגישה להצעות החלפת תורים</summary>
         ISwapOfferRepository SwapOffers { get; }
 
+        /// <summary>Repository לגישה להודעות הכלליות</summary>
+        IAnnouncementRepository Announcements { get; }
+
         // --- ניהול עסקאות (Transactions) ---
 
         /// <summary>

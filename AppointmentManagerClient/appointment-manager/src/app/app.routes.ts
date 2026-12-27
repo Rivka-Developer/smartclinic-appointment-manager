@@ -114,6 +114,11 @@ export const routes: Routes = [
         path: 'swap-management',
         loadComponent: () => import('./features/admin/swap-management/swap-management.component')
           .then(m => m.SwapManagementComponent) // ניהול העברות תורים
+      },
+      {
+        path: 'announcements',
+        loadComponent: () => import('./features/admin/announcements/announcements.component')
+          .then(m => m.AnnouncementsComponent) // הודעות כלליות לכל הלקוחות
       }
     ]
   },

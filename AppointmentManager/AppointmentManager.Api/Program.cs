@@ -88,6 +88,8 @@ builder.Services.AddScoped<IChatBotService, ChatBotService>();
 builder.Services.AddScoped<IFeedbackService, FeedbackService>(); // פניות מפס "האתר בהרצה"
 builder.Services.AddScoped<ISwapOfferRepository, SwapOfferRepository>();
 builder.Services.AddScoped<ISwapOfferService, SwapOfferService>();
+builder.Services.AddScoped<IAnnouncementService, AnnouncementService>(); // הודעות כלליות ללקוחות
+builder.Services.AddScoped<IAnnouncementEmailQueue, AppointmentManager.Api.Services.HangfireAnnouncementEmailQueue>();
 
 // ===== 4. Memory Cache =====
 builder.Services.AddMemoryCache();
@@ -260,8 +262,9 @@ builder.Services.AddRateLimiter(options =>
 // האחסון הפנימי של Hangfire (תור, היסטוריה, רישום שרתים) יושב בזיכרון ולא ב-PostgreSQL.
 // הסיבה: אחסון ב-DB גורם ל-Hangfire לדגום את בסיס הנתונים כל ~15 שניות גם כשאין עבודה,
 // מה שמונע מ-Neon להיכנס ל-autosuspend ומחייב שעות compute מסביב לשעון.
-// אין בפרויקט עבודות חד-פעמיות (BackgroundJob.Enqueue), ושתי המשימות המחזוריות
-// נרשמות מחדש בכל עליית שרת, ולכן לא נאבד מצב משמעותי.
+// המשימות המחזוריות נרשמות מחדש בכל עליית שרת. המשימה החד-פעמית היחידה – שליחת
+// הודעה כללית במייל – שומרת את ההתקדמות שלה בטבלת Announcements, ומתחדשת בעליית
+// השרת (ResumePendingEmailsAsync), ולכן לא נאבד מצב משמעותי.
 builder.Services.AddHangfire(configuration => configuration
     .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
     .UseSimpleAssemblyNameTypeSerializer()
@@ -374,6 +377,9 @@ using (var scope = app.Services.CreateScope())
             TimeZone = israelTimeZone,
             MisfireHandling = MisfireHandlingMode.Ignorable
         });
+
+    // שליחות של הודעות כלליות שנקטעו כשהשרת כבה – ממשיכות מהנקודה שנשמרה
+    await scope.ServiceProvider.GetRequiredService<IAnnouncementService>().ResumePendingEmailsAsync();
 }
 
 // ===== הפעלת השרת =====

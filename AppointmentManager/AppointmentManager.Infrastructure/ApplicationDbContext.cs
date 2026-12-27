@@ -48,6 +48,9 @@ namespace AppointmentManager.Infrastructure
         /// <summary>טבלת הצעות החלפת תורים - SwapOffers</summary>
         public DbSet<SwapOffer> SwapOffers { get; set; } = default!;
 
+        /// <summary>טבלת ההודעות הכלליות - Announcements</summary>
+        public DbSet<Announcement> Announcements { get; set; } = default!;
+
         /// <summary>
         /// נקרא אוטומטית על ידי EF Core בעת בניית המודל.
         /// כאן מגדירים: מפתחות ראשיים, קשרים, אינדקסים, ואילוצים.
@@ -155,6 +158,21 @@ namespace AppointmentManager.Infrastructure
                       .HasFilter("\"Status\" = 0");
 
                 entity.HasIndex(o => o.Status);
+            });
+
+            // --- הגדרות טבלת Announcements ---
+            modelBuilder.Entity<Announcement>(entity =>
+            {
+                entity.HasKey(a => a.Id);
+
+                entity.Property(a => a.Title).IsRequired().HasMaxLength(120);
+                entity.Property(a => a.Body).IsRequired().HasMaxLength(2000);
+
+                // Concurrency Token: שתי לחיצות במקביל על "שליחה במייל" לא יתחילו שתי שליחות –
+                // השנייה תיכשל כי הסטטוס כבר השתנה מאז שנקרא.
+                entity.Property(a => a.EmailStatus).IsConcurrencyToken();
+
+                entity.HasIndex(a => a.EmailStatus);
             });
         }
     }

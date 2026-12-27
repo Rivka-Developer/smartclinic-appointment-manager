@@ -69,4 +69,19 @@ namespace AppointmentManager.Domain
         /// <summary>הצעה שבוטלה על ידי המציעה.</summary>
         Cancelled = 2
     }
+
+    /// <summary>
+    /// מצב שליחת הודעה כללית במייל.
+    /// </summary>
+    public enum AnnouncementEmailStatus
+    {
+        /// <summary>ההודעה מוצגת רק באתר – לא נשלחה במייל.</summary>
+        None = 0,
+
+        /// <summary>השליחה במייל רצה כרגע ברקע.</summary>
+        Sending = 1,
+
+        /// <summary>השליחה הסתיימה (ייתכן שחלק מהמיילים נכשלו, ראה EmailFailedCount).</summary>
+        Sent = 2
+    }
 }

@@ -41,6 +41,9 @@ namespace AppointmentManager.Infrastructure.Repositories
         /// <summary>Repository לניהול הצעות החלפת תורים</summary>
         public ISwapOfferRepository SwapOffers { get; }
 
+        /// <summary>Repository לניהול הודעות כלליות</summary>
+        public IAnnouncementRepository Announcements { get; }
+
         /// <summary>
         /// קונסטרקטור - יוצר את כל ה-Repositories עם אותו DbContext.
         /// שיתוף DbContext אחד = שיתוף אותו חיבור לבסיס הנתונים → עסקה אחת מקיפה הכל.
@@ -53,6 +56,7 @@ namespace AppointmentManager.Infrastructure.Repositories
             Settings = new SettingsRepository(context);          // יוצר Repository להגדרות
             Users = new UserRepository(context);                 // יוצר Repository למשתמשים
             SwapOffers = new SwapOfferRepository(context);       // יוצר Repository להצעות החלפה
+            Announcements = new AnnouncementRepository(context); // יוצר Repository להודעות כלליות
         }
 
         /// <summary>
