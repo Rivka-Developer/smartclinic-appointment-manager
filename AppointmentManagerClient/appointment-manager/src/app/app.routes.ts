@@ -37,6 +37,13 @@ export const routes: Routes = [
       .then(m => m.RegisterComponent)
   },
 
+  // ── עמודים ציבוריים (נגישים לכולם, גם בלי כניסה) ──────────────────────
+  {
+    path: 'privacy',
+    loadComponent: () => import('./features/legal/privacy/privacy.component')
+      .then(m => m.PrivacyComponent) // מדיניות פרטיות
+  },
+
   // ── נתיבי לקוח (דורשים כניסה) ──────────────────────────────────────────
   {
     path: 'client',

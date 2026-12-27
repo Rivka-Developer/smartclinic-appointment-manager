@@ -1,0 +1,91 @@
+<!-- src/app/features/legal/privacy/privacy.component.html -->
+<!-- עמוד מדיניות פרטיות – ציבורי -->
+
+<div class="policy-page">
+  <div class="policy-card card">
+
+    <div class="policy-header">
+      <h1 class="policy-title">מדיניות פרטיות</h1>
+      <p class="policy-subtitle">{{ businessName }} · עודכן לאחרונה: {{ lastUpdated }}</p>
+    </div>
+
+    <div class="policy-body">
+
+      <section class="policy-section">
+        <h2 class="section-heading">
+          <span class="section-num">1</span>
+          איזה מידע נאסף
+        </h2>
+        <ul class="policy-list">
+          <li>פרטים שמסרת בהרשמה: שם מלא, מספר טלפון וכתובת אימייל.</li>
+          <li>סיסמה – נשמרת מוצפנת בלבד, ואיש אינו יכול לראות אותה.</li>
+          <li>בכניסה עם Google: השם, כתובת האימייל ומזהה החשבון שמסרה Google.</li>
+          <li>פרטי התורים שקבעת, ביטלת או העברת.</li>
+          <li>הודעות שנכתבות לעוזר הדיגיטלי (הצ'אט).</li>
+        </ul>
+      </section>
+
+      <section class="policy-section">
+        <h2 class="section-heading">
+          <span class="section-num">2</span>
+          למה המידע משמש
+        </h2>
+        <ul class="policy-list">
+          <li>ניהול התורים: קביעה, ביטול והעברה של תורים.</li>
+          <li>שליחת אישורים ותזכורות לתורים באימייל.</li>
+          <li>יצירת קשר בנוגע לתורים שלך.</li>
+          <li>המידע אינו משמש לפרסום, ואינו נמכר או מועבר לגורם אחר לשם כך.</li>
+        </ul>
+      </section>
+
+      <section class="policy-section">
+        <h2 class="section-heading">
+          <span class="section-num">3</span>
+          מי רואה את המידע
+        </h2>
+        <ul class="policy-list">
+          <li>בעלת העסק בלבד, לצורך ניהול התורים.</li>
+          <li>לקוחות אחרות לא רואות את הטלפון או האימייל שלך. אם פרסמת תור בלוח העברת התורים, מוצגים בו מועד התור ושמך.</li>
+          <li>
+            המידע נשמר אצל ספקי שירות שמפעילים את המערכת, שחלקם נמצאים מחוץ לישראל:
+            אחסון השרת ומסד הנתונים (Render, Neon), שליחת אימיילים (Google)
+            והעוזר הדיגיטלי (Google Gemini – רק תוכן ההודעות שנכתבות בצ'אט).
+          </li>
+        </ul>
+      </section>
+
+      <section class="policy-section">
+        <h2 class="section-heading">
+          <span class="section-num">4</span>
+          אבטחה ושמירת מידע
+        </h2>
+        <ul class="policy-list">
+          <li>החיבור למערכת מוצפן (HTTPS), והגישה למידע מוגבלת בהרשאות.</li>
+          <li>המידע נשמר כל עוד החשבון פעיל, או עד שתבקשי למחוק אותו.</li>
+        </ul>
+      </section>
+
+      <section class="policy-section">
+        <h2 class="section-heading">
+          <span class="section-num">5</span>
+          הזכויות שלך
+        </h2>
+        <ul class="policy-list">
+          <li>לעיין במידע שנשמר עלייך.</li>
+          <li>לבקש לתקן מידע שגוי.</li>
+          <li>לבקש למחוק את החשבון ואת המידע שנשמר עלייך.</li>
+          <li>
+            לכל בקשה ניתן לפנות אל {{ businessName }} באימייל:
+            <strong dir="ltr">{{ contactEmail }}</strong>
+          </li>
+        </ul>
+      </section>
+
+    </div>
+
+    <div class="policy-actions">
+      <button class="btn btn-primary" (click)="back()">חזרה</button>
+    </div>
+
+  </div>
+</div>
