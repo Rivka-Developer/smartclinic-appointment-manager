@@ -61,7 +61,7 @@ export const en: Dictionary = {
     publishConfirm: 'Confirm and offer',
     swapTitle: 'Book from open slots',
     swapWarningTitle: 'This appointment cannot be cancelled once booked',
-    swapWarning: 'This appointment is less than 24 hours away. The cancellation policy does not apply, and a <strong>full cancellation fee</strong> will be charged if you do not come.',
+    swapWarning: 'This appointment is less than {{hours}} hours away, so it cannot be cancelled. If you do not come, you will be charged <strong>50% of the treatment price</strong>.',
     swapConfirm: 'I understand, book it'
   },
   monthPicker: {

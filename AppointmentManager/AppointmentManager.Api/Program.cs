@@ -353,8 +353,9 @@ using (var scope = app.Services.CreateScope())
     var recurringJobManager = scope.ServiceProvider.GetRequiredService<IRecurringJobManager>();
 
     // משימה 1: תזכורות תורים - כל 4 שעות
-    // חלון התזכורת ב-SendAppointmentRemindersAsync הוא 8 שעות (20-28 שעות מראש),
-    // ולכן מרווח של 4 שעות מבטיח כיסוי רציף עם חפיפה - אף תור לא נופל בין הסדקים.
+    // חלון התזכורת ב-SendAppointmentRemindersAsync הוא 8 שעות, שמתחילות ברגע שנסגר הביטול
+    // (עם 24 שעות: 16-24 שעות מראש). מרווח של 4 שעות מבטיח כיסוי רציף עם חפיפה -
+    // אף תור לא נופל בין הסדקים, והתזכורת לא יוצאת כשעוד אפשר לבטל.
     // ריצה כל שעה הייתה בודקת כל תור 8 פעמים לחינם, ומעירה את Neon 24 פעמים ביום.
     recurringJobManager.AddOrUpdate<IBackgroundJobService>(
         "appointment-reminders",                     // שם המשימה (מזהה ייחודי)

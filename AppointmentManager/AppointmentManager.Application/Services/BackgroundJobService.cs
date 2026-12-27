@@ -25,8 +25,16 @@ namespace AppointmentManager.Application.Services;
 public class BackgroundJobService(IServiceScopeFactory scopeFactory, ILogger<BackgroundJobService> logger) : IBackgroundJobService
 {
     /// <summary>
-    /// שולח תזכורות אימייל ללקוחות עם תורים מחר.
-    /// מופעלת פעם בשעה על ידי Hangfire.
+    /// רוחב חלון התזכורת בשעות. כפול ממרווח ההרצה של הג'וב (כל 4 שעות, ראו Program.cs),
+    /// כדי שגם אם הרצה אחת נופלת, התור ייתפס בהרצה הבאה.
+    /// </summary>
+    private const int ReminderWindowHours = 8;
+
+    /// <summary>
+    /// שולח תזכורות אימייל ללקוחות עם תורים קרובים.
+    /// מופעלת כל 4 שעות על ידי Hangfire.
+    /// התזכורת נשלחת רק אחרי שנסגרה האפשרות לבטל (CancellationDeadlineHours),
+    /// כדי שהיא תזכיר להגיע – ולא תזמין ביטול של הרגע האחרון.
     /// </summary>
     public async Task SendAppointmentRemindersAsync()
     {
@@ -37,10 +45,18 @@ public class BackgroundJobService(IServiceScopeFactory scopeFactory, ILogger<Bac
         var uow = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
         var emailService = scope.ServiceProvider.GetRequiredService<IEmailService>();
 
-        // חלון תזכורת: תורים שמתחילים בין 20 ל-28 שעות מעכשיו (~24 שעות לפני התור)
+        var settings = await uow.Settings.GetSettingsAsync();
+        string businessName = settings?.BusinessName ?? "SmartClinic";
+        int deadlineHours = settings?.CancellationDeadlineHours ?? 24;
+
+        // חלון תזכורת: 8 שעות שמתחילות ברגע שנסגר הביטול.
+        // עם 24 שעות: תורים שמתחילים בעוד 16 עד 24 שעות. כבר אי אפשר לבטל אותם
+        // (הביטול נחסם כשנותרו פחות מ-deadlineHours), והג'וב רץ כל 4 שעות,
+        // כך שכל תור נכנס לחלון לפחות פעם אחת ומקבל תזכורת 20–24 שעות לפניו
+        // (ReminderSentAt מונע שליחה כפולה כשהוא נכנס לחלון פעמיים).
         var now = IsraelClock.Now;
-        var windowStart = now.AddHours(20);
-        var windowEnd = now.AddHours(28);
+        var windowEnd = now.AddHours(deadlineHours);
+        var windowStart = now.AddHours(Math.Max(0, deadlineHours - ReminderWindowHours));
 
         var appointments = await uow.Appointments.GetActiveAppointmentsByTimeRangeAsync(windowStart, windowEnd);
 
@@ -57,8 +73,6 @@ public class BackgroundJobService(IServiceScopeFactory scopeFactory, ILogger<Bac
 
             try
             {
-                var settings = await uow.Settings.GetSettingsAsync();
-                string businessName = settings?.BusinessName ?? "SmartClinic";
                 var email = EmailTemplates.AppointmentReminder(app.Client.FullName, app.StartTime, businessName, app.Client.PreferredLanguage);
 
                 await emailService.SendEmailAsync(app.Client.Email, email.Subject, email.Body);

@@ -41,7 +41,7 @@ public static class EmailTemplates
         string ConfirmSubject,
         string ConfirmTitle,
         string ConfirmLead,
-        string ConfirmFooter,
+        string ConfirmFooter,     // {0} = שעות עד סגירת אפשרות הביטול
         // ביטול
         string CancelSubject,
         string CancelTitle,
@@ -84,15 +84,15 @@ public static class EmailTemplates
         ConfirmSubject: "אישור קביעת תור - SmartClinic",
         ConfirmTitle: "אישור קביעת תור",
         ConfirmLead: "תורך <strong>נקבע בהצלחה</strong> — אנו מצפים לראותך!",
-        ConfirmFooter: "לביטול או שינוי תור, אנא היכנס/י למערכת.",
+        ConfirmFooter: "שימי לב: ביטול פחות מ-{0} שעות לפני התור, או אי-הגעה, כרוכים בתשלום של 50% מעלות הטיפול.",
         CancelSubject: "ביטול תור - SmartClinic",
         CancelTitle: "ביטול תור",
         CancelLead: "תורך <strong>בוטל</strong> — נשמח לראותך בפעם אחרת.",
         CancelFooter: "לקביעת תור חדש, אנא היכנס/י למערכת.",
         ReminderSubject: "תזכורת לתור ב-SmartClinic",
-        ReminderTitle: "תזכורת לתור מחר",
-        ReminderLead: "תזכורת: יש לך <strong>תור מחר</strong> — אנו מצפים לראותך!",
-        ReminderFooter: "לביטול, אנא היכנס/י למערכת בהקדם האפשרי.",
+        ReminderTitle: "תזכורת לתור שלך",
+        ReminderLead: "תזכורת: יש לך <strong>תור קרוב</strong> — אנו מצפים לראותך!",
+        ReminderFooter: "לא תוכלי להגיע? אפשר להציע את התור ללקוחה אחרת ב\"תורים פנויים\" במערכת.",
         SwapSubject: "העברת תור בהצלחה - SmartClinic",
         SwapTitle: "העברת תור",
         SwapLead: "תורך <strong>הועבר בהצלחה</strong> ללקוחה אחרת — אינך צריכה להגיע.",
@@ -123,15 +123,15 @@ public static class EmailTemplates
         ConfirmSubject: "Appointment confirmed - SmartClinic",
         ConfirmTitle: "Appointment confirmed",
         ConfirmLead: "Your appointment was <strong>booked successfully</strong> — we look forward to seeing you!",
-        ConfirmFooter: "To cancel or change your appointment, please log in to the system.",
+        ConfirmFooter: "Please note: cancelling less than {0} hours before the appointment, or not showing up, incurs a charge of 50% of the treatment price.",
         CancelSubject: "Appointment cancelled - SmartClinic",
         CancelTitle: "Appointment cancelled",
         CancelLead: "Your appointment was <strong>cancelled</strong> — we hope to see you another time.",
         CancelFooter: "To book a new appointment, please log in to the system.",
         ReminderSubject: "Appointment reminder - SmartClinic",
-        ReminderTitle: "Reminder: your appointment is tomorrow",
-        ReminderLead: "Reminder: you have an <strong>appointment tomorrow</strong> — we look forward to seeing you!",
-        ReminderFooter: "To cancel, please log in to the system as soon as possible.",
+        ReminderTitle: "Reminder: your upcoming appointment",
+        ReminderLead: "Reminder: you have an <strong>upcoming appointment</strong> — we look forward to seeing you!",
+        ReminderFooter: "Can't make it? You can offer your appointment to another client under \"Open slots\" in the system.",
         SwapSubject: "Appointment transferred - SmartClinic",
         SwapTitle: "Appointment transferred",
         SwapLead: "Your appointment was <strong>transferred</strong> to another client — you do not need to come.",
@@ -325,12 +325,17 @@ public static class EmailTemplates
 
     // ── אישור קביעת תור ────────────────────────────────────────────────────
 
-    public static EmailMessage BookingConfirmation(string fullName, DateTime startTime, int durationMinutes, string businessName, string? lang)
+    /// <summary>
+    /// מייל אישור קביעת תור. השורה התחתונה מציגה את מדיניות הביטול והאי-הגעה,
+    /// לפי מספר השעות שמוגדר ב-SystemSettings (CancellationDeadlineHours).
+    /// </summary>
+    public static EmailMessage BookingConfirmation(string fullName, DateTime startTime, int durationMinutes, int cancellationDeadlineHours, string businessName, string? lang)
     {
         var t = For(lang);
         string rows = DateTimeRows(startTime, t) +
                       InfoRow(t.DurationLabel, string.Format(t.Minutes, durationMinutes));
-        string content = ClientBody(t, fullName, t.ConfirmLead, "#10b981", rows, t.ConfirmFooter);
+        string footer = string.Format(t.ConfirmFooter, cancellationDeadlineHours);
+        string content = ClientBody(t, fullName, t.ConfirmLead, "#10b981", rows, footer);
         return new(t.ConfirmSubject, Wrap(t.ConfirmTitle, content, businessName, t));
     }
 

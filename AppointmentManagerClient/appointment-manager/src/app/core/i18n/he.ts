@@ -69,7 +69,7 @@ export const he = {
     publishConfirm: 'מאשרת ומפרסמת',
     swapTitle: 'קביעת תור מלוח הפנויים',
     swapWarningTitle: 'לא ניתן לבטל תור זה לאחר הקביעה',
-    swapWarning: 'תור זה מתקיים תוך פחות מ-24 שעות — מדיניות הביטול אינה חלה עליו וייגבה <strong>קנס ביטול מלא</strong> אם לא תגיעי.',
+    swapWarning: 'תור זה מתקיים בעוד פחות מ-{{hours}} שעות, ולכן לא ניתן לבטל אותו. אם לא תגיעי, תחויבי ב-<strong>50% מעלות הטיפול</strong>.',
     swapConfirm: 'הבנתי, קבלי את התור'
   },
   monthPicker: {
