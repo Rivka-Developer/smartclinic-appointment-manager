@@ -82,6 +82,11 @@ namespace AppointmentManager.Infrastructure.Repositories
                 // המרת שגיאת EF לשגיאת הדומיין שלנו (ידועה לכל השכבות)
                 throw new ConcurrencyConflictException("A concurrency conflict occurred while saving changes.", ex);
             }
+            catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.SerializationFailure })
+            {
+                // בעסקת RepeatableRead: שורה שקראנו עודכנה במקביל ע"י עסקה אחרת (40001) - זו התנגשות, לא תקלה
+                throw new ConcurrencyConflictException("A serialization failure occurred while saving changes.", ex);
+            }
             catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
             {
                 // ערך כפול באינדקס ייחודי (23505) - שתי בקשות במקביל עברו את בדיקת הכפילות בקוד
@@ -107,12 +112,33 @@ namespace AppointmentManager.Infrastructure.Repositories
         /// </summary>
         public async Task CommitAsync()
         {
-            if (_currentTransaction != null)
+            if (_currentTransaction == null) return;
+            try
             {
                 await _currentTransaction.CommitAsync(); // אישור סופי
-                await _currentTransaction.DisposeAsync(); // שחרור משאבים
-                _currentTransaction = null;              // איפוס
             }
+            catch (Npgsql.PostgresException ex) when (ex.SqlState == Npgsql.PostgresErrorCodes.SerializationFailure)
+            {
+                throw new ConcurrencyConflictException("A serialization failure occurred while committing.", ex);
+            }
+            finally
+            {
+                // גם אם ה-Commit נכשל העסקה כבר הסתיימה - איפוס כדי ש-RollbackAsync שאחריו לא ינסה שוב
+                await _currentTransaction.DisposeAsync();
+                _currentTransaction = null;
+            }
+        }
+
+        /// <summary>מרחב מפתחות לנעילות הזמנה, כדי שלא יתנגשו בנעילות אחרות שאולי יתווספו בעתיד.</summary>
+        private const long BookingLockNamespace = 1_000_000_000L;
+
+        /// <summary>
+        /// נעילת advisory של Postgres על יום התור (מפתח = yyyyMMdd), עד סוף העסקה.
+        /// </summary>
+        public async Task LockBookingDayAsync(DateTime date)
+        {
+            long key = BookingLockNamespace + date.Year * 10000L + date.Month * 100L + date.Day;
+            await _context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({key})");
         }
 
         /// <summary>

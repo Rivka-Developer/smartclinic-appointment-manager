@@ -62,5 +62,12 @@ namespace AppointmentManager.Domain.Interfaces
         /// יזרוק ConcurrencyConflictException אם יש התנגשות במקביל.
         /// </summary>
         Task SaveChangesAsync();
+
+        /// <summary>
+        /// נועל את יום התור עד סוף העסקה הפתוחה, כך ששתי הזמנות לאותו יום
+        /// עוברות את בדיקת הזמינות אחת אחרי השנייה ולא במקביל (מונע תורים חופפים).
+        /// חייב להיקרא בתוך עסקה פתוחה - הנעילה משתחררת ב-Commit/Rollback.
+        /// </summary>
+        Task LockBookingDayAsync(DateTime date);
     }
 }

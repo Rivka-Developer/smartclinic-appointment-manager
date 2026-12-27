@@ -37,6 +37,11 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
                  "Conflict",
                  "התנגשות בעדכון – הנתונים עודכנו על ידי תהליך אחר."),
 
+            UniqueConstraintViolationException =>
+                (StatusCodes.Status409Conflict,
+                 "Conflict",
+                 "הפריט כבר נוצר במקביל על ידי פעולה אחרת. אנא רענני ונסי שנית."),
+
             UnauthorizedAccessException =>
                 (StatusCodes.Status401Unauthorized,
                  "Unauthorized",

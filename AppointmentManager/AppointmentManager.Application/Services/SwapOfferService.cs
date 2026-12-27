@@ -123,6 +123,12 @@ public class SwapOfferService(
                 return Result.Failure(SwapOfferErrors.AppointmentExpired);
             }
 
+            if (appointment.Status != AppointmentStatus.Scheduled)
+            {
+                await uow.RollbackAsync();
+                return Result.Failure(SwapOfferErrors.AppointmentCancelled);
+            }
+
             // העברת בעלות
             var previousClientId = appointment.ClientId;
             appointment.ClientId = acceptingClientId;
@@ -241,6 +247,9 @@ public class SwapOfferService(
         if (targetClient == null)
             return Result.Failure(SwapOfferErrors.TargetClientNotFound);
 
+        if (targetClient.Role is not (UserRole.Client or UserRole.ManagedClient))
+            return Result.Failure(SwapOfferErrors.InvalidTargetClient);
+
         await uow.BeginTransactionAsync(IsolationLevel.RepeatableRead);
         try
         {
@@ -253,6 +262,18 @@ public class SwapOfferService(
             {
                 await uow.RollbackAsync();
                 return Result.Failure(SwapOfferErrors.AppointmentExpired);
+            }
+
+            if (appointment.Status != AppointmentStatus.Scheduled)
+            {
+                await uow.RollbackAsync();
+                return Result.Failure(SwapOfferErrors.AppointmentCancelled);
+            }
+
+            if (appointment.ClientId == targetClientId)
+            {
+                await uow.RollbackAsync();
+                return Result.Failure(SwapOfferErrors.SameClient);
             }
 
             var previousClientId  = appointment.ClientId;

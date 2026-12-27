@@ -69,6 +69,10 @@ namespace AppointmentManager.Domain.Common
         /// שגיאה: חיפוש תור לפי מזהה לא הניב תוצאה.
         /// HTTP 404 Not Found.
         /// </summary>
+        public static Error InvalidDuration => Error.Validation("Appointment.InvalidDuration", "משך התור חייב להיות לפחות 5 דקות, בקפיצות של 5 דקות.");
+
+        public static Error SlotTaken => Error.Conflict("Appointment.SlotTaken", "התור נתפס על ידי משתמש אחר.");
+
         public static Error NotFound => Error.NotFound("Appointment.NotFound", "התור המבוקש לא נמצא.");
 
         /// <summary>

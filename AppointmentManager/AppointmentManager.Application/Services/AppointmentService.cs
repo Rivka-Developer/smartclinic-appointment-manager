@@ -65,7 +65,14 @@ public class AppointmentService(
         {
             await uow.RollbackAsync();
             logger.LogWarning("התנגשות במקביל בהזמנת תור - לקוח {ClientId} בשעה {StartTime}", app.ClientId, app.StartTime);
-            return Result.Failure(Error.Conflict("Concurrency.Conflict", "התור נתפס על ידי משתמש אחר."));
+            return Result.Failure(AppointmentErrors.SlotTaken);
+        }
+        catch (UniqueConstraintViolationException)
+        {
+            // תור פעיל אחר באותה שעת התחלה נשמר במקביל (האינדקס הייחודי חסם)
+            await uow.RollbackAsync();
+            logger.LogWarning("תור כפול באותה שעה נחסם - לקוח {ClientId} בשעה {StartTime}", app.ClientId, app.StartTime);
+            return Result.Failure(AppointmentErrors.SlotTaken);
         }
         catch (Exception ex)
         {
@@ -131,13 +138,13 @@ public class AppointmentService(
         catch (ConcurrencyConflictException)
         {
             await uow.RollbackAsync();
-            return Result.Failure(Error.Conflict("Concurrency.Conflict", "התור נתפס על ידי משתמש אחר."));
+            return Result.Failure(AppointmentErrors.SlotTaken);
         }
         catch (UniqueConstraintViolationException)
         {
-            // לקוחה עם אותו טלפון נוצרה במקביל (למשל המנהלת הוסיפה אותה באותו רגע) - ניסיון חוזר ימצא אותה
+            // לקוחה עם אותו טלפון (או תור באותה שעה) נוצרו במקביל - ניסיון חוזר ימצא את הלקוחה הקיימת
             await uow.RollbackAsync();
-            return Result.Failure(Error.Conflict("User.PhoneExists", "לקוחה עם מספר הטלפון הזה נוצרה זה עתה. נסי לקבוע שוב."));
+            return Result.Failure(Error.Conflict("User.PhoneExists", "לקוחה עם מספר הטלפון הזה או תור באותה שעה נוצרו זה עתה. נסי לקבוע שוב."));
         }
         catch (Exception ex)
         {
@@ -154,9 +161,17 @@ public class AppointmentService(
     /// </summary>
     private async Task<Result> ExecuteBookingCoreAsync(Appointment app)
     {
+        // משך חוקי: לפחות 5 דקות ובכפולות של 5 (המקסימום נבדק מיד אחר כך לפי בוקר/ערב)
+        if (app.DurationMinutes < BookingRules.MinDuration || app.DurationMinutes % BookingRules.DurationStep != 0)
+            return Result.Failure(AppointmentErrors.InvalidDuration);
+
         var settings = await uow.Settings.GetSettingsAsync();
         if (settings == null)
             return Result.Failure(AppointmentErrors.NotFound);
+
+        // נעילת היום עד סוף העסקה: הזמנה מקבילה לאותו יום תחכה כאן, ותראה את התור הזה בבדיקת הזמינות.
+        // בלי הנעילה שתי הזמנות חופפות (10:00 ו-10:15) היו עוברות את הבדיקה במקביל ונשמרות שתיהן.
+        await uow.LockBookingDayAsync(app.StartTime.Date);
 
         int maxAllowed = BookingRules.MaxDurationAt(app.StartTime.TimeOfDay, settings);
 
@@ -261,10 +276,22 @@ public class AppointmentService(
                 return Result.Failure(AppointmentErrors.CannotCancel);
         }
 
+        if (app.Status == AppointmentStatus.Cancelled)
+            return Result.Success(); // כבר בוטל - אין מה לעשות ולא שולחים שוב אימייל ביטול
+
         // ביצוע הביטול (Soft Delete - שינוי סטטוס)
         app.Status = AppointmentStatus.Cancelled;
         await uow.Appointments.UpdateAsync(app);
-        await uow.SaveChangesAsync();
+
+        // תור שבוטל יורד גם מלוח ההחלפות - אחרת לקוחה אחרת יכולה "לקבל" תור שכבר לא קיים
+        var activeOffer = await uow.SwapOffers.GetActiveOfferByAppointmentIdAsync(appointmentId);
+        if (activeOffer != null)
+        {
+            activeOffer.Status = SwapOfferStatus.Cancelled;
+            await uow.SwapOffers.UpdateAsync(activeOffer);
+        }
+
+        await uow.SaveChangesAsync(); // שמירה אחת: התור וההצעה מתבטלים יחד
 
         logger.LogInformation("תור בוטל - מזהה תור {AppointmentId} על ידי {UserId} (תפקיד: {Role})",
             appointmentId, userId, userRole);

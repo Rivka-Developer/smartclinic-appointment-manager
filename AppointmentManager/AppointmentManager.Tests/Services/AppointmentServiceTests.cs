@@ -64,6 +64,9 @@ public class AppointmentServiceTests
     // _settingsMock = Mock של ISettingsRepository - מחקה הגדרות מערכת
     private readonly Mock<ISettingsRepository> _settingsMock = new();
 
+    // _swapMock = Mock של ISwapOfferRepository - ביטול תור מוריד גם את הצעת ההחלפה שלו
+    private readonly Mock<ISwapOfferRepository> _swapMock = new();
+
     // _svc = השירות הנבדק (System Under Test)
     private readonly AppointmentService _svc;
 
@@ -99,6 +102,7 @@ public class AppointmentServiceTests
 
         // כאשר קוד קורא ל-uow.Settings - יוחזר _settingsMock
         _uowMock.Setup(u => u.Settings).Returns(_settingsMock.Object);
+        _uowMock.Setup(u => u.SwapOffers).Returns(_swapMock.Object);
 
         // כאשר קוד מבקש הגדרות - יוחזרו DefaultSettings (ללא DB אמיתי)
         _settingsMock.Setup(s => s.GetSettingsAsync()).ReturnsAsync(DefaultSettings);
@@ -273,6 +277,81 @@ public class AppointmentServiceTests
         Assert.Equal("Appointment.TooLong", result.Error.Code);
     }
 
+    /// <summary>
+    /// בדיקה: משך שאינו כפולה של 5 נדחה עוד לפני בדיקת הזמינות.
+    /// </summary>
+    [Fact]
+    public async Task BookAppointmentAsync_DurationNotMultipleOf5_ReturnsInvalidDuration()
+    {
+        var futureDate = NextBookableDate(DateTime.UtcNow.AddDays(2));
+        var app = new Appointment
+        {
+            StartTime = new DateTime(futureDate.Year, futureDate.Month, futureDate.Day, 10, 0, 0, DateTimeKind.Utc),
+            DurationMinutes = 7,
+            ClientId = Guid.NewGuid()
+        };
+
+        var result = await _svc.BookAppointmentAsync(app);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Appointment.InvalidDuration", result.Error.Code);
+        _availMock.Verify(a => a.IsSlotAvailableAsync(It.IsAny<DateTime>(), It.IsAny<int>()), Times.Never);
+    }
+
+    /// <summary>
+    /// בדיקה: היום ננעל לפני בדיקת הזמינות - כך שתי הזמנות מקבילות לא עוברות אותה יחד.
+    /// </summary>
+    [Fact]
+    public async Task BookAppointmentAsync_LocksDayBeforeCheckingAvailability()
+    {
+        var futureDate = NextBookableDate(DateTime.UtcNow.AddDays(2));
+        var app = new Appointment
+        {
+            StartTime = new DateTime(futureDate.Year, futureDate.Month, futureDate.Day, 10, 0, 0, DateTimeKind.Utc),
+            DurationMinutes = 30,
+            ClientId = Guid.NewGuid()
+        };
+
+        var calls = new List<string>();
+        _uowMock.Setup(u => u.LockBookingDayAsync(It.IsAny<DateTime>()))
+            .Callback(() => calls.Add("lock")).Returns(Task.CompletedTask);
+        _availMock.Setup(a => a.IsSlotAvailableAsync(app.StartTime, app.DurationMinutes))
+            .Callback(() => calls.Add("check")).ReturnsAsync(Result.Success());
+        _usersMock.Setup(r => r.GetByIdAsync(app.ClientId))
+            .ReturnsAsync(new User { Id = app.ClientId, Role = UserRole.ManagedClient });
+
+        var result = await _svc.BookAppointmentAsync(app);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(["lock", "check"], calls);
+        _uowMock.Verify(u => u.LockBookingDayAsync(app.StartTime.Date), Times.Once);
+    }
+
+    /// <summary>
+    /// בדיקה: תור באותה שעה שנשמר במקביל (האינדקס הייחודי חסם) מחזיר "התור נתפס" ולא שגיאת שרת.
+    /// </summary>
+    [Fact]
+    public async Task BookAppointmentAsync_UniqueViolation_ReturnsSlotTaken()
+    {
+        var futureDate = NextBookableDate(DateTime.UtcNow.AddDays(2));
+        var app = new Appointment
+        {
+            StartTime = new DateTime(futureDate.Year, futureDate.Month, futureDate.Day, 10, 0, 0, DateTimeKind.Utc),
+            DurationMinutes = 30,
+            ClientId = Guid.NewGuid()
+        };
+
+        _availMock.Setup(a => a.IsSlotAvailableAsync(app.StartTime, app.DurationMinutes)).ReturnsAsync(Result.Success());
+        _uowMock.Setup(u => u.SaveChangesAsync())
+            .ThrowsAsync(new UniqueConstraintViolationException("dup", new Exception()));
+
+        var result = await _svc.BookAppointmentAsync(app);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Appointment.SlotTaken", result.Error.Code);
+        _uowMock.Verify(u => u.RollbackAsync(), Times.Once);
+    }
+
     // ─── בדיקות CancelAppointmentAsync ───────────────────────────────────────
 
     /// <summary>
@@ -427,6 +506,61 @@ public class AppointmentServiceTests
         // === Assert ===
         Assert.True(result.IsSuccess);
         Assert.Equal(AppointmentStatus.Cancelled, app.Status);
+    }
+
+    /// <summary>
+    /// בדיקה: ביטול תור שמוצע בלוח ההחלפות מבטל גם את ההצעה, באותה שמירה.
+    /// </summary>
+    [Fact]
+    public async Task CancelAppointmentAsync_WithActiveSwapOffer_CancelsOffer()
+    {
+        var appointmentId = Guid.NewGuid();
+        var ownerId = Guid.NewGuid();
+        var app = new Appointment
+        {
+            Id = appointmentId,
+            ClientId = ownerId,
+            StartTime = DateTime.UtcNow.AddHours(5),
+            DurationMinutes = 30,
+            Status = AppointmentStatus.Scheduled
+        };
+        var offer = new SwapOffer { AppointmentId = appointmentId, OfferedByClientId = ownerId, Status = SwapOfferStatus.Active };
+
+        _appRepoMock.Setup(r => r.GetByIdAsync(appointmentId)).ReturnsAsync(app);
+        _swapMock.Setup(r => r.GetActiveOfferByAppointmentIdAsync(appointmentId)).ReturnsAsync(offer);
+        _usersMock.Setup(r => r.GetByIdAsync(ownerId)).ReturnsAsync(new User { Id = ownerId, Role = UserRole.ManagedClient });
+
+        var result = await _svc.CancelAppointmentAsync(appointmentId, Guid.NewGuid(), UserRole.Admin);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(AppointmentStatus.Cancelled, app.Status);
+        Assert.Equal(SwapOfferStatus.Cancelled, offer.Status);
+        _swapMock.Verify(r => r.UpdateAsync(offer), Times.Once);
+        _uowMock.Verify(u => u.SaveChangesAsync(), Times.Once);
+    }
+
+    /// <summary>
+    /// בדיקה: ביטול חוזר של תור שכבר בוטל לא שומר שוב ולא שולח אימייל ביטול נוסף.
+    /// </summary>
+    [Fact]
+    public async Task CancelAppointmentAsync_AlreadyCancelled_DoesNothing()
+    {
+        var appointmentId = Guid.NewGuid();
+        var app = new Appointment
+        {
+            Id = appointmentId,
+            ClientId = Guid.NewGuid(),
+            StartTime = DateTime.UtcNow.AddDays(3),
+            DurationMinutes = 30,
+            Status = AppointmentStatus.Cancelled
+        };
+        _appRepoMock.Setup(r => r.GetByIdAsync(appointmentId)).ReturnsAsync(app);
+
+        var result = await _svc.CancelAppointmentAsync(appointmentId, Guid.NewGuid(), UserRole.Admin);
+
+        Assert.True(result.IsSuccess);
+        _uowMock.Verify(u => u.SaveChangesAsync(), Times.Never);
+        _emailMock.Verify(e => e.SendEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
 
     // ─── בדיקות GetUserHistoryAsync ───────────────────────────────────────────
