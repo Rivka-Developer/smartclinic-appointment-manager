@@ -99,15 +99,6 @@ export class MonthPickerComponent {
   /** החודשים של הלוח השני שהחודש חל בהם */
   readonly subtitle = computed(() => this.dates.monthSubtitle(this.month()));
 
-  /** החודשים הלועזיים שהחודש העברי חל בהם, למשל "דצמבר 2026 – ינואר 2027" */
-  readonly gregorianRange = computed(() => {
-    const { start, end } = this.month();
-    const sameYear = start.getFullYear() === end.getFullYear();
-    const from = start.toLocaleDateString('he-IL', sameYear ? { month: 'long' } : { month: 'long', year: 'numeric' });
-    const to = end.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' });
-    return start.getMonth() === end.getMonth() ? to : `${from} – ${to}`;
-  });
-
   readonly cells = computed<MonthCell[]>(() => {
     const { start, end } = this.month();
     const days = this.days();

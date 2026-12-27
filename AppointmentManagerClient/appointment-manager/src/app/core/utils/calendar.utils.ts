@@ -14,7 +14,6 @@ export interface WeekBuiltEvent {
 export interface WeekDayBase {
   date: Date;
   label: string;
-  hebrewDate: string;
   holidays: string[];
   isToday: boolean;
   isPast: boolean;
@@ -48,7 +47,6 @@ export function buildWeekDays(
     return {
       date,
       label: dayNames[i],
-      hebrewDate: hebrewCalendar.formatDate(date),
       holidays: weekHolidays.get(date.toDateString()) ?? [],
       isToday: date.toDateString() === today.toDateString(),
       isPast: date < today,
