@@ -20,77 +20,109 @@
   }
 
   @if (!apptService.loading() && appointments().length > 0) {
-    <div class="appointments-list">
-      @for (appt of appointments(); track appt.id) {
-        @let past = isPast(appt);
-        <div class="appt-card card" [class.past]="past">
-
-          <!-- תאריך -->
-          <div class="appt-left">
-            <div class="appt-date">
-              <span class="weekday-sub">{{ appt.startTime | date:'EEEE' }}</span>
-              <span class="hebrew-date-main">{{ hebrewCalendar.formatDateStr(appt.startTime) }}</span>
-              <span class="gregorian-sub">{{ appt.startTime | date:'d/M' }}</span>
-            </div>
-          </div>
-
-          <!-- פרטי התור -->
-          <div class="appt-body">
-            <div class="appt-time">
-              <app-icon name="clock" [size]="15"></app-icon>
-              <span dir="ltr">{{ appt.startTime | date:'HH:mm' }} – {{ appt.endTime | date:'HH:mm' }}</span>
-            </div>
-            <div class="appt-info">
-              <span><app-icon name="clock" [size]="13"></app-icon> {{ appt.durationMinutes }} דקות</span>
-              @if (appt.status !== 'Scheduled' || past) {
-                <span class="badge" [ngClass]="past ? 'badge-past' : statusClass(appt.status)">
-                  {{ past ? 'הסתיים' : statusLabel(appt.status) }}
-                </span>
-              }
-            </div>
-            @if (holidays(appt.startTime).length > 0) {
-              <div class="holiday-row">
-                @for (h of holidays(appt.startTime); track h) {
-                  <span class="holiday-tag">
-                    <app-icon name="star" [size]="11"></app-icon> {{ h }}
-                  </span>
-                }
-              </div>
-            }
-          </div>
-
-          <!-- פעולות: מוצג רק לתורים עתידיים מתוזמנים -->
-          @if (!past && appt.status === 'Scheduled') {
-            @let activeOffer = getActiveOffer(appt);
-            <div class="appt-actions">
-              @if (canCancel(appt)) {
-                <button class="btn btn-danger btn-sm" (click)="cancel(appt)">ביטול תור</button>
-              } @else if (activeOffer) {
-                <button class="btn btn-unpublish btn-sm" (click)="cancelPublish(activeOffer.id)" [disabled]="cancellingOffer()">
-                  {{ cancellingOffer() ? 'מבטלת פרסום...' : 'בטלי פרסום' }}
-                </button>
-              } @else {
-                <button class="btn btn-outline btn-sm" (click)="openPublishDialog(appt)">
-                  לא יכולה להגיע? פרסמי
-                </button>
-              }
-              <span class="cancel-note">
-                @if (canCancel(appt)) {
-                  ניתן לבטל עד 24 שעות לפני התור
-                } @else if (activeOffer) {
-                  התור מפורסם בלוח התורים הפנויים
-                } @else {
-                  לא ניתן לבטל – נותרו פחות מ-24 שעות
-                }
-              </span>
-            </div>
+    <section class="appt-section">
+      <h2 class="section-title">תורים קרובים</h2>
+      @if (upcoming().length === 0) {
+        <div class="no-upcoming card">
+          <span>אין לך כרגע תורים קרובים.</span>
+          <button class="btn btn-primary btn-sm" (click)="router.navigate(['/client/new-appointment'])">לקביעת תור</button>
+        </div>
+      } @else {
+        <div class="appointments-list">
+          @for (appt of upcoming(); track appt.id) {
+            <ng-container *ngTemplateOutlet="apptCard; context: { $implicit: appt }" />
           }
-
         </div>
       }
-    </div>
+    </section>
+
+    @if (history().length > 0) {
+      <section class="appt-section">
+        <button type="button" class="history-toggle" (click)="showHistory.set(!showHistory())"
+                [attr.aria-expanded]="showHistory()">
+          <span class="chevron" [class.open]="showHistory()">‹</span>
+          תורים קודמים ({{ history().length }})
+        </button>
+        @if (showHistory()) {
+          <div class="appointments-list">
+            @for (appt of history(); track appt.id) {
+              <ng-container *ngTemplateOutlet="apptCard; context: { $implicit: appt }" />
+            }
+          </div>
+        }
+      </section>
+    }
   }
 </div>
+
+<ng-template #apptCard let-appt>
+    @let past = isPast(appt);
+    <div class="appt-card card" [class.past]="past">
+
+      <!-- תאריך -->
+      <div class="appt-left">
+        <div class="appt-date">
+          <span class="weekday-sub">{{ appt.startTime | date:'EEEE' }}</span>
+          <span class="hebrew-date-main">{{ hebrewCalendar.formatDateStr(appt.startTime) }}</span>
+          <span class="gregorian-sub">{{ appt.startTime | date:'d/M' }}</span>
+        </div>
+      </div>
+
+      <!-- פרטי התור -->
+      <div class="appt-body">
+        <div class="appt-time">
+          <app-icon name="clock" [size]="15"></app-icon>
+          <span dir="ltr">{{ appt.startTime | date:'HH:mm' }} – {{ appt.endTime | date:'HH:mm' }}</span>
+        </div>
+        <div class="appt-info">
+          <span><app-icon name="clock" [size]="13"></app-icon> {{ appt.durationMinutes }} דקות</span>
+          @if (appt.status !== 'Scheduled' || past) {
+            <span class="badge" [ngClass]="past ? 'badge-past' : statusClass(appt.status)">
+              {{ past ? 'הסתיים' : statusLabel(appt.status) }}
+            </span>
+          }
+        </div>
+        @if (holidays(appt.startTime).length > 0) {
+          <div class="holiday-row">
+            @for (h of holidays(appt.startTime); track h) {
+              <span class="holiday-tag">
+                <app-icon name="star" [size]="11"></app-icon> {{ h }}
+              </span>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- פעולות: מוצג רק לתורים עתידיים מתוזמנים -->
+      @if (!past && appt.status === 'Scheduled') {
+        @let activeOffer = getActiveOffer(appt);
+        <div class="appt-actions">
+          @if (canCancel(appt)) {
+            <button class="btn btn-danger btn-sm" (click)="cancel(appt)">ביטול תור</button>
+          } @else if (activeOffer) {
+            <button class="btn btn-unpublish btn-sm" (click)="cancelPublish(activeOffer.id)" [disabled]="cancellingOffer()">
+              {{ cancellingOffer() ? 'מבטלת פרסום...' : 'בטלי פרסום' }}
+            </button>
+          } @else {
+            <button class="btn btn-outline btn-sm" (click)="openPublishDialog(appt)">
+              לא יכולה להגיע? פרסמי
+            </button>
+          }
+          <span class="cancel-note">
+            @if (canCancel(appt)) {
+              ניתן לבטל עד {{ cancelHours() }} שעות לפני התור
+            } @else if (activeOffer) {
+              התור מפורסם בלוח התורים הפנויים.<br>
+              כל עוד אף אחת לא לקחה אותו, הוא נשאר שלך.
+            } @else {
+              לא ניתן לבטל – נותרו פחות מ-{{ cancelHours() }} שעות
+            }
+          </span>
+        </div>
+      }
+
+    </div>
+</ng-template>
 
 <!-- דיאלוג אישור ביטול -->
 @if (confirmAppt()) {

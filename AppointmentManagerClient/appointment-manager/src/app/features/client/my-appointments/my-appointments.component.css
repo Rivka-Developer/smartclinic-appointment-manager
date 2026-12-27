@@ -49,3 +49,44 @@
   &:hover:not(:disabled) { background: #fee2e2; }
   &:disabled { opacity: .55; cursor: not-allowed; }
 }
+
+/* חלוקה לתורים קרובים ולהיסטוריה */
+.appt-section { display: flex; flex-direction: column; gap: 12px; margin-bottom: 28px; }
+.section-title { font-size: 1.05rem; font-weight: 700; color: var(--text-dark); margin: 0; }
+
+.no-upcoming {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  color: var(--text-muted);
+}
+
+.history-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 4px 0;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  cursor: pointer;
+  &:hover { color: var(--primary); }
+}
+
+.chevron {
+  display: inline-block;
+  font-size: 1.3rem;
+  line-height: 1;
+  transition: transform .2s;
+  &.open { transform: rotate(-90deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron { transition: none; }
+}
