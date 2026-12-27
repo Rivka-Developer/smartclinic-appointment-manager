@@ -76,5 +76,17 @@ namespace AppointmentManager.Domain.Interfaces
         /// משמש לשליחת הדוח היומי בשפה המועדפת שלה.
         /// </summary>
         Task<User?> GetAdminAsync();
+
+        /// <summary>
+        /// כמה לקוחות רשומות (Client) עם אימייל יקבלו הודעה כללית במייל.
+        /// ManagedClient לא נכללות – אין להן מייל אמיתי.
+        /// </summary>
+        Task<int> CountEmailRecipientsAsync();
+
+        /// <summary>
+        /// מנת נמענות להודעה כללית: לקוחות רשומות עם אימייל, ממוינות לפי מזהה,
+        /// שהמזהה שלהן גדול מ-afterId (null = מההתחלה). ללא מעקב שינויים.
+        /// </summary>
+        Task<List<User>> GetEmailRecipientsBatchAsync(Guid? afterId, int take);
     }
 }

@@ -108,6 +108,21 @@ namespace AppointmentManager.Infrastructure.Repositories
         public async Task<User?> GetAdminAsync() =>
             await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Role == UserRole.Admin);
 
+        /// <summary>לקוחות שמקבלות הודעות כלליות במייל: רשומות (לא מנוהלות) ועם אימייל.</summary>
+        private IQueryable<User> EmailRecipients() =>
+            _context.Users.Where(u => u.Role == UserRole.Client && u.Email != null && u.Email != "");
+
+        public async Task<int> CountEmailRecipientsAsync() =>
+            await EmailRecipients().CountAsync();
+
+        public async Task<List<User>> GetEmailRecipientsBatchAsync(Guid? afterId, int take)
+        {
+            var query = EmailRecipients().AsNoTracking();
+            if (afterId.HasValue)
+                query = query.Where(u => u.Id.CompareTo(afterId.Value) > 0);
+            return await query.OrderBy(u => u.Id).Take(take).ToListAsync();
+        }
+
         public async Task<bool> DeleteAsync(Guid id)
         {
             var user = await _context.Users

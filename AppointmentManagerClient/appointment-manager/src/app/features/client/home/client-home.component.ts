@@ -24,12 +24,13 @@ import { SettingsService } from '../../../core/services/settings.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { DateDisplayService } from '../../../core/i18n/date-display.service';
 import { formatTime } from '../../../core/utils/calendar.utils';
+import { AnnouncementsBannerComponent } from '../../../shared/components/announcements-banner/announcements-banner.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-client-home',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, AnnouncementsBannerComponent],
   templateUrl: './client-home.component.html',
   styleUrls: ['./client-home.component.css']
 })

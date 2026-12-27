@@ -1,0 +1,160 @@
+<!-- src/app/features/admin/announcements/announcements.component.html -->
+<div class="page-wrapper">
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">{{ t().announcements.title }}</h1>
+      <p class="page-sub">{{ t().announcements.subtitle }}</p>
+    </div>
+  </div>
+
+  <!-- ═══════════ טופס פרסום / עריכה ═══════════ -->
+  <section class="card form-card" #formCard aria-labelledby="form-title">
+    <h2 class="form-title" id="form-title">
+      {{ editingId() ? t().announcements.editTitle : t().announcements.newTitle }}
+    </h2>
+
+    <form (ngSubmit)="submit()">
+      <div class="form-group">
+        <label class="form-label" for="ann-title">{{ t().announcements.titleLabel }}</label>
+        <input id="ann-title" class="form-control" type="text" name="title"
+               [maxlength]="titleMax" [placeholder]="t().announcements.titlePlaceholder"
+               [(ngModel)]="title" autocomplete="off" />
+        <span class="counter">{{ i18n.format(t().announcements.counter, { count: title().length, max: titleMax }) }}</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="ann-body">{{ t().announcements.bodyLabel }}</label>
+        <textarea id="ann-body" class="form-control" name="body" rows="4"
+                  [maxlength]="bodyMax" [placeholder]="t().announcements.bodyPlaceholder"
+                  [(ngModel)]="body"></textarea>
+        <span class="counter">{{ i18n.format(t().announcements.counter, { count: body().length, max: bodyMax }) }}</span>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group expiry-group">
+          <label class="form-label" for="ann-expires">{{ t().announcements.expiresLabel }}</label>
+          <input id="ann-expires" class="form-control" type="date" name="expiresOn"
+                 [min]="today" [(ngModel)]="expiresOn" />
+          <span class="hint">{{ t().announcements.expiresHint }}</span>
+        </div>
+
+        @if (!editingId()) {
+          <label class="urgent-option" [class.checked]="isUrgent()">
+            <input type="checkbox" name="isUrgent" [(ngModel)]="isUrgent" />
+            <span>
+              <strong>{{ t().announcements.urgentLabel }}</strong>
+              <span class="hint">{{ i18n.format(t().announcements.urgentHint, { count: recipientCount() }) }}</span>
+            </span>
+          </label>
+        } @else if (isUrgent()) {
+          <p class="hint edit-note">{{ t().announcements.editUrgentNote }}</p>
+        }
+      </div>
+
+      <div class="form-actions">
+        @if (editingId()) {
+          <button type="button" class="btn btn-ghost" (click)="resetForm()" [disabled]="saving()">{{ t().common.cancel }}</button>
+        }
+        <button type="submit" class="btn" [class.btn-danger]="isUrgent() && !editingId()" [class.btn-primary]="!isUrgent() || editingId()"
+                [disabled]="!canSubmit()">
+          @if (saving()) { {{ t().announcements.saving }} }
+          @else if (editingId()) { {{ t().announcements.saveEdit }} }
+          @else if (isUrgent()) { {{ t().announcements.publishUrgent }} }
+          @else { {{ t().announcements.publish }} }
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ═══════════ רשימת ההודעות ═══════════ -->
+  <div class="list-head">
+    <h2 class="section-title">{{ t().announcements.listTitle }}</h2>
+    <button type="button" class="btn btn-outline btn-sm" (click)="load()" [disabled]="loading()">
+      {{ t().announcements.refresh }}
+    </button>
+  </div>
+
+  <app-spinner [show]="loading()" [text]="t().common.loading" />
+
+  @if (failed()) {
+    <div class="load-failed" role="alert">
+      {{ t().announcements.loadFailed }}
+      <button type="button" class="btn btn-ghost btn-sm" (click)="load()">{{ t().announcements.retry }}</button>
+    </div>
+  } @else if (!loading() && items().length === 0) {
+    <app-empty-state icon="info" [title]="t().announcements.emptyTitle" [description]="t().announcements.emptyDesc" />
+  } @else if (!loading()) {
+    <div class="ann-list">
+      @for (a of items(); track a.id) {
+        <article class="card ann-card" [class.inactive]="!a.isActive" [class.editing]="editingId() === a.id">
+          <div class="ann-head">
+            <h3 class="ann-title">{{ a.title }}</h3>
+            <div class="ann-badges">
+              @if (a.isUrgent) { <span class="badge badge-danger">{{ t().announcements.urgentTag }}</span> }
+              <span class="badge" [class.badge-success]="a.isActive" [class.badge-muted]="!a.isActive">
+                {{ a.isActive ? t().announcements.statusActive : t().announcements.statusEnded }}
+              </span>
+            </div>
+          </div>
+
+          <p class="ann-body">{{ a.body }}</p>
+
+          <div class="ann-meta">
+            <span><app-icon name="calendar" [size]="14" />{{ i18n.format(t().announcements.publishedOn, { date: formatDate(a.createdAt) }) }}</span>
+            <span><app-icon name="clock" [size]="14" />{{ a.expiresOn ? i18n.format(t().announcements.showUntil, { date: formatDate(a.expiresOn) }) : t().announcements.noExpiry }}</span>
+            <span [class.sending]="a.emailStatus === 'Sending'"><app-icon name="mail" [size]="14" />{{ emailLine(a) }}</span>
+          </div>
+
+          <div class="ann-actions">
+            @if (canSendEmail(a)) {
+              <button type="button" class="btn btn-outline btn-sm" [disabled]="busyId() === a.id"
+                      (click)="pending.set({ kind: 'send', item: a })">
+                {{ t().announcements.sendEmail }}
+              </button>
+            }
+            <button type="button" class="btn btn-ghost btn-sm" (click)="startEdit(a)">
+              <app-icon name="pencil-square" [size]="14" />{{ t().announcements.edit }}
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm delete-btn" [disabled]="busyId() === a.id"
+                    (click)="pending.set({ kind: 'delete', item: a })">
+              <app-icon name="trash" [size]="14" />{{ t().announcements.delete }}
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>
+
+<!-- ═══════════ חלון אישור ═══════════ -->
+@if (pending(); as p) {
+  <div class="dialog-overlay" (click)="onEscape()">
+    <div class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="confirm-title" (click)="$event.stopPropagation()">
+      @switch (p.kind) {
+        @case ('create') {
+          <h2 class="dialog-title" id="confirm-title">{{ t().announcements.confirmUrgentTitle }}</h2>
+          <p class="dialog-sub">{{ i18n.format(t().announcements.confirmEmailText, { count: recipientCount() }) }}</p>
+        }
+        @case ('send') {
+          <h2 class="dialog-title" id="confirm-title">{{ t().announcements.confirmSendTitle }}</h2>
+          <p class="dialog-sub">{{ i18n.format(t().announcements.confirmEmailText, { count: recipientCount() }) }}</p>
+          <p class="dialog-sub">{{ t().announcements.confirmSendNote }}</p>
+        }
+        @case ('delete') {
+          <h2 class="dialog-title" id="confirm-title">{{ t().announcements.confirmDeleteTitle }}</h2>
+          <p class="dialog-sub">{{ i18n.format(t().announcements.confirmDeleteText, { title: p.item.title }) }}</p>
+        }
+      }
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" (click)="onEscape()" [disabled]="saving() || busyId()">{{ t().common.cancel }}</button>
+        <button type="button" class="btn" [class.btn-danger]="p.kind !== 'send'" [class.btn-primary]="p.kind === 'send'"
+                [disabled]="saving() || busyId()" (click)="confirm()">
+          @if (saving() || busyId()) { {{ t().announcements.working }} }
+          @else if (p.kind === 'delete') { {{ t().announcements.confirmDelete }} }
+          @else { {{ i18n.format(t().announcements.confirmSend, { count: recipientCount() }) }} }
+        </button>
+      </div>
+    </div>
+  </div>
+}

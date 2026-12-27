@@ -1,0 +1,24 @@
+<!-- src/app/shared/components/announcements-banner/announcements-banner.component.html -->
+<!-- ההודעות הכלליות מהמנהלת. בלי הודעות – לא מוצג כלום -->
+@if (visible().length > 0) {
+  <section class="announcements" [attr.aria-label]="t().announcements.bannerLabel">
+    @for (a of visible(); track a.id) {
+      <article class="announcement" [class.urgent]="a.isUrgent" [attr.role]="a.isUrgent ? 'alert' : null">
+        <span class="announcement-icon">
+          <app-icon [name]="a.isUrgent ? 'warning' : 'info'" [size]="20" />
+        </span>
+        <div class="announcement-text">
+          <h3 class="announcement-title">
+            @if (a.isUrgent) { <span class="urgent-tag">{{ t().announcements.urgentTag }}</span> }
+            {{ a.title }}
+          </h3>
+          <p class="announcement-body">{{ a.body }}</p>
+        </div>
+        <button type="button" class="announcement-close" (click)="dismiss(a.id)"
+                [attr.aria-label]="t().announcements.dismiss" [title]="t().announcements.dismiss">
+          <app-icon name="x-mark" [size]="16" />
+        </button>
+      </article>
+    }
+  </section>
+}

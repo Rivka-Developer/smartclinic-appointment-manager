@@ -21,3 +21,4 @@ export * from './calendar';
 export * from './chat';
 export * from './swap-offer';
 export * from './feedback';
+export * from './announcement';
