@@ -10,8 +10,9 @@
 // הסקריפט https://accounts.google.com/gsi/client נטען גלובלית ב-index.html.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild, inject } from '@angular/core';
 import { environment } from '../../../../environments/environment';
+import { I18nService } from '../../../core/i18n/i18n.service';
 
 declare global {
   interface Window {
@@ -26,6 +27,7 @@ declare global {
   styleUrls: ['./google-signin-button.component.css']
 })
 export class GoogleSigninButtonComponent implements AfterViewInit, OnDestroy {
+  private readonly i18n = inject(I18nService);
   @ViewChild('buttonContainer', { static: true }) buttonContainer!: ElementRef<HTMLDivElement>;
 
   /** פולט את ה-ID Token שהתקבל מ-Google לאחר בחירת חשבון */
@@ -69,7 +71,7 @@ export class GoogleSigninButtonComponent implements AfterViewInit, OnDestroy {
       theme: 'outline',
       size: 'large',
       width: 320,
-      locale: 'he',
+      locale: this.i18n.lang(), // הטקסט בכפתור של Google לפי שפת הממשק
       text: this.text
     });
     this.rendered.emit();
