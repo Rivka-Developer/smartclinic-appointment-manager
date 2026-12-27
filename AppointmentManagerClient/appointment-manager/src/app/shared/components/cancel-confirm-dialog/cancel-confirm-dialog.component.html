@@ -6,15 +6,15 @@
 
     <div class="dialog-title">
       <app-icon name="warning" [size]="18"></app-icon>
-      ביטול תור
+      {{ t().dialogs.cancelTitle }}
     </div>
 
-    <p class="cancel-q">{{ question }}</p>
+    <p class="cancel-q">{{ question ?? t().dialogs.cancelQuestion }}</p>
 
-    <!-- פרטי התור: תאריך עברי, לועזי, שעה -->
+    <!-- פרטי התור: תאריך ראשי, תאריך משני, שעה -->
     <div class="cancel-date-block">
-      <span class="cancel-hebrew">{{ hebrewCalendar.formatDateStr(appointment.startTime) }}</span>
-      <span class="cancel-greg">{{ appointment.startTime | date:'d/M/y' }}</span>
+      <span class="cancel-date-main">{{ dates.primaryFull(appointment.startTime) }}</span>
+      <span class="cancel-date-sub">{{ dates.secondaryFull(appointment.startTime) }}</span>
       <span class="cancel-time">
         <app-icon name="clock" [size]="15"></app-icon>
         {{ appointment.startTime | date:'HH:mm' }}
@@ -22,10 +22,10 @@
     </div>
 
     <div class="dialog-actions">
-      <button class="btn btn-ghost" (click)="closed.emit()">חזרה</button>
+      <button class="btn btn-ghost" (click)="closed.emit()">{{ t().common.back }}</button>
       <button class="btn btn-danger" (click)="confirmed.emit()" [disabled]="cancelling">
         @if (!cancelling) {
-          <span>כן, בטל</span>
+          <span>{{ t().dialogs.cancelConfirm }}</span>
         }
         @if (cancelling) {
           <span class="btn-loader-dark"></span>

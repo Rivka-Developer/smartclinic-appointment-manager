@@ -185,14 +185,14 @@
   gap: 4px;
 }
 
-.cancel-hebrew {
+.cancel-date-main {
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--primary);
   direction: var(--doc-dir);
 }
 
-.cancel-greg {
+.cancel-date-sub {
   font-size: 0.75rem;
   color: var(--text-light);
 }

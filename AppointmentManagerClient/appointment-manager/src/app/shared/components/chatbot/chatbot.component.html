@@ -1,6 +1,6 @@
 @if (isVisible()) {
   <!-- כפתור פתיחה / סגירה -->
-  <button class="chat-fab" (click)="toggle()" [attr.aria-label]="isOpen() ? 'סגור צ\'אט' : 'פתח צ\'אט עזרה'">
+  <button class="chat-fab" (click)="toggle()" [attr.aria-label]="isOpen() ? t().chatbot.close : t().chatbot.open">
     @if (isOpen()) {
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
         <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
@@ -14,17 +14,17 @@
 
   <!-- חלון הצ'אט -->
   @if (isOpen()) {
-    <div class="chat-window" role="dialog" aria-label="עוזר וירטואלי">
+    <div class="chat-window" role="dialog" [attr.aria-label]="t().chatbot.dialogLabel">
       <!-- כותרת -->
       <div class="chat-header">
         <div class="chat-header-info">
           <div class="chat-avatar">✦</div>
           <div>
-            <div class="chat-title">עוזר SmartClinic</div>
-            <div class="chat-subtitle">זמין לעזור</div>
+            <div class="chat-title">{{ t().chatbot.title }}</div>
+            <div class="chat-subtitle">{{ t().chatbot.subtitle }}</div>
           </div>
         </div>
-        <button class="chat-close-btn" (click)="toggle()" aria-label="סגור">
+        <button class="chat-close-btn" (click)="toggle()" [attr.aria-label]="t().common.close">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
           </svg>
@@ -53,16 +53,16 @@
           class="chat-input"
           [(ngModel)]="userInput"
           (keydown)="onKeydown($event)"
-          placeholder="כתוב הודעה..."
+          [placeholder]="t().chatbot.placeholder"
           rows="1"
           [disabled]="loading()"
-          aria-label="הודעה לצ'אטבוט"
+          [attr.aria-label]="t().chatbot.inputLabel"
         ></textarea>
         <button
           class="chat-send-btn"
           (click)="send()"
           [disabled]="!userInput.trim() || loading()"
-          aria-label="שלח"
+          [attr.aria-label]="t().chatbot.send"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="22" y1="2" x2="11" y2="13"/>

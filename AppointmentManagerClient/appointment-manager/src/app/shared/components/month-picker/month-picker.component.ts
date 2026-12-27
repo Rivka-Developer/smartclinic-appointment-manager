@@ -14,14 +14,14 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { Component, ChangeDetectionStrategy, computed, inject, input, output } from '@angular/core';
-import { HebrewCalendarService } from '../../../core/services/hebrew-calendar.service';
+import { DateDisplayService } from '../../../core/i18n/date-display.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { Dictionary } from '../../../core/i18n/he';
 import { DayAvailability, DayLoad } from '../../../core/models';
 import { toLocalDateStr } from '../../../core/utils/calendar.utils';
 
 /** מכאן ומעלה שעות פנויות ביום נחשב "הרבה מקום" */
 const MANY_FREE = 6;
-const DAY_NAMES = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
-const FULL_DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 
 type Level = 'many' | 'few' | 'none' | 'off' | 'unknown';
 /** עומס: l0 = ריק, l1 = עד שליש, l2 = עד שני שלישים, l3 = יותר; noshift = יום עבודה בלי משמרת */
@@ -32,8 +32,8 @@ interface MonthCell {
   date: Date;
   inMonth: boolean;
   label: string;
-  /** היום הלועזי; ב-1 לחודש גם החודש, למשל "1/1" */
-  gregorian: string;
+  /** התווית הקטנה: בעברית היום הלועזי (ב-1 לחודש "1/1"), באנגלית היום העברי */
+  sub: string;
   level: Level;
   loadLevel: LoadLevel;
   /** אחוז התפוסה מהמשמרת, 0–100 (מצב עומס) */
@@ -58,9 +58,11 @@ const sameDay = (a: Date | null, b: Date | null) => !!a && !!b && a.toDateString
   styleUrls: ['./month-picker.component.css']
 })
 export class MonthPickerComponent {
-  private hebrewCalendar = inject(HebrewCalendarService);
+  private dates = inject(DateDisplayService);
+  private i18n = inject(I18nService);
+  readonly t = this.i18n.t;
 
-  /** תאריך כלשהו בחודש העברי המוצג */
+  /** תאריך כלשהו בחודש המוצג */
   readonly anchor       = input.required<Date>();
   /** availability = מקום פנוי לקביעת תור; load = עומס ביומן המנהלת */
   readonly mode         = input<'availability' | 'load'>('availability');
@@ -75,8 +77,8 @@ export class MonthPickerComponent {
   readonly selectedDate = input<Date | null>(null);
   /** ימים שיש בהם תור של הלקוחה ("YYYY-MM-DD") */
   readonly mineDates    = input<ReadonlySet<string>>(new Set());
-  /** התווית של "התור שלי" במקרא. null = לא מציגים אותה (למשל מנהלת לפני שבחרה לקוחה) */
-  readonly mineLegend   = input<string | null>('התור שלי');
+  /** התווית של "התור שלי" במקרא. undefined = ברירת המחדל, null = לא מציגים אותה (למשל מנהלת לפני שבחרה לקוחה) */
+  readonly mineLegend   = input<string | null | undefined>(undefined);
   /** היום האחרון שאפשר להגיע אליו בלוח השבועי */
   readonly maxDate      = input.required<Date>();
   readonly canPrev      = input(false);
@@ -89,10 +91,13 @@ export class MonthPickerComponent {
   readonly prevMonth = output<void>();
   readonly nextMonth = output<void>();
 
-  readonly dayNames = DAY_NAMES;
+  readonly dayNames = this.t().common.dayNamesShort;
+  readonly mineLegendText = computed(() => this.mineLegend() === undefined ? this.t().monthPicker.mine : this.mineLegend());
 
-  private readonly month = computed(() => this.hebrewCalendar.monthOf(this.anchor()));
+  private readonly month = computed(() => this.dates.monthOf(this.anchor()));
   readonly title = computed(() => this.month().title);
+  /** החודשים של הלוח השני שהחודש חל בהם */
+  readonly subtitle = computed(() => this.dates.monthSubtitle(this.month()));
 
   /** החודשים הלועזיים שהחודש העברי חל בהם, למשל "דצמבר 2026 – ינואר 2027" */
   readonly gregorianRange = computed(() => {
@@ -125,7 +130,8 @@ export class MonthPickerComponent {
       const beyond = d > maxDate;
       const level = beyond ? 'off' : this.levelOf(days.get(key));
       const mine = !isLoad && mineDates.has(key);
-      const hebrew = this.hebrewCalendar.formatDate(d);
+      const hebrew = this.dates.hebrew(d);
+      const labels = this.dates.dayCell(d);
       const load = isLoad ? loads.get(key) : undefined;
       const loadLevel = isLoad && !isWeekend ? loadLevelOf(load, d < today) : '';
 
@@ -133,8 +139,8 @@ export class MonthPickerComponent {
         key,
         date: d,
         inMonth,
-        label: hebrew.split(' ')[0],
-        gregorian: d.getDate() === 1 ? `1/${d.getMonth() + 1}` : String(d.getDate()),
+        label: labels.main,
+        sub: labels.sub,
         level: isLoad ? 'off' : level,
         loadLevel,
         fill: load && load.shiftMinutes > 0 ? Math.round(Math.min(1, load.bookedMinutes / load.shiftMinutes) * 100) : 0,
@@ -143,7 +149,7 @@ export class MonthPickerComponent {
         selected: sameDay(d, selected),
         today: sameDay(d, today),
         disabled: !inMonth || isWeekend || beyond || d < minDate,
-        aria: isLoad ? loadAria(d, hebrew, load) : this.ariaOf(d, hebrew, level, days.get(key), mine)
+        aria: isLoad ? loadAria(this.t(), d, hebrew, load) : this.ariaOf(d, hebrew, level, days.get(key), mine)
       });
     }
     return cells;
@@ -163,11 +169,12 @@ export class MonthPickerComponent {
   }
 
   private ariaOf(d: Date, hebrew: string, level: Level, day: DayAvailability | undefined, mine: boolean): string {
-    const parts = [`יום ${FULL_DAY_NAMES[d.getDay()]}, ${hebrew}, ${d.getDate()}/${d.getMonth() + 1}`];
+    const t = this.t().monthPicker;
+    const parts = [dayAria(this.t(), d, hebrew)];
     if (level === 'many' || level === 'few')
-      parts.push(day!.freeCount === 1 ? 'שעה פנויה אחת' : `${day!.freeCount} שעות פנויות`);
-    else if (level === 'none') parts.push('אין מקום');
-    if (mine) parts.push('יש לך תור');
+      parts.push(day!.freeCount === 1 ? t.freeOne : this.i18n.format(t.freeMany, { count: day!.freeCount }));
+    else if (level === 'none') parts.push(t.noRoom);
+    if (mine) parts.push(t.hasAppointment);
     return parts.join(', ');
   }
 }
@@ -183,13 +190,28 @@ function loadLevelOf(load: DayLoad | undefined, isPast: boolean): LoadLevel {
   return 'l3';
 }
 
-function loadAria(d: Date, hebrew: string, load: DayLoad | undefined): string {
-  const parts = [`יום ${FULL_DAY_NAMES[d.getDay()]}, ${hebrew}, ${d.getDate()}/${d.getMonth() + 1}`];
+/** תחילת התיאור לקורא מסך: היום, התאריך העברי והלועזי */
+function dayAria(dict: Dictionary, d: Date, hebrew: string): string {
+  return fill(dict.monthPicker.ariaDay, {
+    day: dict.common.dayNames[d.getDay()],
+    hebrew,
+    gregorian: `${d.getDate()}/${d.getMonth() + 1}`
+  });
+}
+
+function loadAria(dict: Dictionary, d: Date, hebrew: string, load: DayLoad | undefined): string {
+  const t = dict.monthPicker;
+  const parts = [dayAria(dict, d, hebrew)];
   if (load) {
-    if (load.shiftMinutes === 0) parts.push('אין משמרת');
+    if (load.shiftMinutes === 0) parts.push(t.noShift);
     else parts.push(
-      load.appointmentCount === 1 ? 'תור אחד' : `${load.appointmentCount} תורים`,
-      `${Math.round(Math.min(1, load.bookedMinutes / load.shiftMinutes) * 100)}% תפוס`);
+      load.appointmentCount === 1 ? t.apptOne : fill(t.apptMany, { count: load.appointmentCount }),
+      fill(t.booked, { percent: Math.round(Math.min(1, load.bookedMinutes / load.shiftMinutes) * 100) }));
   }
   return parts.join(', ');
+}
+
+/** ממלא {{ערכים}} בטקסט (כמו I18nService.format, לפונקציות שמחוץ לקומפוננטה) */
+function fill(text: string, params: Record<string, string | number>): string {
+  return text.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in params ? String(params[k]) : m));
 }

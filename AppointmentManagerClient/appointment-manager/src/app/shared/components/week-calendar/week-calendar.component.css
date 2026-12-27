@@ -50,9 +50,9 @@
     );
     border-bottom-color: var(--border-dark);
     pointer-events: none;
-    & .day-hebrew    { color: var(--text-light); }
+    & .day-main     { color: var(--text-light); }
     & .day-name      { color: var(--text-light); }
-    & .day-gregorian { color: var(--text-light); }
+    & .day-sub { color: var(--text-light); }
   }
 }
 
@@ -96,8 +96,8 @@
 
 /* שמות ותאריכים בכותרת יום */
 .day-name      { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
-.day-hebrew    { font-size: 1.05rem; font-weight: 700; color: var(--primary); direction: var(--doc-dir); line-height: 1.1; }
-.day-gregorian { font-size: 0.7rem; color: var(--text-light); }
+.day-main      { font-size: 1.05rem; font-weight: 700; color: var(--primary); direction: var(--doc-dir); line-height: 1.1; }
+.day-sub       { font-size: 0.7rem; color: var(--text-light); }
 .holiday-row   { display: flex; flex-direction: column; gap: 2px; width: 100%; }
 .holiday-tag   {
   font-size: 0.6rem; font-weight: 600;

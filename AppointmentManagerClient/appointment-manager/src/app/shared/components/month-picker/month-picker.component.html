@@ -1,12 +1,12 @@
-<!-- לוח חודש עברי קטן: איפה יש מקום, והקפצה לשבוע בלחיצה על יום -->
+<!-- לוח חודשי קטן (חודש עברי בעברית, לועזי באנגלית): איפה יש מקום, והקפצה לשבוע בלחיצה על יום -->
 <div class="month card" [class.is-loading]="loading()">
   <div class="month-head">
-    <button type="button" class="nav-btn" aria-label="החודש הקודם" [disabled]="!canPrev()" (click)="prevMonth.emit()">❮</button>
+    <button type="button" class="nav-btn" [attr.aria-label]="t().monthPicker.prev" [disabled]="!canPrev()" (click)="prevMonth.emit()">❮</button>
     <div class="month-title">
-      <span class="month-hebrew">{{ title() }}</span>
-      <span class="month-gregorian">{{ gregorianRange() }}</span>
+      <span class="month-main">{{ title() }}</span>
+      <span class="month-sub">{{ subtitle() }}</span>
     </div>
-    <button type="button" class="nav-btn" aria-label="החודש הבא" [disabled]="!canNext()" (click)="nextMonth.emit()">❯</button>
+    <button type="button" class="nav-btn" [attr.aria-label]="t().monthPicker.next" [disabled]="!canNext()" (click)="nextMonth.emit()">❯</button>
   </div>
 
   <div class="grid">
@@ -26,7 +26,7 @@
               [attr.aria-pressed]="c.selected"
               (click)="pick(c)">
         <span>{{ c.label }}</span>
-        <small class="greg" aria-hidden="true">{{ c.gregorian }}</small>
+        <small class="greg" aria-hidden="true">{{ c.sub }}</small>
         @if (mode() === 'load') {
           @if (c.loadLevel && c.loadLevel !== 'noshift') {
             <span class="bar" aria-hidden="true"><b [style.width.%]="c.fill"></b></span>
@@ -40,22 +40,22 @@
 
   @if (failed()) {
     <p class="failed" role="status">
-      {{ mode() === 'load' ? 'לא הצלחנו לטעון את העומס בחודש. הלוח השבועי עדיין מעודכן.' : 'לא הצלחנו לטעון כמה מקום יש בכל יום. אפשר לבחור שעה בלוח השבועי.' }}
+      {{ mode() === 'load' ? t().monthPicker.loadFailed : t().monthPicker.availabilityFailed }}
     </p>
   }
 
   @if (mode() === 'load') {
     <div class="legend" aria-hidden="true">
-      <span><i class="bar sample"><b style="width: 45%"></b></i>כמה מהמשמרת תפוס</span>
-      <span><i class="bar sample full"><b style="width: 90%"></b></i>כמעט מלא</span>
-      <span><i class="swatch-noshift"></i>אין משמרת</span>
+      <span><i class="bar sample"><b style="width: 45%"></b></i>{{ t().monthPicker.legendBooked }}</span>
+      <span><i class="bar sample full"><b style="width: 90%"></b></i>{{ t().monthPicker.legendAlmostFull }}</span>
+      <span><i class="swatch-noshift"></i>{{ t().monthPicker.legendNoShift }}</span>
     </div>
   } @else {
     <div class="legend" aria-hidden="true">
-      <span><i class="dot many"></i>הרבה מקום</span>
-      <span><i class="dot few"></i>מעט מקום</span>
-      <span><i class="dot none"></i>אין מקום</span>
-      @if (mineLegend(); as label) {
+      <span><i class="dot many"></i>{{ t().monthPicker.legendMany }}</span>
+      <span><i class="dot few"></i>{{ t().monthPicker.legendFew }}</span>
+      <span><i class="dot none"></i>{{ t().monthPicker.legendNone }}</span>
+      @if (mineLegendText(); as label) {
         <span><i class="dot mine"></i>{{ label }}</span>
       }
     </div>

@@ -12,6 +12,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { ChatbotService } from '../../../core/services/chatbot.service';
 import { ChatMessage } from '../../../core/models';
 
+import { I18nService } from '../../../core/i18n/i18n.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-chatbot',
@@ -21,6 +22,7 @@ import { ChatMessage } from '../../../core/models';
   styleUrls: ['./chatbot.component.css'],
 })
 export class ChatbotComponent {
+  readonly t = inject(I18nService).t;
   private auth = inject(AuthService);
   private chatbotService = inject(ChatbotService);
 
@@ -31,7 +33,7 @@ export class ChatbotComponent {
   userInput = '';
 
   readonly messages = signal<ChatMessage[]>([
-    { role: 'assistant', content: 'שלום! אני העוזר הווירטואלי של SmartClinic 👋\nאיך אוכל לעזור לך היום?' },
+    { role: 'assistant', content: this.t().chatbot.welcome },
   ]);
 
   /** מוצג רק ללקוחות מחוברים (לא למנהל) */
@@ -60,7 +62,7 @@ export class ChatbotComponent {
       error: () => {
         this.messages.update((msgs) => [
           ...msgs,
-          { role: 'assistant', content: 'מצטער, אירעה שגיאה. אנא נסי שנית.' },
+          { role: 'assistant', content: this.t().chatbot.error },
         ]);
         this.loading.set(false);
         this.scrollToBottom();

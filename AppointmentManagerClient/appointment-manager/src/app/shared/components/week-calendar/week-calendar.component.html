@@ -8,8 +8,8 @@
     <div class="week-nav">
       <button class="btn btn-outline btn-sm" (click)="prevWeek()" [disabled]="!canGoPrev() || loading">❮</button>
       <div class="week-label-wrap">
-        <span class="week-label-hebrew">{{ hebrewWeekLabel() }}</span>
-        <span class="week-label">{{ weekLabel() }}</span>
+        <span class="week-label-main">{{ weekLabelMain() }}</span>
+        <span class="week-label">{{ weekLabelSub() }}</span>
       </div>
       <button class="btn btn-outline btn-sm" (click)="nextWeek()" [disabled]="!canGoNext() || loading">❯</button>
     </div>
@@ -23,7 +23,7 @@
   <ng-content select="[calendarSide]"></ng-content>
 
   <div class="cal-main">
-  <app-spinner [show]="loading" [text]="spinnerText" />
+  <app-spinner [show]="loading" [text]="spinnerText || t().common.loading" />
 
   @if (!loading) {
     <div class="cal-card card">
@@ -45,10 +45,10 @@
           >
             <span class="day-name">
               {{ day.label }}
-              @if (day.isToday) { <span class="today-badge">היום</span> }
+              @if (day.isToday) { <span class="today-badge">{{ t().common.today }}</span> }
             </span>
-            <span class="day-hebrew">{{ day.hebrewDate }}</span>
-            <span class="day-gregorian">{{ day.date | date:'d/M' }}</span>
+            <span class="day-main">{{ dates.primary(day.date) }}</span>
+            <span class="day-sub">{{ dates.secondary(day.date) }}</span>
             @if (day.holidays.length > 0) {
               <div class="holiday-row">
                 @for (h of day.holidays; track h) {

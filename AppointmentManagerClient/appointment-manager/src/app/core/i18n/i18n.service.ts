@@ -63,6 +63,35 @@ export class I18nService {
   }
 
   /**
+   * טקסט להצגה משגיאת HTTP של השרת.
+   * בעברית: ההסבר שהשרת שלח (הוא כתוב בעברית ולעיתים מדויק יותר מהמילון).
+   * באנגלית: לפי קוד השגיאה במילון errors, עם ערכים מ-params אם השרת שלח.
+   * אין הסבר / קוד לא מוכר: fallback.
+   */
+  errorText(err: unknown, fallback: string): string {
+    const body = (err as { error?: unknown } | null)?.error;
+    if (!body || typeof body !== 'object') return fallback;
+    const e = body as { title?: unknown; code?: unknown; detail?: unknown; description?: unknown; params?: unknown };
+    const detail = typeof e.detail === 'string' ? e.detail : typeof e.description === 'string' ? e.description : null;
+    if (this.isRtl()) return detail || fallback;
+    const errors = this.t().errors as Record<string, string>;
+    for (const candidate of [e.title, e.code]) {
+      if (typeof candidate === 'string' && errors[candidate]) {
+        const params = (e.params && typeof e.params === 'object') ? e.params as Record<string, string | number> : {};
+        return this.format(errors[candidate], params);
+      }
+    }
+    return fallback;
+  }
+
+  /** קוד השגיאה שהשרת החזיר, אם יש (ProblemDetails.title או Error.code) */
+  errorCode(err: unknown): string | null {
+    const body = (err as { error?: { title?: unknown; code?: unknown } } | null)?.error;
+    const code = body?.title ?? body?.code;
+    return typeof code === 'string' ? code : null;
+  }
+
+  /**
    * בוחר צורת יחיד/רבים לפי כללי השפה (Intl.PluralRules).
    * forms.one – יחיד, forms.other – רבים, forms.two – זוגי (רק בעברית, למשל "יומיים").
    */

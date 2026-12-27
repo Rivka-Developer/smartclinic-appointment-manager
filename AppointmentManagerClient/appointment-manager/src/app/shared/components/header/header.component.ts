@@ -14,6 +14,7 @@
 import { Component, inject , ChangeDetectionStrategy} from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
 import { LangSwitchComponent } from '../lang-switch/lang-switch.component';
 
 @Component({
@@ -27,4 +28,6 @@ import { LangSwitchComponent } from '../lang-switch/lang-switch.component';
 export class HeaderComponent {
   /** גישה לשירות האימות לצורך isLoggedIn(), isAdmin(), user(), logout() */
   readonly auth = inject(AuthService);
+  readonly i18n = inject(I18nService);
+  readonly t = this.i18n.t;
 }

@@ -26,12 +26,13 @@ interface HebrewCalendarLike {
   formatDate(d: Date): string;
 }
 
-const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 
 /** בונה מערך 7 ימים לשבוע לפי weekOffset, כולל תאריכים עבריים וחגים */
 export function buildWeekDays(
   weekOffset: number,
-  hebrewCalendar: HebrewCalendarLike
+  hebrewCalendar: HebrewCalendarLike,
+  /** שמות הימים בשפה הנוכחית, מראשון עד שבת */
+  dayNames: readonly string[]
 ): { days: WeekDayBase[]; weekStart: Date; weekEnd: Date; today: Date } {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -46,7 +47,7 @@ export function buildWeekDays(
     date.setDate(weekStart.getDate() + i);
     return {
       date,
-      label: DAY_NAMES[i],
+      label: dayNames[i],
       hebrewDate: hebrewCalendar.formatDate(date),
       holidays: weekHolidays.get(date.toDateString()) ?? [],
       isToday: date.toDateString() === today.toDateString(),
