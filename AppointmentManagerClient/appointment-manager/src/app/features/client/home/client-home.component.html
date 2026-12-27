@@ -18,7 +18,7 @@
   <div class="hero">
     <div class="container">
       <div class="hero-inner">
-        <div class="hero-badge">ברוכה הבאה</div>
+        <div class="hero-badge">{{ t().clientHome.welcome }}</div>
         <!-- {{ user()?.fullName }} – מציג את שם המשתמשת המחוברת מה-Signal -->
         <h1 class="hero-title">{{ user()?.fullName }}</h1>
       </div>
@@ -27,15 +27,15 @@
       @if (loaded()) {
         @if (nextAppt(); as next) {
           <a routerLink="/client/my-appointments" class="next-card">
-            <span class="next-label">התור הבא שלך</span>
-            <span class="next-date">{{ next.weekday }}, {{ next.hebrew }}</span>
-            <span class="next-time"><span class="ltr">{{ next.time }}</span> · {{ next.duration }} דקות</span>
-            <span class="next-link">לפרטים ולביטול ←</span>
+            <span class="next-label">{{ t().clientHome.nextLabel }}</span>
+            <span class="next-date">{{ next.weekday }}, {{ next.date }}</span>
+            <span class="next-time"><span class="ltr">{{ next.time }}</span> · {{ next.duration }}</span>
+            <span class="next-link">{{ t().clientHome.nextLink }}</span>
           </a>
         } @else {
           <div class="next-card next-empty">
-            <span class="next-label">אין לך תורים קרובים</span>
-            <a routerLink="/client/new-appointment" class="btn btn-accent">לקביעת תור</a>
+            <span class="next-label">{{ t().clientHome.noUpcoming }}</span>
+            <a routerLink="/client/new-appointment" class="btn btn-accent">{{ t().clientHome.toBooking }}</a>
           </div>
         }
       }
@@ -44,7 +44,7 @@
 
   <div class="page-wrapper">
 
-    <h2 class="section-title">מה תרצי לעשות?</h2>
+    <h2 class="section-title">{{ t().clientHome.whatToDo }}</h2>
 
     <!-- רשת כרטיסי פעולה: שני כרטיסים ניווטיים -->
     <div class="actions-grid">
@@ -62,9 +62,9 @@
             <line x1="10" y1="17" x2="14" y2="17"/>
           </svg>
         </div>
-        <h3 class="action-title">קביעת תור חדש</h3>
-        <p class="action-desc">בחרי תאריך ושעה מתוך השעות הפנויות ואשרי את התור.</p>
-        <span class="btn btn-accent">לקביעת תור</span>
+        <h3 class="action-title">{{ t().clientHome.bookTitle }}</h3>
+        <p class="action-desc">{{ t().clientHome.bookDesc }}</p>
+        <span class="btn btn-accent">{{ t().clientHome.toBooking }}</span>
       </a>
 
       <!-- כרטיס: התורים שלי → מנווט ל-/client/my-appointments -->
@@ -76,9 +76,9 @@
             <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
           </svg>
         </div>
-        <h3 class="action-title">התורים שלי</h3>
-        <p class="action-desc">צפי בתורים הקרובים והעבר שלך, ובטלי תור בקלות.</p>
-        <span class="btn btn-primary">לתורים שלי</span>
+        <h3 class="action-title">{{ t().clientHome.myTitle }}</h3>
+        <p class="action-desc">{{ t().clientHome.myDesc }}</p>
+        <span class="btn btn-primary">{{ t().clientHome.toMy }}</span>
       </a>
 
       <!-- כרטיס: לוח העברת תורים → מנווט ל-/client/swap-board -->
@@ -90,39 +90,39 @@
             <path d="M17 8v12m0 0l4-4m-4 4l-4-4"/>
           </svg>
         </div>
-        <h3 class="action-title">תורים פנויים</h3>
-        <p class="action-desc">לא יכולה להגיע לתור? פרסמי אותו. צריכה תור דחוף? קחי תור שמישהי שחררה.</p>
-        <span class="btn btn-accent">לתורים פנויים</span>
+        <h3 class="action-title">{{ t().clientHome.swapTitle }}</h3>
+        <p class="action-desc">{{ t().clientHome.swapDesc }}</p>
+        <span class="btn btn-accent">{{ t().clientHome.toSwap }}</span>
       </a>
 
     </div>
 
     <!-- קטע הסבר: שלושה שלבים לקביעת תור -->
     <div class="features card">
-      <h2 class="features-title">איך זה עובד?</h2>
+      <h2 class="features-title">{{ t().clientHome.howTitle }}</h2>
       <div class="features-grid">
 
         <div class="feature-item">
           <div class="feature-num">1</div>
           <div>
-            <h4>בחרי יום</h4>
-            <p>בלוח החודשי מסומנים הימים שיש בהם מקום. לחיצה על יום מציגה את השבוע שלו.</p>
+            <h4>{{ t().clientHome.step1Title }}</h4>
+            <p>{{ t().clientHome.step1 }}</p>
           </div>
         </div>
 
         <div class="feature-item">
           <div class="feature-num">2</div>
           <div>
-            <h4>בחרי שעה</h4>
-            <p>בלוח השבועי לחצי על אחת השעות הפנויות.</p>
+            <h4>{{ t().clientHome.step2Title }}</h4>
+            <p>{{ t().clientHome.step2 }}</p>
           </div>
         </div>
 
         <div class="feature-item">
           <div class="feature-num">3</div>
           <div>
-            <h4>אשרי ותגיעי</h4>
-            <p>התור נקבע ויחכה לך. אפשר לבטל עד {{ cancelHours() }} שעות לפני.</p>
+            <h4>{{ t().clientHome.step3Title }}</h4>
+            <p>{{ i18n.format(t().clientHome.step3, { hours: cancelHours() }) }}</p>
           </div>
         </div>
 

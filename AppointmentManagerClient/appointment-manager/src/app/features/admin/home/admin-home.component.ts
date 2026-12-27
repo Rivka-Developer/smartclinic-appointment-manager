@@ -18,7 +18,8 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { AppointmentsService } from '../../../core/services/appointments.service';
 import { SwapOffersService } from '../../../core/services/swap-offers.service';
-import { HebrewCalendarService } from '../../../core/services/hebrew-calendar.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { DateDisplayService } from '../../../core/i18n/date-display.service';
 import { AppointmentResponse } from '../../../core/models';
 import { formatTime, toLocalISOStr } from '../../../core/utils/calendar.utils';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
@@ -36,7 +37,9 @@ export class AdminHomeComponent implements OnInit {
   private apptService  = inject(AppointmentsService);
   private swapService  = inject(SwapOffersService);
   private destroyRef   = inject(DestroyRef);
-  readonly hebrewCalendar = inject(HebrewCalendarService);
+  private dates        = inject(DateDisplayService);
+  readonly i18n        = inject(I18nService);
+  readonly t           = this.i18n.t;
 
   /** Signal לקריאה בלבד של פרטי המנהלת המחוברת */
   user = inject(AuthService).user;
@@ -45,8 +48,10 @@ export class AdminHomeComponent implements OnInit {
   private readonly tomorrow = addDays(this.today, 1);
   private readonly weekEnd  = addDays(this.today, 6 - this.today.getDay()); // שבת
 
-  readonly hebrewToday = this.hebrewCalendar.formatDate(this.today);
-  readonly gregorianToday = this.today.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
+  /** עברית: "ז' טבת · יום ראשון, 27 בדצמבר". אנגלית: "Sunday, December 27 · 7 Tevet" */
+  private readonly gregorianToday = this.dates.gregorian(this.today, { weekday: 'long', day: 'numeric', month: 'long' });
+  readonly mainToday = this.i18n.isRtl() ? this.dates.hebrew(this.today) : this.gregorianToday;
+  readonly subToday  = this.i18n.isRtl() ? this.gregorianToday : this.dates.hebrew(this.today);
 
   loading = signal(true);
   failed  = signal(false);

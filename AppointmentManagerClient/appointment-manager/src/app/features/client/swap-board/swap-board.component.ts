@@ -11,7 +11,9 @@ import { SwapOffersService } from '../../../core/services/swap-offers.service';
 import { AppointmentsService } from '../../../core/services/appointments.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { SnackService } from '../../../core/services/snack.service';
-import { HebrewCalendarService } from '../../../core/services/hebrew-calendar.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { DateDisplayService } from '../../../core/i18n/date-display.service';
+import { formatTime } from '../../../core/utils/calendar.utils';
 import { SpinnerComponent } from '../../../shared/components/spinner/spinner.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
@@ -30,7 +32,9 @@ import { SwapAcceptDialogComponent } from '../../../shared/components/swap-accep
 export class SwapBoardComponent implements OnInit {
   readonly swapService     = inject(SwapOffersService);
   readonly apptService     = inject(AppointmentsService);
-  readonly hebrewCalendar  = inject(HebrewCalendarService);
+  readonly dates           = inject(DateDisplayService);
+  readonly i18n            = inject(I18nService);
+  readonly t               = this.i18n.t;
   private  auth            = inject(AuthService);
   private  snack           = inject(SnackService);
   private  route           = inject(ActivatedRoute);
@@ -77,12 +81,11 @@ export class SwapBoardComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.snack.success('ההצעה פורסמה בלוח בהצלחה!');
+          this.snack.success(this.t().swapBoard.posted);
           this.swapService.loadActiveOffers();
         },
         error: (err) => {
-          const detail = err?.error?.detail;
-          this.snack.error(detail ?? 'שגיאה בפרסום ההצעה');
+          this.snack.error(this.i18n.errorText(err, this.t().swapBoard.postFailed));
         }
       });
   }
@@ -101,14 +104,13 @@ export class SwapBoardComponent implements OnInit {
       .subscribe({
         next: () => {
           this.accepting.set(null);
-          this.snack.success('התור עבר אליך בהצלחה!');
+          this.snack.success(this.t().swapBoard.taken);
           this.swapService.loadActiveOffers();
           this.apptService.loadMyAppointments();
         },
         error: (err) => {
           this.accepting.set(null);
-          const detail = err?.error?.detail;
-          this.snack.error(detail ?? 'שגיאה בקבלת ההצעה');
+          this.snack.error(this.i18n.errorText(err, this.t().swapBoard.takeFailed));
         }
       });
   }
@@ -120,54 +122,43 @@ export class SwapBoardComponent implements OnInit {
       .subscribe({
         next: () => {
           this.cancelling.set(null);
-          this.snack.success('ההצעה בוטלה — התור נשמר אצלך.');
+          this.snack.success(this.t().swapBoard.offerCancelled);
           this.swapService.loadActiveOffers();
         },
-        error: () => {
+        error: err => {
           this.cancelling.set(null);
-          this.snack.error('שגיאה בביטול ההצעה');
+          this.snack.error(this.i18n.errorText(err, this.t().swapBoard.cancelFailed));
         }
       });
   }
 
-  private readonly DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
-
-  formatTime(iso: string): string {
-    return new Date(iso).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
-  }
+  readonly formatTime = formatTime;
 
   getDayOfWeek(iso: string): string {
-    return 'יום ' + this.DAY_NAMES[new Date(iso).getDay()];
+    return this.i18n.format(this.t().swapBoard.dayOfWeek, { day: this.t().common.dayNames[new Date(iso).getDay()] });
   }
 
   getRelativeDay(iso: string): string {
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const d = new Date(iso); d.setHours(0, 0, 0, 0);
     const diff = Math.round((d.getTime() - today.getTime()) / 86_400_000);
-    if (diff === 0) return 'היום';
-    if (diff === 1) return 'מחר';
-    if (diff === 2) return 'מחרתיים';
+    if (diff === 0) return this.t().common.today;
+    if (diff === 1) return this.t().common.tomorrow;
+    if (diff === 2) return this.t().swapBoard.dayAfterTomorrow;
     return '';
-  }
-
-  getGregorianDate(iso: string): string {
-    const d = new Date(iso);
-    const dd = d.getDate().toString().padStart(2, '0');
-    const mm = (d.getMonth() + 1).toString().padStart(2, '0');
-    return `${dd}/${mm}/${d.getFullYear()}`;
   }
 
   getEndTime(iso: string, duration: number): string {
     const end = new Date(new Date(iso).getTime() + duration * 60_000);
-    return end.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+    return `${String(end.getHours()).padStart(2, '0')}:${String(end.getMinutes()).padStart(2, '0')}`;
   }
 
   getDurationLabel(minutes: number): string {
-    if (minutes === 30)  return 'חצי שעה';
-    if (minutes === 45)  return '45 דקות';
-    if (minutes === 60)  return 'שעה';
-    if (minutes === 90)  return 'שעה וחצי';
-    if (minutes === 120) return 'שעתיים';
-    return `${minutes} דקות`;
+    const t = this.t().swapBoard;
+    if (minutes === 30)  return t.halfHour;
+    if (minutes === 60)  return t.hour;
+    if (minutes === 90)  return t.hourAndHalf;
+    if (minutes === 120) return t.twoHours;
+    return this.i18n.format(this.t().common.minutes, { count: minutes });
   }
 }

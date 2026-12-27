@@ -28,9 +28,9 @@
   min-width: 70px;
 }
 
-.hebrew-date-main { font-size: 1.05rem; font-weight: 700; color: var(--primary); direction: var(--doc-dir); text-align: center; line-height: 1.2; }
+.date-main        { font-size: 1.05rem; font-weight: 700; color: var(--primary); direction: var(--doc-dir); text-align: center; line-height: 1.2; }
 .weekday-sub      { font-size: 0.72rem; font-weight: 600; color: var(--text-muted); text-align: center; }
-.gregorian-sub    { font-size: 0.7rem; color: var(--text-light); text-align: center; }
+.date-sub         { font-size: 0.7rem; color: var(--text-light); text-align: center; }
 
 .holiday-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .holiday-tag { font-size: 0.72rem; font-weight: 600; background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 10px; direction: var(--doc-dir); }

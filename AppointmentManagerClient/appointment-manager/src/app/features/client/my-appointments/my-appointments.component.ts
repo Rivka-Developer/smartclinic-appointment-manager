@@ -7,6 +7,8 @@
 
 import { Component, DestroyRef, inject, signal, OnInit, ChangeDetectionStrategy, computed } from '@angular/core';
 import { DatePipe, NgClass, NgTemplateOutlet } from '@angular/common';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { DateDisplayService } from '../../../core/i18n/date-display.service';
 import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AppointmentsService } from '../../../core/services/appointments.service';
@@ -41,6 +43,9 @@ export class MyAppointmentsComponent implements OnInit {
   private snack           = inject(SnackService);
   private swapService     = inject(SwapOffersService);
   readonly hebrewCalendar = inject(HebrewCalendarService);
+  readonly dates          = inject(DateDisplayService);
+  readonly i18n           = inject(I18nService);
+  readonly t              = this.i18n.t;
   private settingsService = inject(SettingsService);
   private destroyRef      = inject(DestroyRef);
 
@@ -115,8 +120,8 @@ export class MyAppointmentsComponent implements OnInit {
     performCancel(
       this.apptService.cancel(appt.id),
       this.cancelling,
-      () => { this.snack.success('התור בוטל בהצלחה'); this.confirmAppt.set(null); this.apptService.loadMyAppointments(); },
-      () => this.snack.error('שגיאה בביטול התור'),
+      () => { this.snack.success(this.t().booking.cancelled); this.confirmAppt.set(null); this.apptService.loadMyAppointments(); },
+      err => this.snack.error(this.i18n.errorText(err, this.t().booking.cancelFailed)),
       this.destroyRef
     );
   }
@@ -139,12 +144,11 @@ export class MyAppointmentsComponent implements OnInit {
           this.publishing.set(false);
           this.publishAppt.set(null);
           this.swapService.loadActiveOffers();
-          this.snack.success('התור פורסם בהצלחה — הוא מופיע עכשיו בתורים פנויים');
+          this.snack.success(this.t().myAppointments.published);
         },
         error: (err) => {
           this.publishing.set(false);
-          const detail = err?.error?.detail;
-          this.snack.error(detail ?? 'שגיאה בפרסום התור');
+          this.snack.error(this.i18n.errorText(err, this.t().myAppointments.publishFailed));
         }
       });
   }
@@ -157,12 +161,12 @@ export class MyAppointmentsComponent implements OnInit {
       .subscribe({
         next: () => {
           this.cancellingOffer.set(false);
-          this.snack.success('פרסום התור בוטל — התור נשמר אצלך.');
+          this.snack.success(this.t().myAppointments.unpublished);
           this.swapService.loadActiveOffers();
         },
-        error: () => {
+        error: err => {
           this.cancellingOffer.set(false);
-          this.snack.error('שגיאה בביטול הפרסום');
+          this.snack.error(this.i18n.errorText(err, this.t().myAppointments.unpublishFailed));
         }
       });
   }

@@ -17,19 +17,21 @@ import { Component, ChangeDetectionStrategy, DestroyRef, HostListener, computed,
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AppointmentsService } from '../../../../core/services/appointments.service';
-import { HebrewCalendarService } from '../../../../core/services/hebrew-calendar.service';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { DateDisplayService } from '../../../../core/i18n/date-display.service';
+import { Dictionary } from '../../../../core/i18n/he';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { formatTime, toLocalISOStr } from '../../../../core/utils/calendar.utils';
 
 /** קודי שגיאה שמשמעותם "השעה כבר לא פנויה" */
 const SLOT_TAKEN_CODES = new Set(['Appointment.NoSlot', 'Appointment.SmallGap', 'Concurrency.Conflict']);
 
-/** הודעות לשאר השגיאות */
-const ERROR_MESSAGES: Record<string, string> = {
-  'Appointment.TooLong':         'משך התור ארוך מהמותר בשעה הזו.',
-  'Appointment.PastDate':        'השעה שנבחרה כבר עברה.',
-  'Appointment.LateNightCutoff': 'הרישום ליום הזה כבר נסגר. לפרטים פני למרפאה.',
-  'Appointment.WeekendNotAllowed': 'לא ניתן לקבוע תורים בשישי ובשבת.',
+/** הודעות לשאר השגיאות – מפתח במילון bookingConfirm לפי קוד */
+const ERROR_KEYS: Record<string, keyof Dictionary['bookingConfirm']> = {
+  'Appointment.TooLong':           'tooLong',
+  'Appointment.PastDate':          'pastDate',
+  'Appointment.LateNightCutoff':   'lateNight',
+  'Appointment.WeekendNotAllowed': 'weekend',
 };
 
 @Component({
@@ -52,7 +54,9 @@ export class BookingConfirmDialogComponent {
   readonly closed = output<void>();
 
   private apptService    = inject(AppointmentsService);
-  private hebrewCalendar = inject(HebrewCalendarService);
+  private dates          = inject(DateDisplayService);
+  readonly i18n          = inject(I18nService);
+  readonly t             = this.i18n.t;
   private destroyRef     = inject(DestroyRef);
 
   readonly booking = signal(false);
@@ -60,9 +64,9 @@ export class BookingConfirmDialogComponent {
 
   private readonly startDate = computed(() => new Date(this.start()));
 
-  readonly hebrewDate = computed(() => this.hebrewCalendar.formatDate(this.startDate()));
-  readonly gregorianDate = computed(() =>
-    this.startDate().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+  /** בעברית: התאריך העברי גדול והלועזי קטן. באנגלית: הפוך */
+  readonly mainDate = computed(() => this.dates.primaryLong(this.startDate()));
+  readonly subDate  = computed(() => this.dates.secondaryLong(this.startDate()));
   readonly timeRange = computed(() => {
     const end = new Date(this.startDate().getTime() + this.durationMinutes() * 60_000);
     return `${formatTime(this.start())} – ${formatTime(toLocalISOStr(end))}`;
@@ -101,23 +105,24 @@ export class BookingConfirmDialogComponent {
         this.booking.set(false);
         const code: string | undefined = err.error?.code ?? err.error?.errors?.code?.[0];
         if (code === 'User.PhoneExists') {
-          this.error.set(err.error?.detail ?? 'לקוחה עם מספר הטלפון הזה נוצרה זה עתה. נסי לקבוע שוב.');
+          this.error.set(this.i18n.errorText(err, this.t().bookingConfirm.phoneJustCreated));
           return;
         }
         if ((code && SLOT_TAKEN_CODES.has(code)) || err.status === 409) {
           // שעה שהוקלדה ידנית לא "נתפסה" – פשוט אין בה מקום למשך הזה
           if (this.manual()) {
-            this.error.set(`אין מקום לתור של ${this.durationMinutes()} דקות בשעה הזו. נסי שעה אחרת או משך קצר יותר.`);
+            this.error.set(this.i18n.format(this.t().bookingConfirm.noRoomManual, { minutes: this.durationMinutes() }));
             return;
           }
           this.taken.emit();
           return;
         }
         if (err.status === 429) {
-          this.error.set('נשלחו יותר מדי בקשות. נסי שוב בעוד דקה.');
+          this.error.set(this.t().bookingConfirm.rateLimit);
           return;
         }
-        this.error.set((code && ERROR_MESSAGES[code]) ?? 'שגיאה בקביעת התור. נסי שוב.');
+        const key = code ? ERROR_KEYS[code] : undefined;
+        this.error.set(this.t().bookingConfirm[key ?? 'failed']);
       }
     });
   }

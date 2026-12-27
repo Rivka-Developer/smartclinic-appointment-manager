@@ -7,14 +7,14 @@
   <!-- כותרת העמוד + תיבת חיפוש -->
   <div class="page-header">
     <div>
-      <h1 class="page-title">ניהול לקוחות</h1>
+      <h1 class="page-title">{{ t().clients.title }}</h1>
       <!-- מספר הלקוחות הכולל (לא המסוננות) -->
-      <p class="page-sub">{{ usersService.clients().length }} לקוחות רשומות</p>
+      <p class="page-sub">{{ i18n.format(t().clients.count, { count: usersService.clients().length }) }}</p>
     </div>
     <!-- הוספת לקוחה מראש: רק לקוחה שנוספה כאן יכולה להירשם בעצמה -->
     <button class="btn btn-accent add-client-btn" (click)="openAddDialog()">
       <app-icon name="plus" [size]="16"></app-icon>
-      הוספת לקוחה
+      {{ t().clients.add }}
     </button>
     <!-- חיפוש בזמן אמת: מעדכן searchQuery ו-filteredClients מחשב מחדש -->
     <div class="search-box">
@@ -22,14 +22,14 @@
       <input
         type="text"
         class="search-input"
-        placeholder="חיפוש לפי שם או טלפון..."
+        [placeholder]="t().clients.search"
         [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)"
       />
     </div>
   </div>
 
   <!-- ספינר מוצג בזמן טעינת רשימת הלקוחות -->
-  <app-spinner [show]="usersService.loading()" text="טוען לקוחות..." />
+  <app-spinner [show]="usersService.loading()" [text]="t().clients.loading" />
 
   <!-- טבלת לקוחות – מוצגת לאחר סיום הטעינה -->
   @if (!usersService.loading()) {
@@ -37,12 +37,12 @@
       <table>
         <thead>
           <tr>
-            <th>שם מלא</th>
-            <th>טלפון</th>
-            <th>אימייל</th>
-            <th>סטטוס</th>
-            <th>סה"כ תורים</th>
-            <th>פעולות</th>
+            <th>{{ t().clients.colName }}</th>
+            <th>{{ t().clients.colPhone }}</th>
+            <th>{{ t().clients.colEmail }}</th>
+            <th>{{ t().clients.colStatus }}</th>
+            <th>{{ t().clients.colTotal }}</th>
+            <th>{{ t().clients.colActions }}</th>
           </tr>
         </thead>
         <tbody>
@@ -70,13 +70,13 @@
               </td>
               <td>
                 @if (isPending(client)) {
-                  <span class="badge badge-warning">ממתינה להרשמה</span>
+                  <span class="badge badge-warning">{{ t().clients.pending }}</span>
                 } @else {
-                  <span class="badge badge-success">רשומה</span>
+                  <span class="badge badge-success">{{ t().clients.registered }}</span>
                 }
               </td>
               <td>
-                <span class="badge badge-muted">{{ client.totalAppointments === 0 ? 'אין תורים' : client.totalAppointments === 1 ? 'תור אחד' : client.totalAppointments + ' תורים' }}</span>
+                <span class="badge badge-muted">{{ client.totalAppointments === 0 ? t().clients.noAppts : client.totalAppointments === 1 ? t().clients.oneAppt : i18n.format(t().clients.manyAppts, { count: client.totalAppointments }) }}</span>
               </td>
               <td>
                 <div class="actions-cell">
@@ -84,24 +84,24 @@
                   <button
                     class="btn btn-accent btn-sm"
                     (click)="bookFor(client)"
-                    title="קביעת תור ל{{ client.fullName }}"
+                    [title]="i18n.format(t().clients.bookFor, { name: client.fullName })"
                   >
                     <app-icon name="calendar" [size]="14"></app-icon>
-                    קביעת תור
+                    {{ t().clients.book }}
                   </button>
                   <!-- לחיצה טוענת את היסטוריית התורים ופותחת דיאלוג -->
                   <button
                     class="btn btn-outline btn-sm"
                     (click)="loadHistory(client.id)"
                   >
-                    היסטוריה
+                    {{ t().clients.history }}
                   </button>
                   <!-- כפתור מחיקת לקוח + כל תוריו -->
                   <button
                     class="btn-icon-danger"
                     (click)="startDelete(client)"
-                    title="מחיקת הלקוחה וכל התורים שלה"
-                    [attr.aria-label]="'מחיקת ' + client.fullName"
+                    [title]="t().clients.deleteTitle"
+                    [attr.aria-label]="i18n.format(t().clients.deleteAria, { name: client.fullName })"
                   >
                     <app-icon name="trash" [size]="14"></app-icon>
                   </button>
@@ -113,7 +113,7 @@
           @if (filteredClients().length === 0) {
             <tr>
               <td colspan="6" class="text-center text-muted" style="padding: 32px;">
-                לא נמצאו לקוחות
+                {{ t().clients.noneFound }}
               </td>
             </tr>
           }
@@ -129,7 +129,7 @@
   <div class="dialog-overlay" (click)="historyClient.set(null)">
     <div class="dialog-panel history-panel" (click)="$event.stopPropagation()">
       <div class="dialog-title">
-        <app-icon name="clipboard" [size]="18"></app-icon> היסטוריה - {{ historyClient()!.fullName }}
+        <app-icon name="clipboard" [size]="18"></app-icon> {{ i18n.format(t().clients.historyTitle, { name: historyClient()!.fullName }) }}
       </div>
 
       <!-- פרטי קשר: טלפון + מייל -->
@@ -141,7 +141,7 @@
       </div>
 
       <!-- ספינר בזמן טעינת הנתונים מה-API -->
-      <app-spinner [show]="historyLoading()" text="טוען היסטוריה..." />
+      <app-spinner [show]="historyLoading()" [text]="t().clients.historyLoading" />
 
       <!-- רשימת תורים: כל תור מציג תאריך עברי, שעה, משך וסטטוס -->
       @if (!historyLoading()) {
@@ -153,8 +153,8 @@
             >
               <!-- כרטיסיית תאריך: עברי ולועזי -->
               <div class="appt-date-box">
-                <span class="hebrew-date-main">{{ hebrewCalendar.formatDateStr(appt.startTime) }}</span>
-                <span class="gregorian-sub">{{ appt.startTime | date:'d/M' }}</span>
+                <span class="date-main">{{ dates.primary(appt.startTime) }}</span>
+                <span class="date-sub">{{ dates.secondary(appt.startTime) }}</span>
               </div>
               <div class="hist-body">
                 <!-- שעת תחילה וסיום: dir="ltr" לתצוגת HH:mm – HH:mm נכונה -->
@@ -163,11 +163,11 @@
                   {{ appt.startTime | date:'HH:mm' }} – {{ appt.endTime | date:'HH:mm' }}
                 </div>
                 <div class="hist-meta">
-                  <span class="hist-dur">{{ appt.durationMinutes }} דק'</span>
+                  <span class="hist-dur">{{ i18n.format(t().clients.durationShort, { count: appt.durationMinutes }) }}</span>
                   <!-- תג סטטוס: מוצג רק עבור Cancelled/Completed, לא Scheduled -->
                   @if (appt.status !== 'Scheduled') {
                     <span class="badge" [ngClass]="statusClass(appt.status)">
-                      {{ statusLabel(appt.status) }}
+                      {{ statusLabel(appt.status, t()) }}
                     </span>
                   }
                 </div>
@@ -178,7 +178,7 @@
                   class="btn btn-danger btn-sm"
                   (click)="startCancel(appt)"
                 >
-                  ביטול תור
+                  {{ t().clients.cancelAppt }}
                 </button>
               }
             </div>
@@ -186,17 +186,17 @@
 
           @if (historyClient()!.appointments.length === 0) {
             <div class="text-center text-muted" style="padding: 32px;">
-              אין תורים בהיסטוריה
+              {{ t().clients.noHistory }}
             </div>
           }
         </div>
       }
 
       <div class="dialog-actions">
-        <button class="btn btn-ghost" (click)="historyClient.set(null)">סגירה</button>
+        <button class="btn btn-ghost" (click)="historyClient.set(null)">{{ t().common.close }}</button>
         <button class="btn btn-accent" (click)="bookFromHistory()">
           <app-icon name="calendar" [size]="14"></app-icon>
-          קביעת תור
+          {{ t().clients.book }}
         </button>
       </div>
     </div>
@@ -207,7 +207,7 @@
 @if (confirmAppt()) {
   <app-cancel-confirm-dialog
     [appointment]="confirmAppt()!"
-    [question]="'האם לבטל את התור של ' + historyClient()?.fullName + '?'"
+    [question]="i18n.format(t().clients.cancelQuestion, { name: historyClient()?.fullName ?? '' })"
     [cancelling]="cancelling()"
     (confirmed)="confirmCancel()"
     (closed)="confirmAppt.set(null)"
@@ -220,27 +220,23 @@
     <div class="dialog-panel delete-confirm-panel" (click)="$event.stopPropagation()">
       <div class="dialog-title">
         <app-icon name="warning" [size]="18"></app-icon>
-        מחיקת לקוחה
+        {{ t().clients.deleteDialogTitle }}
       </div>
 
       <p class="delete-confirm-text">
-        למחוק את
-        <strong>{{ confirmDeleteClient()!.fullName }}</strong>?
+        {{ t().clients.deleteQuestionBefore }}
+        <strong>{{ confirmDeleteClient()!.fullName }}</strong>{{ t().clients.deleteQuestionAfter }}
       </p>
-      <p class="delete-confirm-warning">
-        @switch (confirmDeleteClient()!.totalAppointments) {
-          @case (0) { הלקוחה תימחק לצמיתות, ואי אפשר יהיה לשחזר. }
-          @case (1) { הלקוחה ו<strong>התור שלה</strong> יימחקו לצמיתות, ואי אפשר יהיה לשחזר. }
-          @default { הלקוחה ו<strong>כל {{ confirmDeleteClient()!.totalAppointments }} התורים שלה</strong> יימחקו לצמיתות, ואי אפשר יהיה לשחזר. }
-        }
-      </p>
+      @let total = confirmDeleteClient()!.totalAppointments;
+      <p class="delete-confirm-warning"
+         [innerHTML]="total === 0 ? t().clients.deleteWarn0 : total === 1 ? t().clients.deleteWarn1 : i18n.format(t().clients.deleteWarnMany, { count: total })"></p>
 
       <div class="dialog-actions">
-        <button class="btn btn-ghost" (click)="confirmDeleteClient.set(null)" [disabled]="deleting()">ביטול</button>
+        <button class="btn btn-ghost" (click)="confirmDeleteClient.set(null)" [disabled]="deleting()">{{ t().common.cancel }}</button>
         <button class="btn btn-danger" (click)="confirmDelete()" [disabled]="deleting()">
           @if (!deleting()) {
             <app-icon name="trash" [size]="14"></app-icon>
-            כן, למחוק לצמיתות
+            {{ t().clients.deleteConfirm }}
           }
           @if (deleting()) {
             <span class="btn-loader-dark"></span>
@@ -258,28 +254,28 @@
     <div class="dialog-panel add-client-panel" (click)="$event.stopPropagation()">
       <div class="dialog-title">
         <app-icon name="plus" [size]="18"></app-icon>
-        הוספת לקוחה
+        {{ t().clients.add }}
       </div>
 
       <p class="add-client-hint">
-        לאחר ההוספה הלקוחה תוכל להירשם למערכת עם מספר הטלפון הזה.
+        {{ t().clients.addHint }}
       </p>
 
       <form (ngSubmit)="addClient()">
         <div class="form-group">
-          <label class="form-label" for="newClientName">שם מלא</label>
+          <label class="form-label" for="newClientName">{{ t().auth.fullName }}</label>
           <input
             id="newClientName"
             name="fullName"
             type="text"
             class="form-control"
-            placeholder="שם פרטי + משפחה"
+            [placeholder]="t().auth.fullNamePlaceholder"
             [ngModel]="newName()" (ngModelChange)="newName.set($event)"
           />
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="newClientPhone">מספר טלפון</label>
+          <label class="form-label" for="newClientPhone">{{ t().auth.phone }}</label>
           <input
             id="newClientPhone"
             name="phoneNumber"
@@ -290,15 +286,15 @@
             [ngModel]="newPhone()" (ngModelChange)="newPhone.set($event)"
           />
           @if (newPhone() && !phoneValid()) {
-            <span class="form-error">מספר טלפון לא תקין</span>
+            <span class="form-error">{{ t().clients.phoneInvalid }}</span>
           }
         </div>
 
         <div class="dialog-actions">
-          <button type="button" class="btn btn-ghost" (click)="showAddDialog.set(false)" [disabled]="adding()">ביטול</button>
+          <button type="button" class="btn btn-ghost" (click)="showAddDialog.set(false)" [disabled]="adding()">{{ t().common.cancel }}</button>
           <button type="submit" class="btn btn-accent" [disabled]="!nameValid() || !phoneValid() || adding()">
             @if (!adding()) {
-              הוספה
+              {{ t().clients.addSubmit }}
             }
             @if (adding()) {
               <span class="btn-loader-dark"></span>

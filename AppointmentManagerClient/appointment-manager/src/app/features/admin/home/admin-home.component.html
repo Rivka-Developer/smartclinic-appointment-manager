@@ -9,8 +9,8 @@
   <div class="hero">
     <div class="container">
       <div class="hero-inner">
-        <h1 class="hero-title">שלום, {{ user()?.fullName }}</h1>
-        <p class="hero-desc">{{ hebrewToday }} · {{ gregorianToday }}</p>
+        <h1 class="hero-title">{{ i18n.format(t().adminHome.hello, { name: user()?.fullName ?? '' }) }}</h1>
+        <p class="hero-desc">{{ mainToday }} · {{ subToday }}</p>
       </div>
     </div>
   </div>
@@ -22,20 +22,20 @@
       <!-- התורים של היום -->
       <section class="card today-card" aria-labelledby="today-title">
         <div class="today-head">
-          <h2 class="section-title" id="today-title">התורים של היום</h2>
-          <a class="btn btn-outline btn-sm" routerLink="/admin/calendar" [queryParams]="{ date: todayParam }">ליומן</a>
+          <h2 class="section-title" id="today-title">{{ t().adminHome.todayTitle }}</h2>
+          <a class="btn btn-outline btn-sm" routerLink="/admin/calendar" [queryParams]="{ date: todayParam }">{{ t().adminHome.toCalendar }}</a>
         </div>
 
-        <app-spinner [show]="loading()" text="טוען תורים..." />
+        <app-spinner [show]="loading()" [text]="t().adminHome.loading" />
 
         @if (failed()) {
           <div class="today-empty" role="alert">
-            לא הצלחנו לטעון את התורים.
-            <button type="button" class="btn btn-ghost btn-sm" (click)="load()">לנסות שוב</button>
+            {{ t().adminHome.loadFailed }}
+            <button type="button" class="btn btn-ghost btn-sm" (click)="load()">{{ t().adminHome.retry }}</button>
           </div>
         } @else if (!loading()) {
           @if (todayAppts().length === 0) {
-            <div class="today-empty">אין תורים היום.</div>
+            <div class="today-empty">{{ t().adminHome.noneToday }}</div>
           } @else {
             <ul class="today-list">
               @for (a of todayAppts(); track a.id) {
@@ -43,10 +43,10 @@
                   <span class="today-time ltr">{{ apptRange(a) }}</span>
                   <span class="today-name">
                     {{ a.clientName }}
-                    @if (a.id === nextApptId()) { <span class="next-badge">הבא</span> }
+                    @if (a.id === nextApptId()) { <span class="next-badge">{{ t().adminHome.next }}</span> }
                   </span>
-                  <span class="today-dur">{{ a.durationMinutes }} דק׳</span>
-                  <a class="today-phone ltr" [href]="'tel:' + a.clientPhone" [title]="'להתקשר ל' + a.clientName">
+                  <span class="today-dur">{{ i18n.format(t().adminHome.durationShort, { count: a.durationMinutes }) }}</span>
+                  <a class="today-phone ltr" [href]="'tel:' + a.clientPhone" [title]="i18n.format(t().adminHome.callTitle, { name: a.clientName })">
                     <app-icon name="phone" [size]="14"></app-icon>{{ a.clientPhone }}
                   </a>
                 </li>
@@ -60,48 +60,48 @@
       <div class="stats">
         <a class="card stat" routerLink="/admin/calendar" [queryParams]="{ date: tomorrowParam }">
           <span class="stat-num">{{ loading() || failed() ? '–' : tomorrowCount() }}</span>
-          <span class="stat-label">תורים מחר</span>
+          <span class="stat-label">{{ t().adminHome.tomorrow }}</span>
         </a>
         <a class="card stat" routerLink="/admin/calendar">
           <span class="stat-num">{{ loading() || failed() ? '–' : restOfWeekCount() }}</span>
-          <span class="stat-label">תורים מהיום עד סוף השבוע</span>
+          <span class="stat-label">{{ t().adminHome.restOfWeek }}</span>
         </a>
         <a class="card stat" routerLink="/admin/swap-management" [class.stat-warn]="activeSwaps() > 0">
           <span class="stat-num">{{ swapsLoading() ? '–' : activeSwaps() }}</span>
-          <span class="stat-label">הצעות העברה פעילות</span>
+          <span class="stat-label">{{ t().adminHome.activeSwaps }}</span>
         </a>
       </div>
     </div>
 
     <!-- ניווט מהיר -->
-    <h2 class="section-title">ניהול מהיר</h2>
+    <h2 class="section-title">{{ t().adminHome.quick }}</h2>
     <div class="actions-grid">
       <a routerLink="/admin/book" class="action-card card">
         <span class="action-icon accent-icon"><app-icon name="calendar" [size]="22"></app-icon></span>
         <span class="action-text">
-          <span class="action-title">קביעת תור</span>
-          <span class="action-desc">בחרי לקוחה, וקבעי לה תור מתוך השעות הפנויות.</span>
+          <span class="action-title">{{ t().adminHome.bookTitle }}</span>
+          <span class="action-desc">{{ t().adminHome.bookDesc }}</span>
         </span>
       </a>
       <a routerLink="/admin/calendar" class="action-card card">
         <span class="action-icon primary-icon"><app-icon name="clipboard" [size]="22"></app-icon></span>
         <span class="action-text">
-          <span class="action-title">יומן ומשמרות</span>
-          <span class="action-desc">כל התורים והמשמרות בשבוע, ומפת עומס חודשית.</span>
+          <span class="action-title">{{ t().adminHome.calendarTitle }}</span>
+          <span class="action-desc">{{ t().adminHome.calendarDesc }}</span>
         </span>
       </a>
       <a routerLink="/admin/clients" class="action-card card">
         <span class="action-icon accent-icon"><app-icon name="user" [size]="22"></app-icon></span>
         <span class="action-text">
-          <span class="action-title">לקוחות</span>
-          <span class="action-desc">הוספת לקוחות, פרטי קשר והיסטוריית תורים.</span>
+          <span class="action-title">{{ t().adminHome.clientsTitle }}</span>
+          <span class="action-desc">{{ t().adminHome.clientsDesc }}</span>
         </span>
       </a>
       <a routerLink="/admin/settings" class="action-card card">
         <span class="action-icon warn-icon"><app-icon name="clock" [size]="22"></app-icon></span>
         <span class="action-text">
-          <span class="action-title">הגדרות</span>
-          <span class="action-desc">משכי תורים, הפסקות, זמן ביטול ופרטי העסק.</span>
+          <span class="action-title">{{ t().adminHome.settingsTitle }}</span>
+          <span class="action-desc">{{ t().adminHome.settingsDesc }}</span>
         </span>
       </a>
     </div>

@@ -23,6 +23,7 @@ import { GoogleSigninButtonComponent } from '../../../shared/components/google-s
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { SpinnerComponent } from '../../../shared/components/spinner/spinner.component';
 
+import { I18nService } from '../../../core/i18n/i18n.service';
 import { LangSwitchComponent } from '../../../shared/components/lang-switch/lang-switch.component';
 
 @Component({
@@ -44,6 +45,8 @@ export class LoginComponent {
   private fb = inject(FormBuilder);   // בונה FormGroup בצורה נוחה
   private auth = inject(AuthService);  // לשליחת בקשת כניסה
   private snack = inject(SnackService); // להצגת הודעות שגיאה
+  private i18n = inject(I18nService);
+  readonly t = this.i18n.t;
 
   /** האם נשלחת בקשת HTTP ועדיין ממתינים לתשובה? */
   loading = signal(false);
@@ -79,7 +82,7 @@ export class LoginComponent {
     this.auth.login({ email: email!, password: password! }).subscribe({
       next: () => { /* הניתוב נעשה אוטומטית ב-_persist() ב-AuthService */ },
       error: () => {
-        this.snack.error('אימייל או סיסמה שגויים');
+        this.snack.error(this.t().auth.loginFailed);
         this.loading.set(false); // מכבים spinner כדי לאפשר ניסיון נוסף
       }
     });
@@ -96,7 +99,7 @@ export class LoginComponent {
     this.auth.loginWithGoogle(idToken).subscribe({
       // 404 = אין חשבון עם המייל הזה (כניסה עם Google לא יוצרת חשבון חדש) - מציגים את הודעת השרת
       error: (err) => {
-        this.snack.error(err?.error?.detail ?? 'ההתחברות עם Google נכשלה');
+        this.snack.error(this.i18n.errorText(err, this.t().auth.googleFailed));
         this.loading.set(false);
       }
     });

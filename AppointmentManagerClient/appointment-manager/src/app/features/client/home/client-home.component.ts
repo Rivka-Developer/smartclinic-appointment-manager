@@ -21,7 +21,8 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { AppointmentsService } from '../../../core/services/appointments.service';
 import { SettingsService } from '../../../core/services/settings.service';
-import { HebrewCalendarService } from '../../../core/services/hebrew-calendar.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { DateDisplayService } from '../../../core/i18n/date-display.service';
 import { formatTime } from '../../../core/utils/calendar.utils';
 
 @Component({
@@ -35,7 +36,9 @@ import { formatTime } from '../../../core/utils/calendar.utils';
 export class ClientHomeComponent implements OnInit {
   private apptService     = inject(AppointmentsService);
   private settingsService = inject(SettingsService);
-  private hebrewCalendar  = inject(HebrewCalendarService);
+  private dates           = inject(DateDisplayService);
+  readonly i18n           = inject(I18nService);
+  readonly t              = this.i18n.t;
   private destroyRef      = inject(DestroyRef);
 
   /**
@@ -58,10 +61,10 @@ export class ClientHomeComponent implements OnInit {
       .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())[0];
     if (!next) return null;
     return {
-      weekday: new Date(next.startTime).toLocaleDateString('he-IL', { weekday: 'long' }),
-      hebrew: this.hebrewCalendar.formatDateStr(next.startTime),
+      weekday: this.dates.weekday(next.startTime),
+      date: this.dates.primary(next.startTime),
       time: formatTime(next.startTime),
-      duration: next.durationMinutes
+      duration: this.i18n.format(this.t().common.minutes, { count: next.durationMinutes })
     };
   });
 

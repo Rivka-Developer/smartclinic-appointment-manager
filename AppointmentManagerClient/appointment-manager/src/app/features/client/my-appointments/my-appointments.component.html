@@ -2,30 +2,30 @@
 <div class="page-wrapper">
   <div class="page-header">
     <div>
-      <h1 class="page-title">התורים שלי</h1>
-      <p class="page-sub">כל התורים שקבעת</p>
+      <h1 class="page-title">{{ t().myAppointments.title }}</h1>
+      <p class="page-sub">{{ t().myAppointments.subtitle }}</p>
     </div>
   </div>
 
-  <app-spinner [show]="apptService.loading()" text="טוען תורים..." />
+  <app-spinner [show]="apptService.loading()" [text]="t().myAppointments.loading" />
 
   @if (!apptService.loading() && appointments().length === 0) {
     <app-empty-state
       icon="calendar"
-      title="אין תורים עדיין"
-      description="עדיין לא קבעת תורים. לחצי כדי לקבוע את התור הראשון שלך!"
-      actionLabel="לקביעת תור ראשון"
+      [title]="t().myAppointments.emptyTitle"
+      [description]="t().myAppointments.emptyDesc"
+      [actionLabel]="t().myAppointments.emptyAction"
       (action)="router.navigate(['/client/new-appointment'])"
     />
   }
 
   @if (!apptService.loading() && appointments().length > 0) {
     <section class="appt-section">
-      <h2 class="section-title">תורים קרובים</h2>
+      <h2 class="section-title">{{ t().myAppointments.upcoming }}</h2>
       @if (upcoming().length === 0) {
         <div class="no-upcoming card">
-          <span>אין לך כרגע תורים קרובים.</span>
-          <button class="btn btn-primary btn-sm" (click)="router.navigate(['/client/new-appointment'])">לקביעת תור</button>
+          <span>{{ t().myAppointments.noUpcoming }}</span>
+          <button class="btn btn-primary btn-sm" (click)="router.navigate(['/client/new-appointment'])">{{ t().myAppointments.toBooking }}</button>
         </div>
       } @else {
         <div class="appointments-list">
@@ -41,7 +41,7 @@
         <button type="button" class="history-toggle" (click)="showHistory.set(!showHistory())"
                 [attr.aria-expanded]="showHistory()">
           <span class="chevron" [class.open]="showHistory()">‹</span>
-          תורים קודמים ({{ history().length }})
+          {{ i18n.format(t().myAppointments.history, { count: history().length }) }}
         </button>
         @if (showHistory()) {
           <div class="appointments-list">
@@ -62,9 +62,9 @@
       <!-- תאריך -->
       <div class="appt-left">
         <div class="appt-date">
-          <span class="weekday-sub">{{ appt.startTime | date:'EEEE' }}</span>
-          <span class="hebrew-date-main">{{ hebrewCalendar.formatDateStr(appt.startTime) }}</span>
-          <span class="gregorian-sub">{{ appt.startTime | date:'d/M' }}</span>
+          <span class="weekday-sub">{{ dates.weekday(appt.startTime) }}</span>
+          <span class="date-main">{{ dates.primary(appt.startTime) }}</span>
+          <span class="date-sub">{{ dates.secondary(appt.startTime) }}</span>
         </div>
       </div>
 
@@ -75,10 +75,10 @@
           <span dir="ltr">{{ appt.startTime | date:'HH:mm' }} – {{ appt.endTime | date:'HH:mm' }}</span>
         </div>
         <div class="appt-info">
-          <span><app-icon name="clock" [size]="13"></app-icon> {{ appt.durationMinutes }} דקות</span>
+          <span><app-icon name="clock" [size]="13"></app-icon> {{ i18n.format(t().common.minutes, { count: appt.durationMinutes }) }}</span>
           @if (appt.status !== 'Scheduled' || past) {
             <span class="badge" [ngClass]="past ? 'badge-past' : statusClass(appt.status)">
-              {{ past ? 'הסתיים' : statusLabel(appt.status) }}
+              {{ past ? t().status.past : statusLabel(appt.status, t()) }}
             </span>
           }
         </div>
@@ -98,26 +98,23 @@
         @let activeOffer = getActiveOffer(appt);
         <div class="appt-actions">
           @if (canCancel(appt)) {
-            <button class="btn btn-danger btn-sm" (click)="cancel(appt)">ביטול תור</button>
+            <button class="btn btn-danger btn-sm" (click)="cancel(appt)">{{ t().myAppointments.cancel }}</button>
           } @else if (activeOffer) {
             <button class="btn btn-unpublish btn-sm" (click)="cancelPublish(activeOffer.id)" [disabled]="cancellingOffer()">
-              {{ cancellingOffer() ? 'מבטלת פרסום...' : 'בטלי פרסום' }}
+              {{ cancellingOffer() ? t().myAppointments.unpublishing : t().myAppointments.unpublish }}
             </button>
           } @else {
             <button class="btn btn-outline btn-sm" (click)="openPublishDialog(appt)">
-              לא יכולה להגיע? פרסמי
+              {{ t().myAppointments.publish }}
             </button>
           }
-          <span class="cancel-note">
-            @if (canCancel(appt)) {
-              ניתן לבטל עד {{ cancelHours() }} שעות לפני התור
-            } @else if (activeOffer) {
-              התור מפורסם בלוח התורים הפנויים.<br>
-              כל עוד אף אחת לא לקחה אותו, הוא נשאר שלך.
-            } @else {
-              לא ניתן לבטל – נותרו פחות מ-{{ cancelHours() }} שעות
-            }
-          </span>
+          @if (canCancel(appt)) {
+            <span class="cancel-note">{{ i18n.format(t().myAppointments.canCancelUntil, { hours: cancelHours() }) }}</span>
+          } @else if (activeOffer) {
+            <span class="cancel-note" [innerHTML]="t().myAppointments.publishedNote"></span>
+          } @else {
+            <span class="cancel-note">{{ i18n.format(t().myAppointments.cantCancel, { hours: cancelHours() }) }}</span>
+          }
         </div>
       }
 
@@ -128,7 +125,7 @@
 @if (confirmAppt()) {
   <app-cancel-confirm-dialog
     [appointment]="confirmAppt()!"
-    question="האם את בטוחה שברצונך לבטל את התור?"
+    [question]="t().booking.cancelQuestionClient"
     [cancelling]="cancelling()"
     (confirmed)="confirmCancel()"
     (closed)="confirmAppt.set(null)"

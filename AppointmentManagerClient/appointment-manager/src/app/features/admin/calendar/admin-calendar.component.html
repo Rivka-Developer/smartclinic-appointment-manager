@@ -1,6 +1,6 @@
 <app-week-calendar
-  title="יומן מנהלת"
-  subtitle="ניהול תורים ומשמרות"
+  [title]="t().adminCalendar.title"
+  [subtitle]="t().adminCalendar.subtitle"
   [loading]="loading()"
   [hasAnyEvening]="hasAnyEveningItems()"
   [minWeek]="-52"
@@ -9,8 +9,8 @@
   [highlightDate]="selectedDate()"
   [hideWeekend]="true"
   [compact]="true"
-  eveningLabel="ערב"
-  spinnerText="טוען יומן..."
+  [eveningLabel]="t().common.evening"
+  [spinnerText]="t().adminCalendar.loading"
   (weekBuilt)="onWeekBuilt($event)"
   (dayHeaderClick)="onDayHeaderClick($event)"
 >
@@ -53,7 +53,7 @@
       }
     </div>
     @if (weekDays()[i].shifts.length === 0 && !day.isPast && !day.isWeekend) {
-      <span class="manage-shifts-hint">+ הוסף משמרת</span>
+      <span class="manage-shifts-hint">{{ t().adminCalendar.addShift }}</span>
     }
     @if (daySummary(weekDays()[i]); as summary) {
       <span class="day-summary">{{ summary }}</span>
@@ -68,7 +68,7 @@
           class="admin-appt-chip"
           [class.cancelled]="toAppt(item).status === 'Cancelled'"
           (click)="openDetails(toAppt(item))"
-          [title]="toAppt(item).clientName + ' – לפרטים'"
+          [title]="i18n.format(t().adminCalendar.details, { name: toAppt(item).clientName })"
         >
           <span class="appt-name">{{ toAppt(item).clientName }}</span>
           <span class="appt-time-chip">{{ apptRange(toAppt(item)) }}</span>
@@ -80,17 +80,17 @@
           [class.past]="day.isPast"
           [class.short]="toBlock(item).durationMinutes < SHORT_GAP_MINUTES"
           (click)="!day.isPast && openBookingForDay(day.date)"
-          [title]="day.isPast ? '' : 'לקביעת תור ביום הזה'"
+          [title]="day.isPast ? '' : t().adminCalendar.bookThisDay"
           [style.cursor]="day.isPast ? 'default' : 'pointer'"
         >
-          <span class="free-time"><span class="free-word">פנוי </span>{{ formatTime(toBlock(item).start) }}–{{ formatTime(toBlock(item).end) }}</span>
+          <span class="free-time"><span class="free-word">{{ t().adminCalendar.free }}</span>{{ formatTime(toBlock(item).start) }}–{{ formatTime(toBlock(item).end) }}</span>
           <span class="free-label">{{ durationLabel(toBlock(item).durationMinutes) }}</span>
         </div>
       }
     }
     @if (!day.isWeekend && weekDays()[i].shifts.length === 0 && weekDays()[i].appointments.length === 0) {
       <div class="empty-day">
-        <span>אין פעילות</span>
+        <span>{{ t().adminCalendar.noActivity }}</span>
       </div>
     }
   </ng-template>
@@ -103,7 +103,7 @@
           class="admin-appt-chip evening"
           [class.cancelled]="toAppt(item).status === 'Cancelled'"
           (click)="openDetails(toAppt(item))"
-          [title]="toAppt(item).clientName + ' – לפרטים'"
+          [title]="i18n.format(t().adminCalendar.details, { name: toAppt(item).clientName })"
         >
           <span class="appt-name">{{ toAppt(item).clientName }}</span>
           <span class="appt-time-chip">{{ apptRange(toAppt(item)) }}</span>
@@ -115,10 +115,10 @@
           [class.past]="day.isPast"
           [class.short]="toBlock(item).durationMinutes < SHORT_GAP_MINUTES"
           (click)="!day.isPast && openBookingForDay(day.date)"
-          [title]="day.isPast ? '' : 'לקביעת תור ביום הזה'"
+          [title]="day.isPast ? '' : t().adminCalendar.bookThisDay"
           [style.cursor]="day.isPast ? 'default' : 'pointer'"
         >
-          <span class="free-time"><span class="free-word">פנוי </span>{{ formatTime(toBlock(item).start) }}–{{ formatTime(toBlock(item).end) }}</span>
+          <span class="free-time"><span class="free-word">{{ t().adminCalendar.free }}</span>{{ formatTime(toBlock(item).start) }}–{{ formatTime(toBlock(item).end) }}</span>
           <span class="free-label">{{ durationLabel(toBlock(item).durationMinutes) }}</span>
         </div>
       }
@@ -127,9 +127,9 @@
 
   <!-- מקרא הצבעים של הלוח השבועי -->
   <div class="cal-legend" aria-hidden="true">
-    <span><i class="lg-appt"></i>תור בבוקר</span>
-    <span><i class="lg-appt evening"></i>תור בערב</span>
-    <span><i class="lg-free"></i>זמן פנוי (לחיצה לקביעת תור)</span>
+    <span><i class="lg-appt"></i>{{ t().adminCalendar.legendMorning }}</span>
+    <span><i class="lg-appt evening"></i>{{ t().adminCalendar.legendEvening }}</span>
+    <span><i class="lg-free"></i>{{ t().adminCalendar.legendFree }}</span>
   </div>
 
 </app-week-calendar>
@@ -149,7 +149,7 @@
 @if (cancelAppt()) {
   <app-cancel-confirm-dialog
     [appointment]="cancelAppt()!"
-    [question]="'האם לבטל את התור של ' + cancelAppt()!.clientName + '?'"
+    [question]="i18n.format(t().adminCalendar.cancelQuestion, { name: cancelAppt()!.clientName })"
     [cancelling]="cancelling()"
     (confirmed)="doCancel()"
     (closed)="cancelAppt.set(null)"
@@ -172,25 +172,25 @@
         <div class="appt-row">
           <app-icon name="calendar" [size]="16"></app-icon>
           <div class="appt-dates">
-            <b>{{ hebrewCalendar.formatDateStr(appt.startTime) }}</b>
-            <span class="muted">{{ longDate(appt.startTime) }}</span>
+            <b>{{ dates.primaryLong(appt.startTime) }}</b>
+            <span class="muted">{{ dates.secondaryLong(appt.startTime) }}</span>
           </div>
         </div>
         <div class="appt-row">
           <app-icon name="clock" [size]="16"></app-icon>
           <span class="ltr">{{ appt.startTime | date:'HH:mm' }}–{{ appt.endTime | date:'HH:mm' }}</span>
-          <span class="muted">· {{ appt.durationMinutes }} דקות</span>
+          <span class="muted">· {{ i18n.format(t().common.minutes, { count: appt.durationMinutes }) }}</span>
         </div>
         @if (appt.status === 'Cancelled') {
-          <span class="badge badge-muted">התור בוטל</span>
+          <span class="badge badge-muted">{{ t().adminCalendar.cancelledBadge }}</span>
         }
       </div>
       <div class="dialog-actions">
-        <button type="button" class="btn btn-ghost" (click)="detailsAppt.set(null)">סגירה</button>
+        <button type="button" class="btn btn-ghost" (click)="detailsAppt.set(null)">{{ t().common.close }}</button>
         @if (canCancel(appt)) {
-          <button type="button" class="btn btn-danger" (click)="askCancel(appt)">ביטול התור</button>
+          <button type="button" class="btn btn-danger" (click)="askCancel(appt)">{{ t().adminCalendar.cancelAppointment }}</button>
         }
-        <button type="button" class="btn btn-primary" (click)="bookAnother(appt)">תור נוסף ל{{ appt.clientName.split(' ')[0] }}</button>
+        <button type="button" class="btn btn-primary" (click)="bookAnother(appt)">{{ i18n.format(t().adminCalendar.anotherFor, { name: appt.clientName.split(' ')[0] }) }}</button>
       </div>
     </div>
   </div>

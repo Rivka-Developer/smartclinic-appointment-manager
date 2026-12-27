@@ -3,8 +3,8 @@
 
   <div class="page-header">
     <div>
-      <h1 class="page-title">תורים פנויים</h1>
-      <p class="page-sub">תורים שלקוחות אחרות פרסמו — זמינים לקחת עכשיו</p>
+      <h1 class="page-title">{{ t().swapBoard.title }}</h1>
+      <p class="page-sub">{{ t().swapBoard.subtitle }}</p>
     </div>
   </div>
 
@@ -19,12 +19,12 @@
         </svg>
       </div>
       <div class="scenario-text">
-        <strong>לא יכולה להגיע לתור?</strong>
-        <span>פרסמי אותו כתור פנוי — מישהי תקח אותו ואת פטורה מתשלום קנס</span>
+        <strong>{{ t().swapBoard.stuckTitle }}</strong>
+        <span>{{ t().swapBoard.stuckText }}</span>
       </div>
     </div>
 
-    <div class="scenario-divider">או</div>
+    <div class="scenario-divider">{{ t().swapBoard.or }}</div>
 
     <div class="scenario-card scenario-urgent">
       <div class="scenario-icon">
@@ -33,20 +33,20 @@
         </svg>
       </div>
       <div class="scenario-text">
-        <strong>צריכה תור דחוף?</strong>
-        <span>אין זמינות בקביעה הרגילה? קחי תור שכבר פנוי היום</span>
+        <strong>{{ t().swapBoard.urgentTitle }}</strong>
+        <span>{{ t().swapBoard.urgentText }}</span>
       </div>
     </div>
   </div>
 
-  <app-spinner [show]="swapService.loading()" text="טוען תורים פנויים..." />
+  <app-spinner [show]="swapService.loading()" [text]="t().swapBoard.loading" />
 
   @if (!swapService.loading() && swapService.activeOffers().length === 0) {
     <app-empty-state
       icon="calendar"
-      title="אין תורים פנויים כרגע"
-      description="כרגע אין תורים פנויים. בדקי שוב מאוחר יותר, או כנסי לתורים שלי כדי לפרסם תור שלא תוכלי להגיע אליו."
-      actionLabel="לתורים שלי"
+      [title]="t().swapBoard.emptyTitle"
+      [description]="t().swapBoard.emptyDesc"
+      [actionLabel]="t().swapBoard.emptyAction"
       (action)="router.navigate(['/client/my-appointments'])"
     />
   }
@@ -66,9 +66,9 @@
                 }
               </div>
               <div class="swap-dates-row">
-                <span class="swap-hebrew-date">{{ hebrewCalendar.formatDateStr(offer.appointmentStartTime) }}</span>
+                <span class="swap-hebrew-date">{{ dates.primaryFull(offer.appointmentStartTime) }}</span>
                 <span class="swap-row-sep">|</span>
-                <span class="swap-greg-date">{{ getGregorianDate(offer.appointmentStartTime) }}</span>
+                <span class="swap-greg-date">{{ dates.secondaryFull(offer.appointmentStartTime) }}</span>
               </div>
               <div class="swap-time-row">
                 <span class="swap-time-range">{{ formatTime(offer.appointmentStartTime) }}–{{ getEndTime(offer.appointmentStartTime, offer.appointmentDurationMinutes) }}</span>
@@ -82,7 +82,7 @@
           <div class="swap-body">
             <div class="swap-offerer">
               <app-icon name="user" [size]="14"></app-icon>
-              <span>פרסמה: <strong>{{ offer.offeredByName }}</strong></span>
+              <span>{{ t().swapBoard.postedBy }} <strong>{{ offer.offeredByName }}</strong></span>
             </div>
           </div>
 
@@ -93,15 +93,15 @@
                 class="btn btn-danger btn-sm"
                 [disabled]="cancelling() === offer.id"
                 (click)="cancelOffer(offer)">
-                {{ cancelling() === offer.id ? 'מבטלת...' : 'בטלי פרסום' }}
+                {{ cancelling() === offer.id ? t().swapBoard.cancelling : t().swapBoard.unpublish }}
               </button>
-              <span class="swap-note">זהו תורך</span>
+              <span class="swap-note">{{ t().swapBoard.yours }}</span>
             } @else {
               <button
                 class="btn btn-accent btn-sm"
                 [disabled]="accepting() === offer.id"
                 (click)="accept(offer)">
-                {{ accepting() === offer.id ? 'רושמת...' : 'אני רוצה את התור' }}
+                {{ accepting() === offer.id ? t().swapBoard.taking : t().swapBoard.take }}
               </button>
             }
           </div>

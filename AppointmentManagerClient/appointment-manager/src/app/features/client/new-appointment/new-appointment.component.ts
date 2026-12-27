@@ -32,7 +32,8 @@ import { AppointmentsService } from '../../../core/services/appointments.service
 import { SettingsService } from '../../../core/services/settings.service';
 import { SnackService } from '../../../core/services/snack.service';
 import { UsersService } from '../../../core/services/users.service';
-import { HebrewCalendarService } from '../../../core/services/hebrew-calendar.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { DateDisplayService } from '../../../core/i18n/date-display.service';
 import { WeekCalendarComponent } from '../../../shared/components/week-calendar/week-calendar.component';
 import { CancelConfirmDialogComponent } from '../../../shared/components/cancel-confirm-dialog/cancel-confirm-dialog.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
@@ -98,7 +99,9 @@ export class NewAppointmentComponent implements OnInit {
   private usersService    = inject(UsersService);
   private route           = inject(ActivatedRoute);
   private router          = inject(Router);
-  readonly hebrewCalendar = inject(HebrewCalendarService);
+  readonly dates          = inject(DateDisplayService);
+  readonly i18n           = inject(I18nService);
+  readonly t              = this.i18n.t;
 
   @ViewChild(WeekCalendarComponent) private weekCal?: WeekCalendarComponent;
   @ViewChild(ClientPickerComponent) private picker?: ClientPickerComponent;
@@ -124,7 +127,7 @@ export class NewAppointmentComponent implements OnInit {
   private durationReloadTimer?: ReturnType<typeof setTimeout>;
 
   // ─── לוח חודשי ───────────────────────────────────────────────────────────
-  /** תאריך כלשהו בחודש העברי המוצג */
+  /** תאריך כלשהו בחודש המוצג (עברי בעברית, לועזי באנגלית) */
   readonly monthAnchor  = signal(startOfToday());
   readonly monthDays    = signal<ReadonlyMap<string, DayAvailability>>(new Map());
   readonly monthLoading = signal(false);
@@ -137,7 +140,7 @@ export class NewAppointmentComponent implements OnInit {
 
   /** היום האחרון בשבוע האחרון שאפשר להגיע אליו */
   readonly maxDate = computed(() => addDays(sundayOf(startOfToday()), this.MAX_WEEKS * 7 + 6));
-  private readonly shownMonth = computed(() => this.hebrewCalendar.monthOf(this.monthAnchor()));
+  private readonly shownMonth = computed(() => this.dates.monthOf(this.monthAnchor()));
   readonly canPrevMonth = computed(() => this.shownMonth().start > startOfToday());
   readonly canNextMonth = computed(() => this.shownMonth().end < this.maxDate());
 
@@ -190,12 +193,12 @@ export class NewAppointmentComponent implements OnInit {
   readonly clientFirstName = computed(() => this.client()?.name.split(' ')[0] ?? '');
 
   /** "התור שלי" ללקוחה, "התור של רחל" למנהלת */
-  readonly mineLabel = computed(() => this.isAdmin ? `התור של ${this.clientFirstName()}` : 'התור שלי');
+  readonly mineLabel = computed(() => this.isAdmin ? this.i18n.format(this.t().booking.mineOf, { name: this.clientFirstName() }) : this.t().booking.mine);
 
   /** התור הבא של הלקוחה שנבחרה – לכרטיס בבחירת הלקוחה */
   readonly clientNextAppt = computed(() => {
     const next = this.upcomingMine()[0];
-    return next ? `${this.hebrewCalendar.formatDateStr(next.startTime)}, ${formatTime(next.startTime)}` : null;
+    return next ? `${this.dates.primary(next.startTime)}, ${formatTime(next.startTime)}` : null;
   });
 
   /** כמה שעות לפני התור עוד אפשר לבטל (מההגדרות, ברירת מחדל 24) */
@@ -203,9 +206,9 @@ export class NewAppointmentComponent implements OnInit {
   readonly eveningMax  = computed(() => this.week()?.eveningMaxDuration ?? this.settingsService.settings()?.eveningMaxDuration ?? null);
 
   readonly filters: { key: PartFilter; label: string }[] = [
-    { key: 'all', label: 'הכל' },
-    { key: 'Morning', label: 'בוקר' },
-    { key: 'Evening', label: 'ערב' }
+    { key: 'all', label: this.t().booking.filterAll },
+    { key: 'Morning', label: this.t().common.morning },
+    { key: 'Evening', label: this.t().common.evening }
   ];
 
   /** תורים פעילים ועתידיים של הלקוחה (במצב מנהלת: של הלקוחה שנבחרה), לפי הסדר */
@@ -236,7 +239,7 @@ export class NewAppointmentComponent implements OnInit {
   readonly showNextSuggestion = computed(() => !(this.isAdmin && this.nextTimes().length > 0));
 
   /** תווית "התור שלי" במקרא החודשי. אצל המנהלת רק כשנבחרה לקוחה */
-  readonly mineLegend = computed(() => !this.isAdmin ? 'התור שלי' : this.client() ? this.mineLabel() : null);
+  readonly mineLegend = computed(() => !this.isAdmin ? this.t().booking.mine : this.client() ? this.mineLabel() : null);
 
   /** הערות על חריגה ממקסימום בוקר/ערב (פעם אחת מעל הלוח) */
   readonly maxNotes = computed(() => {
@@ -244,10 +247,11 @@ export class NewAppointmentComponent implements OnInit {
     if (!w) return [];
     const notes: string[] = [];
     const morningExceeds = w.days.some(d => d.morningExceedsMax);
+    const t = this.t().booking;
     if (morningExceeds)
-      notes.push(`בבוקר ניתן לקבוע תורים עד ${w.morningMaxDuration} דקות.`);
+      notes.push(this.i18n.format(t.morningMax, { max: w.morningMaxDuration }));
     if (w.days.some(d => d.eveningExceedsMax))
-      notes.push(`בערב ניתן לקבוע תורים עד ${w.eveningMaxDuration} דקות${morningExceeds ? '' : ', ולכן מוצגות רק שעות בוקר'}.`);
+      notes.push(this.i18n.format(morningExceeds ? t.eveningMax : t.eveningMaxOnlyMorning, { max: w.eveningMaxDuration }));
     return notes;
   });
 
@@ -258,7 +262,7 @@ export class NewAppointmentComponent implements OnInit {
     const next = new Date(w.nextAvailable);
     const offset = weekOffsetOf(next);
     return {
-      text: `${next.toLocaleDateString('he-IL', { weekday: 'long' })}, ${this.hebrewCalendar.formatDate(next)} · ${formatTime(w.nextAvailable)}`,
+      text: `${this.dates.weekday(next)}, ${this.dates.primary(next)} · ${formatTime(w.nextAvailable)}`,
       offset,
       reachable: offset <= this.MAX_WEEKS
     };
@@ -401,8 +405,8 @@ export class NewAppointmentComponent implements OnInit {
     const d = new Date(t.start);
     const today = startOfToday();
     const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - today.getTime()) / DAY_MS);
-    const day = diff === 0 ? 'היום' : diff === 1 ? 'מחר'
-      : `${d.toLocaleDateString('he-IL', { weekday: 'short' })} ${this.hebrewCalendar.formatDate(d).split(' ').slice(0, 2).join(' ')}`;
+    const day = diff === 0 ? this.t().common.today : diff === 1 ? this.t().common.tomorrow
+      : `${this.dates.weekday(d, 'short')} ${this.dates.primary(d)}`;
     return `${day} ${formatTime(t.start)}`;
   }
 
@@ -418,12 +422,12 @@ export class NewAppointmentComponent implements OnInit {
   submitManual(): void {
     const date = this.manualDate();
     const time = this.manualTime();
-    if (!date || !/^\d{2}:\d{2}$/.test(time)) { this.manualError.set('צריך לבחור תאריך ושעה.'); return; }
-    if (Number(time.slice(3)) % 5 !== 0) { this.manualError.set('השעה צריכה להיות בקפיצות של 5 דקות (למשל 10:05, 10:10).'); return; }
+    if (!date || !/^\d{2}:\d{2}$/.test(time)) { this.manualError.set(this.t().booking.manualRequired); return; }
+    if (Number(time.slice(3)) % 5 !== 0) { this.manualError.set(this.t().booking.manualStep); return; }
     const start = `${date}T${time}:00`;
-    if (new Date(start).getTime() <= Date.now()) { this.manualError.set('השעה הזו כבר עברה.'); return; }
+    if (new Date(start).getTime() <= Date.now()) { this.manualError.set(this.t().booking.manualPast); return; }
     const day = new Date(start).getDay();
-    if (day === 5 || day === 6) { this.manualError.set('אין תורים בשישי ובשבת.'); return; }
+    if (day === 5 || day === 6) { this.manualError.set(this.t().booking.manualWeekend); return; }
     if (!this.requireClient()) return;
     this.manualOpen.set(false);
     this.manualPick.set(true);
@@ -434,7 +438,7 @@ export class NewAppointmentComponent implements OnInit {
   private requireClient(): boolean {
     if (!this.isAdmin || this.client()) return true;
     this.manualOpen.set(false);
-    this.snack.error('קודם בחרי לקוחה');
+    this.snack.error(this.t().booking.pickClientFirst);
     this.picker?.focusSearch();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return false;
@@ -606,8 +610,8 @@ export class NewAppointmentComponent implements OnInit {
     const expanded = this.expanded();
 
     const parts: { part: DayPart; name: string; exceeds: boolean }[] = [
-      { part: 'Morning', name: 'בוקר', exceeds: day.morningExceedsMax },
-      { part: 'Evening', name: 'ערב',  exceeds: day.eveningExceedsMax }
+      { part: 'Morning', name: this.t().common.morning, exceeds: day.morningExceedsMax },
+      { part: 'Evening', name: this.t().common.evening, exceeds: day.eveningExceedsMax }
     ];
 
     return parts
@@ -641,8 +645,9 @@ export class NewAppointmentComponent implements OnInit {
 
   timeAria(t: StartTimeOption): string {
     const d = new Date(t.start);
-    const base = `${d.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })} בשעה ${formatTime(t.start)}`;
-    return t.isRecommended ? `${base}, מומלץ` : base;
+    const date = this.dates.gregorian(d, { weekday: 'long', day: 'numeric', month: 'long' });
+    const base = this.i18n.format(this.t().booking.atTime, { date, time: formatTime(t.start) });
+    return t.isRecommended ? this.i18n.format(this.t().booking.recommended, { text: base }) : base;
   }
 
   // ─── שלב 2→3: אישור והצלחה ───────────────────────────────────────────────
@@ -672,7 +677,7 @@ export class NewAppointmentComponent implements OnInit {
   onSlotTaken(): void {
     this.selectedStart.set(null);
     this.manualPick.set(false);
-    this.snack.error('השעה הזו נתפסה הרגע. הנה השעות המעודכנות.');
+    this.snack.error(this.t().booking.slotTaken);
     this.reloadAll();
   }
 
@@ -699,7 +704,7 @@ export class NewAppointmentComponent implements OnInit {
       this.apptService.cancel(appt.id),
       this.cancelling,
       () => {
-        this.snack.success('התור בוטל בהצלחה');
+        this.snack.success(this.t().booking.cancelled);
         this.confirmAppt.set(null);
         const markCancelled = (list: AppointmentResponse[]) =>
           list.map(a => a.id === appt.id ? { ...a, status: 'Cancelled' as const } : a);
@@ -707,7 +712,7 @@ export class NewAppointmentComponent implements OnInit {
         else this.apptService.myAppointments.update(markCancelled);
         this.reloadAll();
       },
-      () => this.snack.error('שגיאה בביטול התור'),
+      err => this.snack.error(this.i18n.errorText(err, this.t().booking.cancelFailed)),
       this.destroyRef
     );
   }
@@ -718,8 +723,9 @@ export class NewAppointmentComponent implements OnInit {
     return `${formatTime(start)} – ${formatTime(toLocalISOStr(end))}`;
   }
 
-  longDate(iso: string): string {
-    return new Date(iso).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  /** "30 דקות" / "30 min" */
+  minutesText(minutes: number): string {
+    return this.i18n.format(this.t().common.minutes, { count: minutes });
   }
 }
 

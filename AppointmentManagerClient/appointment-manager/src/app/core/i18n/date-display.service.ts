@@ -58,6 +58,24 @@ export class DateDisplayService {
     return this.i18n.isRtl() ? `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}` : this.hebrewEnFmt.format(d);
   }
 
+  /**
+   * זוג תאריכים ארוך, למסכי הצלחה ופרטי תור:
+   * עברית – ראשי "ז' טבת", משני "יום ראשון, 27 בדצמבר 2026".
+   * אנגלית – ראשי "Sunday, December 27, 2026", משני "7 Tevet".
+   */
+  primaryLong(value: DateInput): string {
+    return this.i18n.isRtl() ? this.hebrew(value) : this.gregorianLong(value);
+  }
+
+  secondaryLong(value: DateInput): string {
+    return this.i18n.isRtl() ? this.gregorianLong(value) : this.hebrew(value);
+  }
+
+  /** לועזי מלא עם שם היום, בשפה הנוכחית */
+  gregorianLong(value: DateInput): string {
+    return this.gregorian(value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
   /** תאריך לועזי בשפה הנוכחית, לפי אפשרויות Intl (למשל שם יום מלא) */
   gregorian(value: DateInput, options: Intl.DateTimeFormatOptions): string {
     return toDate(value).toLocaleDateString(this.i18n.locale(), options);

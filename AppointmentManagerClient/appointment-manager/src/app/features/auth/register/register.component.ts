@@ -21,6 +21,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { SnackService } from '../../../core/services/snack.service';
 import { PolicyModalComponent } from '../../../shared/components/policy-modal/policy-modal.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { I18nService } from '../../../core/i18n/i18n.service';
 import { LangSwitchComponent } from '../../../shared/components/lang-switch/lang-switch.component';
 
 @Component({
@@ -36,6 +37,8 @@ export class RegisterComponent {
   private auth = inject(AuthService);
   private snack = inject(SnackService);
   private router = inject(Router);
+  private i18n = inject(I18nService);
+  readonly t = this.i18n.t;
 
   loading       = signal(false);
   showPolicy    = signal(false);
@@ -80,7 +83,7 @@ export class RegisterComponent {
       next: () => this.showPolicy.set(true),
       error: err => {
         // השרת מחזיר הודעה מפורטת בעברית (מספר לא מורשה / כבר רשום / אימייל תפוס)
-        this.snack.error(err?.error?.detail ?? 'שגיאה בהרשמה. נסי שוב');
+        this.snack.error(this.i18n.errorText(err, this.t().auth.registerFailed));
         this.loading.set(false);
       }
     });

@@ -15,31 +15,31 @@
     <div class="auth-logo">
       <span class="logo-icon">✦</span>
       <span class="logo-text">AppointmentManager</span>
-      <p class="logo-sub">הרשמה ללקוחות חדשות</p>
+      <p class="logo-sub">{{ t().auth.registerSub }}</p>
     </div>
 
-    <h2 class="auth-title">יצירת חשבון</h2>
+    <h2 class="auth-title">{{ t().auth.registerTitle }}</h2>
 
     <!-- טופס הרשמה -->
     <form [formGroup]="form" (ngSubmit)="submit()">
 
       <!-- שדה שם מלא -->
       <div class="form-group">
-        <label class="form-label">שם מלא</label>
+        <label class="form-label">{{ t().auth.fullName }}</label>
         <input
           type="text"
           class="form-control"
           formControlName="fullName"
-          placeholder="שם פרטי + משפחה"
+          [placeholder]="t().auth.fullNamePlaceholder"
         />
         @if (form.get('fullName')?.invalid && form.get('fullName')?.touched) {
-          <span class="form-error">שם מלא נדרש</span>
+          <span class="form-error">{{ t().auth.fullNameRequired }}</span>
         }
       </div>
 
       <!-- שדה טלפון -->
       <div class="form-group">
-        <label class="form-label">מספר טלפון</label>
+        <label class="form-label">{{ t().auth.phone }}</label>
         <input
           type="tel"
           class="form-control"
@@ -48,14 +48,14 @@
           dir="ltr"
         />
         @if (form.get('phoneNumber')?.invalid && form.get('phoneNumber')?.touched) {
-          <span class="form-error">מספר טלפון נדרש</span>
+          <span class="form-error">{{ t().auth.phoneRequired }}</span>
         }
-        <span class="form-hint">יש להזין את המספר שמסרת למנהלת</span>
+        <span class="form-hint">{{ t().auth.phoneHint }}</span>
       </div>
 
       <!-- שדה אימייל -->
       <div class="form-group">
-        <label class="form-label">אימייל</label>
+        <label class="form-label">{{ t().auth.email }}</label>
         <input
           type="email"
           class="form-control"
@@ -64,19 +64,19 @@
           dir="ltr"
         />
         @if (form.get('email')?.invalid && form.get('email')?.touched) {
-          <span class="form-error">אימייל לא תקין</span>
+          <span class="form-error">{{ t().auth.emailInvalid }}</span>
         }
       </div>
 
       <!-- שדה סיסמה -->
       <div class="form-group">
-        <label class="form-label">סיסמה</label>
+        <label class="form-label">{{ t().auth.password }}</label>
         <div class="password-field">
           <input
             [type]="showPassword() ? 'text' : 'password'"
             class="form-control"
             formControlName="password"
-            placeholder="לפחות 6 תווים"
+            [placeholder]="t().auth.passwordPlaceholder"
             dir="ltr"
             autocomplete="new-password"
           />
@@ -84,21 +84,21 @@
             type="button"
             class="password-toggle"
             (click)="togglePasswordVisibility()"
-            [attr.aria-label]="showPassword() ? 'הסתר סיסמה' : 'הצג סיסמה'"
+            [attr.aria-label]="showPassword() ? t().auth.hidePassword : t().auth.showPassword"
             tabindex="-1"
           >
             <app-icon [name]="showPassword() ? 'eye-slash' : 'eye'" [size]="20" />
           </button>
         </div>
         @if (form.get('password')?.invalid && form.get('password')?.touched) {
-          <span class="form-error">סיסמה חייבת להכיל לפחות 6 תווים</span>
+          <span class="form-error">{{ t().auth.passwordMin }}</span>
         }
       </div>
 
       <!-- הסכמה למדיניות הפרטיות -->
       <p class="consent-note">
-        בהרשמה את מסכימה
-        <a routerLink="/privacy" class="auth-link">למדיניות הפרטיות</a>
+        {{ t().auth.registerConsent }}
+        <a routerLink="/privacy" class="auth-link">{{ t().auth.privacyLink }}</a>
       </p>
 
       <!-- כפתור הרשמה -->
@@ -108,7 +108,7 @@
         [disabled]="form.invalid || loading()"
       >
         @if (!loading()) {
-          <span>הרשמה</span>
+          <span>{{ t().auth.register }}</span>
         }
         @if (loading()) {
           <span class="btn-loader"></span>
@@ -118,8 +118,8 @@
 
     <!-- קישור לדף הכניסה למי שכבר רשומה -->
     <p class="auth-footer">
-      כבר רשומה?
-      <a routerLink="/login" class="auth-link">כניסה למערכת</a>
+      {{ t().auth.alreadyRegistered }}
+      <a routerLink="/login" class="auth-link">{{ t().auth.loginLink }}</a>
     </p>
   </div>
 </div>

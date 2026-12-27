@@ -10,7 +10,7 @@
     <!-- ספינר טעינה שמכסה את הכרטיס בזמן אימות מול גוגל -->
     @if (loading()) {
       <div class="auth-loading-overlay">
-        <app-spinner [show]="true" text="מתחברת..." />
+        <app-spinner [show]="true" [text]="t().auth.signingIn" />
       </div>
     }
 
@@ -18,17 +18,17 @@
     <div class="auth-logo">
       <span class="logo-icon">✦</span>
       <span class="logo-text">AppointmentManager</span>
-      <p class="logo-sub">קליניקה מקצועית</p>
+      <p class="logo-sub">{{ t().auth.clinic }}</p>
     </div>
 
-    <h2 class="auth-title">כניסה למערכת</h2>
+    <h2 class="auth-title">{{ t().auth.loginTitle }}</h2>
 
     <!-- טופס כניסה – מחובר ל-FormGroup מה-class -->
     <form [formGroup]="form" (ngSubmit)="submit()">
 
       <!-- שדה אימייל -->
       <div class="form-group">
-        <label class="form-label">אימייל</label>
+        <label class="form-label">{{ t().auth.email }}</label>
         <input
           type="email"
           class="form-control"
@@ -38,13 +38,13 @@
           autocomplete="username"
         />
         @if (form.get('email')?.invalid && form.get('email')?.touched) {
-          <span class="form-error">אימייל לא תקין</span>
+          <span class="form-error">{{ t().auth.emailInvalid }}</span>
         }
       </div>
 
       <!-- שדה סיסמה -->
       <div class="form-group">
-        <label class="form-label">סיסמה</label>
+        <label class="form-label">{{ t().auth.password }}</label>
         <div class="password-field">
           <input
             [type]="showPassword() ? 'text' : 'password'"
@@ -58,7 +58,7 @@
             type="button"
             class="password-toggle"
             (click)="togglePasswordVisibility()"
-            [attr.aria-label]="showPassword() ? 'הסתר סיסמה' : 'הצג סיסמה'"
+            [attr.aria-label]="showPassword() ? t().auth.hidePassword : t().auth.showPassword"
             tabindex="-1"
           >
             <app-icon [name]="showPassword() ? 'eye-slash' : 'eye'" [size]="20" />
@@ -73,7 +73,7 @@
         [disabled]="form.invalid || loading()"
       >
         @if (!loading()) {
-          <span>כניסה</span>
+          <span>{{ t().auth.login }}</span>
         }
         @if (loading()) {
           <span class="btn-loader"></span>
@@ -82,20 +82,20 @@
     </form>
 
     @if (googleReady()) {
-      <div class="auth-divider">או</div>
+      <div class="auth-divider">{{ t().auth.or }}</div>
     }
     <app-google-signin-button (googleToken)="onGoogleLogin($event)" (rendered)="googleReady.set(true)" />
     @if (googleReady()) {
       <p class="consent-note">
-        בכניסה עם Google את מסכימה
-        <a routerLink="/privacy" class="auth-link">למדיניות הפרטיות</a>
+        {{ t().auth.googleConsent }}
+        <a routerLink="/privacy" class="auth-link">{{ t().auth.privacyLink }}</a>
       </p>
     }
 
     <!-- קישור לדף ההרשמה -->
     <p class="auth-footer">
-      עוד לא רשומה?
-      <a routerLink="/register" class="auth-link">הירשמי כאן</a>
+      {{ t().auth.notRegistered }}
+      <a routerLink="/register" class="auth-link">{{ t().auth.registerHere }}</a>
     </p>
   </div>
 </div>

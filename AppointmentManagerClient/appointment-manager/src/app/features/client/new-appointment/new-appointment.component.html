@@ -1,14 +1,14 @@
 <!-- קביעת תור: משך + לוח חודשי + לוח שבועי → אישור. במצב מנהלת גם בחירת לקוחה, השעות הקרובות ושעה אחרת -->
 
 @if (step() === 'pick' && !historyReady()) {
-  <div class="page-wrapper"><div class="initial-loading" role="status">טוען...</div></div>
+  <div class="page-wrapper"><div class="initial-loading" role="status">{{ t().common.loading }}</div></div>
 }
 
 <!-- ═══ שלב 1: בחירת מועד ═══ -->
 @if (step() === 'pick' && historyReady()) {
   <app-week-calendar
-    title="קביעת תור"
-    [subtitle]="isAdmin ? 'בחרי לקוחה, ואז יום ושעה' : 'בחרי יום בלוח החודשי, ואז שעה בלוח השבועי'"
+    [title]="t().booking.title"
+    [subtitle]="isAdmin ? t().booking.subtitleAdmin : t().booking.subtitleClient"
     [loading]="loading()"
     [hasAnyEvening]="false"
     [hideWeekend]="true"
@@ -16,7 +16,7 @@
     [maxWeek]="MAX_WEEKS"
     [initialWeek]="weekOffset()"
     [highlightDate]="selectedDate()"
-    spinnerText="טוען שעות פנויות..."
+    [spinnerText]="t().booking.loadingTimes"
     (weekBuilt)="onWeekBuilt($event)"
   >
 
@@ -30,25 +30,25 @@
             (picked)="pickClient($event)"
             (cleared)="clearClient()" />
           @if (clientLoading()) {
-            <span class="muted" role="status">טוען את התורים שלה...</span>
+            <span class="muted" role="status">{{ t().booking.loadingClient }}</span>
           }
         </div>
       }
 
       <div class="top-row">
         <div class="duration-row" role="group" aria-labelledby="duration-label">
-          <span class="duration-label" id="duration-label">משך התור</span>
-          <button type="button" class="step-btn" aria-label="פחות 5 דקות"
+          <span class="duration-label" id="duration-label">{{ t().booking.duration }}</span>
+          <button type="button" class="step-btn" [attr.aria-label]="t().booking.minus5"
                   [disabled]="duration() <= MIN_DURATION" (click)="changeDuration(-DURATION_STEP)">−</button>
-          <output class="duration-value" aria-live="polite">{{ duration() }} דק׳</output>
-          <button type="button" class="step-btn" aria-label="עוד 5 דקות"
+          <output class="duration-value" aria-live="polite">{{ i18n.format(t().booking.durationValue, { count: duration() }) }}</output>
+          <button type="button" class="step-btn" [attr.aria-label]="t().booking.plus5"
                   [disabled]="duration() >= MAX_DURATION" (click)="changeDuration(DURATION_STEP)">+</button>
           @if (previousDuration() === duration()) {
-            <span class="duration-hint">{{ isAdmin ? 'כמו בתור הקודם שלה' : 'כמו בתור הקודם שלך' }}</span>
+            <span class="duration-hint">{{ isAdmin ? t().booking.sameAsLastAdmin : t().booking.sameAsLastClient }}</span>
           }
         </div>
 
-        <div class="filters" role="group" aria-label="סינון לפי חלק היום">
+        <div class="filters" role="group" [attr.aria-label]="t().booking.filterLabel">
           @for (f of filters; track f.key) {
             <button type="button" class="filter-btn"
                     [class.active]="filter() === f.key"
@@ -58,19 +58,19 @@
         </div>
 
         @if (isAdmin) {
-          <button type="button" class="link-btn" (click)="openManual()">שעה אחרת</button>
+          <button type="button" class="link-btn" (click)="openManual()">{{ t().booking.otherTime }}</button>
         }
 
         <div class="legend">
-          <span class="legend-item"><span class="swatch-chip swatch-rec" aria-hidden="true">09:00</span>מומלץ (לא משאיר חור ביומן)</span>
-          <span class="legend-item"><span class="swatch-chip" aria-hidden="true">09:00</span>פנוי</span>
+          <span class="legend-item"><span class="swatch-chip swatch-rec" aria-hidden="true">09:00</span>{{ t().booking.legendRecommended }}</span>
+          <span class="legend-item"><span class="swatch-chip" aria-hidden="true">09:00</span>{{ t().booking.legendFree }}</span>
         </div>
       </div>
 
       @if (isAdmin) {
         @if (nextTimes().length > 0) {
           <div class="next-times">
-            <span class="next-label">הקרובים ל-{{ duration() }} דק׳:</span>
+            <span class="next-label">{{ i18n.format(t().booking.nextTimes, { count: duration() }) }}</span>
             @for (t of nextTimes(); track t.start) {
               <button type="button" class="chip" [attr.aria-label]="timeAria(t)" (click)="selectTime(t)">{{ nextTimeLabel(t) }}</button>
             }
@@ -78,7 +78,7 @@
         }
       } @else {
         <p class="info-line">
-          הרישום לכל יום נסגר ערב קודם בשעה {{ week()?.lateBookingCutoffHour ?? 23 }}:00.
+          {{ i18n.format(t().booking.cutoffInfo, { hour: week()?.lateBookingCutoffHour ?? 23 }) }}
         </p>
       }
       @for (note of maxNotes(); track note) {
@@ -87,30 +87,30 @@
 
       @if (loadError()) {
         <div class="alert alert-error" role="alert">
-          <span>לא הצלחנו לטעון את השעות הפנויות.</span>
-          <button type="button" class="btn btn-outline btn-sm" (click)="loadWeek()">נסי שוב</button>
+          <span>{{ t().booking.loadFailed }}</span>
+          <button type="button" class="btn btn-outline btn-sm" (click)="loadWeek()">{{ t().booking.retry }}</button>
         </div>
       }
 
       <!-- אין מקום השבוע: שורה שקטה עם קיצורי דרך, בלי להסתיר את הלוח -->
       @if (!loading() && week() && !hasAnyTime()) {
         <div class="no-room" role="status">
-          <span>{{ weekClosed() ? 'בשבוע הזה כבר אי אפשר לקבוע תורים.' : 'אין השבוע מקום לתור של ' + duration() + ' דק׳.' }}</span>
+          <span>{{ weekClosed() ? t().booking.weekClosed : i18n.format(t().booking.noRoomWeek, { count: duration() }) }}</span>
 
           @if (showNextSuggestion() && nextSuggestion(); as next) {
             @if (next.reachable) {
-              <button type="button" class="link-btn" (click)="goToNextAvailable()">הקרוב ביותר: {{ next.text }}</button>
+              <button type="button" class="link-btn" (click)="goToNextAvailable()">{{ i18n.format(t().booking.nearest, { text: next.text }) }}</button>
             } @else {
-              <span>הקרוב ביותר: {{ next.text }}</span>
+              <span>{{ i18n.format(t().booking.nearest, { text: next.text }) }}</span>
             }
           }
 
           @if (!weekClosed() && week()!.maxDurationThisWeek; as shorter) {
-            <button type="button" class="link-btn" (click)="useShorterDuration(shorter)">יש השבוע מקום ל-{{ shorter }} דק׳</button>
+            <button type="button" class="link-btn" (click)="useShorterDuration(shorter)">{{ i18n.format(t().booking.shorterThisWeek, { count: shorter }) }}</button>
           }
 
           @if (!nextSuggestion() && !week()!.maxDurationThisWeek) {
-            <span>גם בשבועות הקרובים אין כרגע מקום, כדאי לבדוק שוב מאוחר יותר.</span>
+            <span>{{ t().booking.noRoomAhead }}</span>
           }
         </div>
       }
@@ -140,13 +140,13 @@
       @if (data) {
         @switch (data.status) {
           @case ('Past') {
-            <div class="day-msg">עבר</div>
+            <div class="day-msg">{{ t().booking.dayPast }}</div>
           }
           @case ('BookingClosed') {
-            <div class="day-msg">{{ day.isToday ? 'היום · הרישום סגור' : 'הרישום סגור' }}</div>
+            <div class="day-msg">{{ day.isToday ? t().booking.todayClosed : t().booking.closed }}</div>
           }
           @case ('NoShifts') {
-            <div class="day-msg">אין תורים ביום הזה</div>
+            <div class="day-msg">{{ t().booking.noShifts }}</div>
           }
         }
 
@@ -174,7 +174,7 @@
                 </div>
               } @else if (p.mine.length === 0) {
                 <div class="period-empty">
-                  {{ p.exceedsMax ? 'המשך ארוך מהמותר בשעות האלה' : 'אין מקום' }}
+                  {{ p.exceedsMax ? t().booking.exceedsMax : t().booking.noRoom }}
                 </div>
               }
 
@@ -182,12 +182,12 @@
                 <button type="button" class="more-btn"
                         [attr.aria-expanded]="p.expanded"
                         (click)="toggleExpanded(p.key)">
-                  {{ p.expanded ? 'פחות שעות' : 'עוד ' + p.hiddenCount + ' שעות' }}
+                  {{ p.expanded ? t().booking.fewerTimes : i18n.format(t().booking.moreTimes, { count: p.hiddenCount }) }}
                 </button>
               }
             </section>
           } @empty {
-            <div class="day-msg">{{ data.status === 'Full' ? 'אין מקום' : (filter() === 'Evening' ? 'אין שעות ערב' : 'אין שעות בוקר') }}</div>
+            <div class="day-msg">{{ data.status === 'Full' ? t().booking.noRoom : (filter() === 'Evening' ? t().booking.noEvening : t().booking.noMorning) }}</div>
           }
         }
       }
@@ -201,25 +201,25 @@
   <div class="page-wrapper">
     <div class="success card" role="status">
       <div class="success-icon"><app-icon name="check" [size]="38" [strokeWidth]="2.5"></app-icon></div>
-      <h1 class="page-title">התור נקבע!</h1>
+      <h1 class="page-title">{{ t().booking.booked }}</h1>
       @if (isAdmin && client(); as c) {
-        <div class="success-client">עבור <b>{{ c.name }}</b> · <span class="ltr">{{ c.phone }}</span></div>
+        <div class="success-client">{{ t().booking.forClient }} <b>{{ c.name }}</b> · <span class="ltr">{{ c.phone }}</span></div>
       }
-      <div class="success-date">{{ hebrewCalendar.formatDateStr(slot.start) }}</div>
-      <div class="muted">{{ longDate(slot.start) }}</div>
+      <div class="success-date">{{ dates.primaryLong(slot.start) }}</div>
+      <div class="muted">{{ dates.secondaryLong(slot.start) }}</div>
       <div class="success-time ltr">{{ timeRange(slot.start, slot.duration) }}</div>
       @if (isAdmin) {
-        <div class="muted">{{ slot.duration }} דקות</div>
+        <div class="muted">{{ minutesText(slot.duration) }}</div>
         <div class="success-actions">
-          <button type="button" class="btn btn-outline" (click)="goToCalendar()">לראות ביומן</button>
-          <button type="button" class="btn btn-outline" (click)="restart(false)">תור ללקוחה אחרת</button>
-          <button type="button" class="btn btn-primary" (click)="restart()">תור נוסף ל{{ clientFirstName() }}</button>
+          <button type="button" class="btn btn-outline" (click)="goToCalendar()">{{ t().booking.seeInCalendar }}</button>
+          <button type="button" class="btn btn-outline" (click)="restart(false)">{{ t().booking.otherClient }}</button>
+          <button type="button" class="btn btn-primary" (click)="restart()">{{ i18n.format(t().booking.anotherFor, { name: clientFirstName() }) }}</button>
         </div>
       } @else {
-        <div class="muted">{{ slot.duration }} דקות · ניתן לבטל עד {{ cancelHours() }} שעות לפני התור</div>
+        <div class="muted">{{ i18n.format(t().booking.successPolicy, { minutes: minutesText(slot.duration), hours: cancelHours() }) }}</div>
         <div class="success-actions">
-          <a class="btn btn-outline" routerLink="/client/my-appointments">לתורים שלי</a>
-          <button type="button" class="btn btn-primary" (click)="restart()">קביעת תור נוסף</button>
+          <a class="btn btn-outline" routerLink="/client/my-appointments">{{ t().booking.toMyAppointments }}</a>
+          <button type="button" class="btn btn-primary" (click)="restart()">{{ t().booking.bookAnother }}</button>
         </div>
       }
     </div>
@@ -246,17 +246,17 @@
     <div class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="manual-title" (click)="$event.stopPropagation()">
       <h2 class="dialog-title" id="manual-title">
         <app-icon name="clock" [size]="20"></app-icon>
-        שעה אחרת
+        {{ t().booking.otherTime }}
       </h2>
-      <p class="muted">שעה שלא מופיעה ברשימה. המערכת תבדוק שיש בה מקום לתור של {{ duration() }} דקות.</p>
+      <p class="muted">{{ i18n.format(t().booking.manualHint, { count: duration() }) }}</p>
       <div class="manual-fields">
         <label class="manual-field">
-          <span class="form-label">תאריך</span>
+          <span class="form-label">{{ t().booking.date }}</span>
           <input type="date" class="form-control" dir="ltr"
                  [value]="manualDate()" (input)="manualDate.set($any($event.target).value); manualError.set(null)" />
         </label>
         <label class="manual-field">
-          <span class="form-label">שעת התחלה</span>
+          <span class="form-label">{{ t().booking.startTime }}</span>
           <input type="time" class="form-control" dir="ltr" step="300"
                  [value]="manualTime()" (input)="manualTime.set($any($event.target).value); manualError.set(null)"
                  (keydown.enter)="submitManual()" />
@@ -266,8 +266,8 @@
         <p class="form-error" role="alert">{{ manualError() }}</p>
       }
       <div class="dialog-actions">
-        <button type="button" class="btn btn-ghost" (click)="manualOpen.set(false)">ביטול</button>
-        <button type="button" class="btn btn-primary" (click)="submitManual()">המשך</button>
+        <button type="button" class="btn btn-ghost" (click)="manualOpen.set(false)">{{ t().common.cancel }}</button>
+        <button type="button" class="btn btn-primary" (click)="submitManual()">{{ t().booking.continue }}</button>
       </div>
     </div>
   </div>
@@ -282,18 +282,18 @@
         {{ mineLabel() }}
       </h2>
       <div class="details">
-        <b>{{ hebrewCalendar.formatDateStr(appt.startTime) }}</b>
-        <span class="muted">{{ longDate(appt.startTime) }}</span>
+        <b>{{ dates.primaryLong(appt.startTime) }}</b>
+        <span class="muted">{{ dates.secondaryLong(appt.startTime) }}</span>
         <span class="ltr">{{ timeRange(appt.startTime, appt.durationMinutes) }}</span>
-        <span>{{ appt.durationMinutes }} דקות</span>
+        <span>{{ minutesText(appt.durationMinutes) }}</span>
       </div>
       @if (!canCancel(appt) && !isAdmin) {
-        <p class="muted details-note">לא ניתן לבטל פחות מ-{{ cancelHours() }} שעות לפני התור. לשינוי פני למרפאה.</p>
+        <p class="muted details-note">{{ i18n.format(t().booking.cantCancel, { hours: cancelHours() }) }}</p>
       }
       <div class="dialog-actions">
-        <button type="button" class="btn btn-ghost" (click)="detailsAppt.set(null)">סגירה</button>
+        <button type="button" class="btn btn-ghost" (click)="detailsAppt.set(null)">{{ t().common.close }}</button>
         @if (canCancel(appt)) {
-          <button type="button" class="btn btn-danger" (click)="askCancel(appt)">ביטול התור</button>
+          <button type="button" class="btn btn-danger" (click)="askCancel(appt)">{{ t().booking.cancelAppointment }}</button>
         }
       </div>
     </div>
@@ -305,7 +305,7 @@
   <app-cancel-confirm-dialog
     [appointment]="confirmAppt()!"
     [cancelling]="cancelling()"
-    [question]="isAdmin ? 'לבטל את התור של ' + (client()?.name ?? '') + '?' : 'האם את בטוחה שברצונך לבטל את התור?'"
+    [question]="isAdmin ? i18n.format(t().booking.cancelQuestionAdmin, { name: client()?.name ?? '' }) : t().booking.cancelQuestionClient"
     (confirmed)="confirmCancel()"
     (closed)="confirmAppt.set(null)"
   />
