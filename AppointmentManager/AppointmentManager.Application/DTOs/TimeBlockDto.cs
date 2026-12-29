@@ -51,6 +51,9 @@ namespace AppointmentManager.Application.DTOs
         /// <summary>האם הבלוק פנוי לקביעת תור? true = כן, false = תפוס</summary>
         public bool IsAvailable { get; set; }
 
+        /// <summary>הבלוק בתוך משמרת פרטית (ביומן המנהלת בלבד) – לקוחות לא רואות אותו</summary>
+        public bool IsPrivate { get; set; }
+
         /// <summary>
         /// משך הבלוק בדקות - מחושב אוטומטית.
         /// (End - Start) = TimeSpan | .TotalMinutes = ממיר ל-double.

@@ -171,3 +171,21 @@
 .delete-confirm p { margin: 0 0 6px; }
 .delete-confirm .muted { color: var(--text-muted); font-size: 0.82rem; }
 .delete-confirm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* משמרת פרטית: מסגרת מקווקוות ותג "פרטית" */
+.shift-row { gap: 8px; }
+.shift-row.is-private { border-style: dashed; border-color: #a78bfa; background: #f5f3ff; }
+.shift-actions { display: flex; gap: 6px; margin-inline-start: auto; }
+.private-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #6d28d9;
+}
+.private-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin: 4px 0 8px;
+}

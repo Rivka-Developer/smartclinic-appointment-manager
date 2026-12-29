@@ -1,4 +1,4 @@
-﻿// =====================================
+// =====================================
 // קובץ: AppointmentsController.cs
 // שכבה: API → Controllers
 // תפקיד: Controller לניהול תורים - קביעה, ביטול, שליפת זמינות.
@@ -97,7 +97,7 @@ namespace AppointmentManager.Api.Controllers
         [HttpGet("week-start-times")]
         public async Task<IActionResult> GetWeekStartTimes([FromQuery] DateTime weekStart, [FromQuery] int durationMinutes)
         {
-            var result = await availabilityService.GetWeekStartTimesAsync(DateTimeHelpers.AsUtc(weekStart), durationMinutes, IsAdmin);
+            var result = await availabilityService.GetWeekStartTimesAsync(DateTimeHelpers.AsUtc(weekStart), durationMinutes, ignoreBookingCutoff: IsAdmin, includePrivateShifts: IsAdmin);
             return result.IsSuccess ? Ok(result.Value) : result.ToActionResult();
         }
 
@@ -109,7 +109,7 @@ namespace AppointmentManager.Api.Controllers
         [HttpGet("range-availability")]
         public async Task<IActionResult> GetRangeAvailability([FromQuery] DateTime from, [FromQuery] DateTime to, [FromQuery] int durationMinutes)
         {
-            var result = await availabilityService.GetRangeAvailabilityAsync(DateTimeHelpers.AsUtc(from), DateTimeHelpers.AsUtc(to), durationMinutes, IsAdmin);
+            var result = await availabilityService.GetRangeAvailabilityAsync(DateTimeHelpers.AsUtc(from), DateTimeHelpers.AsUtc(to), durationMinutes, ignoreBookingCutoff: IsAdmin, includePrivateShifts: IsAdmin);
             return result.IsSuccess ? Ok(result.Value) : result.ToActionResult();
         }
 
@@ -121,7 +121,7 @@ namespace AppointmentManager.Api.Controllers
         [HttpGet("next-start-times")]
         public async Task<IActionResult> GetNextStartTimes([FromQuery] int durationMinutes, [FromQuery] int count = 3)
         {
-            var result = await availabilityService.GetNextStartTimesAsync(durationMinutes, count, ignoreBookingCutoff: true);
+            var result = await availabilityService.GetNextStartTimesAsync(durationMinutes, count, ignoreBookingCutoff: true, includePrivateShifts: true);
             return result.IsSuccess ? Ok(result.Value) : result.ToActionResult();
         }
 

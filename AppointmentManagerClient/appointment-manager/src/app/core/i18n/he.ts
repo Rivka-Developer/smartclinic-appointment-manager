@@ -435,6 +435,8 @@ export const he = {
     subtitle: 'ניהול תורים ומשמרות',
     loading: 'טוען יומן...',
     addShift: '+ הוסף משמרת',
+    privateShift: 'משמרת פרטית – לקוחות לא רואות אותה',
+    privateBlock: 'משמרת פרטית',
     details: '{{name}} – לפרטים',
     bookThisDay: 'לקביעת תור ביום הזה',
     free: 'פנוי ',
@@ -486,7 +488,15 @@ export const he = {
     failedMany: '{{count}} משמרות לא נוספו בגלל שגיאה',
     partial: '{{ok}} משמרות נוספו, {{failed}} לא נוספו בגלל שגיאה',
     removed: 'משמרת הוסרה',
-    removeFailed: 'שגיאה בהסרת משמרת'
+    removeFailed: 'שגיאה בהסרת משמרת',
+    privateTag: 'פרטית',
+    addPrivate: 'משמרת פרטית',
+    addPrivateHint: 'לקוחות לא יראו את המשמרת ולא יקבלו עליה הודעה. את קובעת בה תורים במסך "קביעת תור".',
+    makePublic: 'לפתוח לכולן',
+    makePrivate: 'להפוך לפרטית',
+    madePublic: 'המשמרת נפתחה לכולן',
+    madePrivate: 'המשמרת הפכה לפרטית',
+    toggleFailed: 'שגיאה בעדכון המשמרת'
   },
   weeklyTemplate: {
     toggle: 'הגדרת משמרות שבועיות',

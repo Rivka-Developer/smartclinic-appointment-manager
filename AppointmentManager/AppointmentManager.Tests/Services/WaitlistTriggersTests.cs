@@ -83,6 +83,29 @@ public class WaitlistTriggersTests
     }
 
     [Fact]
+    public async Task AddPrivateShift_DoesNotEnqueue()
+    {
+        _mapper.Setup(m => m.Map<WorkShift>(It.IsAny<WorkShiftRequest>())).Returns(new WorkShift { IsPrivate = true });
+
+        var result = await ShiftService().AddWorkShiftAsync(Request(Monday) with { IsPrivate = true });
+
+        Assert.True(result.IsSuccess);
+        _queue.Verify(q => q.Enqueue(It.IsAny<DateTime>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateShift_StillPrivate_DoesNotEnqueue()
+    {
+        var shift = new WorkShift { Date = Monday, StartTime = new TimeSpan(9, 0, 0), EndTime = new TimeSpan(11, 0, 0), IsPrivate = true };
+        _shifts.Setup(s => s.GetByIdAsync(shift.Id)).ReturnsAsync(shift);
+
+        var result = await ShiftService().UpdateWorkShiftAsync(shift.Id, Request(Monday) with { IsPrivate = true });
+
+        Assert.True(result.IsSuccess);
+        _queue.Verify(q => q.Enqueue(It.IsAny<DateTime>()), Times.Never);
+    }
+
+    [Fact]
     public async Task DeleteShift_DoesNotEnqueue()
     {
         await ShiftService().DeleteWorkShiftAsync(Guid.NewGuid());

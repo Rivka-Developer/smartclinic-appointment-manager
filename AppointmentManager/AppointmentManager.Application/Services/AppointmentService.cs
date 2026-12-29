@@ -55,7 +55,7 @@ public class AppointmentService(
         await uow.BeginTransactionAsync(IsolationLevel.ReadCommitted);
         try
         {
-            var coreResult = await ExecuteBookingCoreAsync(app);
+            var coreResult = await ExecuteBookingCoreAsync(app, includePrivateShifts: false); // לקוחה: לא במשמרת פרטית
             if (!coreResult.IsSuccess) { await uow.RollbackAsync(); return coreResult; }
 
             await uow.CommitAsync();
@@ -132,7 +132,7 @@ public class AppointmentService(
             var validationResult = app.Validate();
             if (!validationResult.IsSuccess) { await uow.RollbackAsync(); return validationResult; }
 
-            var coreResult = await ExecuteBookingCoreAsync(app);
+            var coreResult = await ExecuteBookingCoreAsync(app, includePrivateShifts: true); // מנהלת: גם משמרות פרטיות
             if (!coreResult.IsSuccess) { await uow.RollbackAsync(); return coreResult; }
 
             await uow.CommitAsync();
@@ -165,8 +165,9 @@ public class AppointmentService(
 
     /// <summary>
     /// לוגיקת הזמנה ללא ניהול טרנזקציה – נקראת מתוך טרנזקציה פתוחה.
+    /// includePrivateShifts = מנהלת: מותר לקבוע גם במשמרת פרטית.
     /// </summary>
-    private async Task<Result> ExecuteBookingCoreAsync(Appointment app)
+    private async Task<Result> ExecuteBookingCoreAsync(Appointment app, bool includePrivateShifts)
     {
         // משך חוקי: לפחות 5 דקות ובכפולות של 5 (המקסימום נבדק מיד אחר כך לפי בוקר/ערב)
         if (app.DurationMinutes < BookingRules.MinDuration || app.DurationMinutes % BookingRules.DurationStep != 0)
@@ -189,7 +190,7 @@ public class AppointmentService(
             return Result.Failure(AppointmentErrors.TooLong(maxAllowed));
         }
 
-        var availabilityCheck = await availabilityService.IsSlotAvailableAsync(app.StartTime, app.DurationMinutes);
+        var availabilityCheck = await availabilityService.IsSlotAvailableAsync(app.StartTime, app.DurationMinutes, includePrivateShifts);
         if (!availabilityCheck.IsSuccess)
         {
             logger.LogWarning("הזמנת תור נדחתה - חריץ לא זמין בשעה {StartTime} ללקוח {ClientId}",

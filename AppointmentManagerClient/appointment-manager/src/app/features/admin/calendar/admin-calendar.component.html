@@ -56,8 +56,12 @@
         <span
           class="shift-pill"
           [class.shift-evening]="isEveningTime(s.startTime)"
-          [title]="formatTimeSpan(s.startTime) + '–' + formatTimeSpan(s.endTime)"
+          [class.shift-private]="s.isPrivate"
+          [title]="formatTimeSpan(s.startTime) + '–' + formatTimeSpan(s.endTime) + (s.isPrivate ? ' · ' + t().adminCalendar.privateShift : '')"
         >
+          @if (s.isPrivate) {
+            <app-icon name="eye-slash" [size]="10"></app-icon>
+          }
           {{ formatTimeSpan(s.startTime) }}–{{ formatTimeSpan(s.endTime) }}
         </span>
       }
@@ -96,12 +100,16 @@
           class="admin-free-block"
           [class.past]="day.isPast"
           [class.short]="toBlock(item).durationMinutes < SHORT_GAP_MINUTES"
+          [class.private]="toBlock(item).isPrivate"
           (click)="!day.isPast && openBookingForDay(day.date)"
           [title]="day.isPast ? '' : t().adminCalendar.bookThisDay"
           [style.cursor]="day.isPast ? 'default' : 'pointer'"
         >
           <span class="free-time"><span class="free-word">{{ t().adminCalendar.free }}</span>{{ formatTime(toBlock(item).start) }}–{{ formatTime(toBlock(item).end) }}</span>
           <span class="free-label">{{ durationLabel(toBlock(item).durationMinutes) }}</span>
+          @if (toBlock(item).isPrivate) {
+            <span class="private-label"><app-icon name="eye-slash" [size]="11"></app-icon> {{ t().adminCalendar.privateBlock }}</span>
+          }
         </div>
       }
     }
@@ -131,12 +139,16 @@
           class="admin-free-block evening"
           [class.past]="day.isPast"
           [class.short]="toBlock(item).durationMinutes < SHORT_GAP_MINUTES"
+          [class.private]="toBlock(item).isPrivate"
           (click)="!day.isPast && openBookingForDay(day.date)"
           [title]="day.isPast ? '' : t().adminCalendar.bookThisDay"
           [style.cursor]="day.isPast ? 'default' : 'pointer'"
         >
           <span class="free-time"><span class="free-word">{{ t().adminCalendar.free }}</span>{{ formatTime(toBlock(item).start) }}–{{ formatTime(toBlock(item).end) }}</span>
           <span class="free-label">{{ durationLabel(toBlock(item).durationMinutes) }}</span>
+          @if (toBlock(item).isPrivate) {
+            <span class="private-label"><app-icon name="eye-slash" [size]="11"></app-icon> {{ t().adminCalendar.privateBlock }}</span>
+          }
         </div>
       }
     }

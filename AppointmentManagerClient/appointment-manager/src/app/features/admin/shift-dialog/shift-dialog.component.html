@@ -26,12 +26,21 @@
       <div class="existing-shifts">
         <label class="form-label">{{ t().shiftDialog.existing }}</label>
         @for (s of existingShifts; track s.id) {
-          <div class="shift-row">
+          <div class="shift-row" [class.is-private]="s.isPrivate">
             <span class="shift-time">{{ formatTS(s.startTime) }} – {{ formatTS(s.endTime) }}</span>
-            <!-- כפתור הסרה: פותח אישור. מושבת בזמן שמירה -->
-            <button class="btn btn-danger btn-sm" (click)="pendingDelete.set(s)" [disabled]="saving()">
-              {{ t().shiftDialog.remove }}
-            </button>
+            @if (s.isPrivate) {
+              <span class="private-tag"><app-icon name="eye-slash" [size]="12"></app-icon> {{ t().shiftDialog.privateTag }}</span>
+            }
+            <div class="shift-actions">
+              <!-- פרטית ↔ פתוחה לכולן -->
+              <button class="btn btn-ghost btn-sm" (click)="togglePrivate(s)" [disabled]="saving()">
+                {{ s.isPrivate ? t().shiftDialog.makePublic : t().shiftDialog.makePrivate }}
+              </button>
+              <!-- כפתור הסרה: פותח אישור. מושבת בזמן שמירה -->
+              <button class="btn btn-danger btn-sm" (click)="pendingDelete.set(s)" [disabled]="saving()">
+                {{ t().shiftDialog.remove }}
+              </button>
+            </div>
           </div>
           <!-- אישור מחיקה, עם אזהרה אם יש תורים במשמרת -->
           @if (pendingDelete()?.id === s.id) {
@@ -119,6 +128,18 @@
           {{ t().shiftDialog.multiDay }}
         </label>
       </div>
+    }
+    <!-- משמרת פרטית: לקוחות לא רואות אותה, המנהלת קובעת בה תורים -->
+    @if (hasAnySelected()) {
+      <div class="multi-day-row">
+        <label class="toggle-label">
+          <input type="checkbox" [checked]="addAsPrivate()" (change)="addAsPrivate.set(!addAsPrivate())" />
+          {{ t().shiftDialog.addPrivate }}
+        </label>
+      </div>
+      @if (addAsPrivate()) {
+        <p class="private-hint">{{ t().shiftDialog.addPrivateHint }}</p>
+      }
     }
     <!-- שדה תאריך סיום – מוצג רק במצב ריבוי ימים -->
     @if (multiDayMode()) {
