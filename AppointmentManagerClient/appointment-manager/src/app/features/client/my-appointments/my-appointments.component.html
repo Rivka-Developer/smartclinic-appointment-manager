@@ -151,6 +151,7 @@
           } @else {
             <span class="cancel-note">{{ i18n.format(t().myAppointments.cantCancel, { hours: cancelHours() }) }}</span>
           }
+          <app-add-to-calendar [start]="appt.startTime" [durationMinutes]="appt.durationMinutes" [appointmentId]="appt.id" [small]="true" menuAlign="end" />
         </div>
       }
 

@@ -1,4 +1,4 @@
-// =====================================
+﻿// =====================================
 // קובץ: EmailTemplates.cs
 // שכבה: Application → Helpers
 // תפקיד: תבניות HTML מעוצבות לאימיילים, בעברית (RTL) או באנגלית (LTR).
@@ -312,11 +312,14 @@ public static class EmailTemplates
     }
 
     /// <summary>גוף אחיד למיילים ללקוחה: ברכה, משפט פתיחה, כרטיס פרטים ושורת סיום.</summary>
-    private static string ClientBody(Texts t, string fullName, string lead, string accent, string rows, string footer) => $"""
+    /// afterCard = HTML אופציונלי מתחת לכרטיס (למשל כפתור).
+    private static string ClientBody(Texts t, string fullName, string lead, string accent, string rows, string footer, string afterCard = "") => $"""
         <p style="color:#111827;font-size:17px;margin:0 0 8px;">{string.Format(t.Greeting, Enc(fullName))}</p>
         <p style="color:#374151;font-size:15px;margin:0 0 24px;">{lead}</p>
 
         {InfoCard(accent, rows, t)}
+
+        {afterCard}
 
         <p style="color:#6b7280;font-size:14px;margin:0;">{footer}</p>
         """;
@@ -338,8 +341,28 @@ public static class EmailTemplates
         string rows = DateTimeRows(startTime, t) +
                       InfoRow(t.DurationLabel, string.Format(t.Minutes, durationMinutes));
         string footer = string.Format(t.ConfirmFooter, cancellationDeadlineHours);
-        string content = ClientBody(t, fullName, t.ConfirmLead, "#10b981", rows, footer);
+        string content = ClientBody(t, fullName, t.ConfirmLead, "#10b981", rows, footer,
+                                    AddToCalendarButton(startTime, durationMinutes, businessName, t));
         return new(t.ConfirmSubject, Wrap(t.ConfirmTitle, content, businessName, t));
+    }
+
+    /// <summary>כותרת התור ביומן של הלקוחה – כמו בכפתור שבאתר (calendar-export.ts).</summary>
+    public static string CalendarEventTitle(string? businessName, string? lang)
+    {
+        string name = string.IsNullOrWhiteSpace(businessName) ? "SmartClinic" : businessName.Trim();
+        return lang == Languages.English ? $"Appointment - {name}" : $"תור - {name}";
+    }
+
+    /// <summary>כפתור "הוספה ליומן Google" – קישור בלבד, בלי קובץ מצורף ובלי פנייה לשרת שלנו.</summary>
+    private static string AddToCalendarButton(DateTime startTime, int durationMinutes, string businessName, Texts t)
+    {
+        string url = CalendarLinks.GoogleCalendarUrl(CalendarEventTitle(businessName, t.Lang), startTime, durationMinutes);
+        string label = t.Rtl ? "הוספה ליומן Google" : "Add to Google Calendar";
+        return $"""
+            <p style="margin:0 0 24px;text-align:center;">
+              <a href="{Enc(url)}" style="display:inline-block;background:#ffffff;color:#1e3a5f;border:1px solid #1e3a5f;text-decoration:none;padding:10px 24px;border-radius:10px;font-weight:600;font-size:14px;">{label}</a>
+            </p>
+            """;
     }
 
     // ── ביטול תור ──────────────────────────────────────────────────────────

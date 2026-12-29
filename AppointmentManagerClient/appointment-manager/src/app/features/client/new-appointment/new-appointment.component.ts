@@ -41,6 +41,7 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { DateDisplayService } from '../../../core/i18n/date-display.service';
 import { WeekCalendarComponent } from '../../../shared/components/week-calendar/week-calendar.component';
 import { CancelConfirmDialogComponent } from '../../../shared/components/cancel-confirm-dialog/cancel-confirm-dialog.component';
+import { AddToCalendarComponent } from '../../../shared/components/add-to-calendar/add-to-calendar.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { MonthPickerComponent } from '../../../shared/components/month-picker/month-picker.component';
 import { BookingConfirmDialogComponent } from './booking-confirm-dialog/booking-confirm-dialog.component';
@@ -114,7 +115,8 @@ interface WaitlistDayView {
   standalone: true,
   imports: [
     RouterLink, WeekCalendarComponent, CancelConfirmDialogComponent, IconComponent,
-    MonthPickerComponent, BookingConfirmDialogComponent, ClientPickerComponent
+    MonthPickerComponent, BookingConfirmDialogComponent, ClientPickerComponent,
+    AddToCalendarComponent
   ],
   templateUrl: './new-appointment.component.html',
   styleUrls: ['./new-appointment.component.css']
