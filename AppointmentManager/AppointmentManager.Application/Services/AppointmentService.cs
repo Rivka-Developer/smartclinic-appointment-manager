@@ -140,6 +140,9 @@ public class AppointmentService(
 
             // אחרי השמירה. לא זורק, ולכן לא מגיע ל-Rollback שלמטה
             await WaitlistCleanup.RemoveForBookedDayAsync(uow, client.Id, app.StartTime, logger);
+
+            // מייל אישור ללקוחה רשומה (ל-ManagedClient אין מייל אמיתי והפונקציה מדלגת עליה). לא זורק
+            await TrySendConfirmationEmailAsync(app, isCancellation: false);
             return Result.Success();
         }
         catch (ConcurrencyConflictException)

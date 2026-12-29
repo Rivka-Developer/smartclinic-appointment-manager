@@ -403,6 +403,72 @@ public class AppointmentServiceTests
         _uowMock.Verify(u => u.RollbackAsync(), Times.Once);
     }
 
+    // ─── בדיקות AdminBookForClientAsync ──────────────────────────────────────
+
+    private AppointmentRequest AdminRequest()
+    {
+        var futureDate = NextBookableDate(DateTime.UtcNow.AddDays(2));
+        return new AppointmentRequest(
+            new DateTime(futureDate.Year, futureDate.Month, futureDate.Day, 10, 0, 0, DateTimeKind.Utc),
+            30, "רחל כהן", "0501234567");
+    }
+
+    /// <summary>
+    /// בדיקה: מנהלת שקובעת תור ללקוחה רשומה - הלקוחה מקבלת מייל אישור.
+    /// </summary>
+    [Fact]
+    public async Task AdminBookForClientAsync_RegisteredClient_SendsConfirmationEmail()
+    {
+        var request = AdminRequest();
+        var client = new User { Id = Guid.NewGuid(), FullName = "רחל כהן", Email = "rachel@example.com", Role = UserRole.Client };
+        _usersMock.Setup(r => r.FindByPhoneAsync(request.ClientPhone)).ReturnsAsync(client);
+        _usersMock.Setup(r => r.GetByIdAsync(client.Id)).ReturnsAsync(client);
+        _availMock.Setup(a => a.IsSlotAvailableAsync(request.StartTime, request.DurationMinutes)).ReturnsAsync(Result.Success());
+
+        var result = await _svc.AdminBookForClientAsync(request);
+
+        Assert.True(result.IsSuccess);
+        _emailMock.Verify(e => e.SendEmailAsync("rachel@example.com", It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+    }
+
+    /// <summary>
+    /// בדיקה: לקוחה שעוד לא נרשמה (ManagedClient) - לא נשלח מייל.
+    /// </summary>
+    [Fact]
+    public async Task AdminBookForClientAsync_ManagedClient_DoesNotSendEmail()
+    {
+        var request = AdminRequest();
+        var client = new User { Id = Guid.NewGuid(), Email = "managed_x@internal.local", Role = UserRole.ManagedClient };
+        _usersMock.Setup(r => r.FindByPhoneAsync(request.ClientPhone)).ReturnsAsync(client);
+        _usersMock.Setup(r => r.GetByIdAsync(client.Id)).ReturnsAsync(client);
+        _availMock.Setup(a => a.IsSlotAvailableAsync(request.StartTime, request.DurationMinutes)).ReturnsAsync(Result.Success());
+
+        var result = await _svc.AdminBookForClientAsync(request);
+
+        Assert.True(result.IsSuccess);
+        _emailMock.Verify(e => e.SendEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    /// <summary>
+    /// בדיקה: תקלה בשליחת המייל לא מבטלת את התור שכבר נשמר.
+    /// </summary>
+    [Fact]
+    public async Task AdminBookForClientAsync_EmailFails_BookingStillSucceeds()
+    {
+        var request = AdminRequest();
+        var client = new User { Id = Guid.NewGuid(), FullName = "רחל כהן", Email = "rachel@example.com", Role = UserRole.Client };
+        _usersMock.Setup(r => r.FindByPhoneAsync(request.ClientPhone)).ReturnsAsync(client);
+        _usersMock.Setup(r => r.GetByIdAsync(client.Id)).ReturnsAsync(client);
+        _availMock.Setup(a => a.IsSlotAvailableAsync(request.StartTime, request.DurationMinutes)).ReturnsAsync(Result.Success());
+        _emailMock.Setup(e => e.SendEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+            .ThrowsAsync(new InvalidOperationException("smtp down"));
+
+        var result = await _svc.AdminBookForClientAsync(request);
+
+        Assert.True(result.IsSuccess);
+        _uowMock.Verify(u => u.RollbackAsync(), Times.Never);
+    }
+
     // ─── בדיקות CancelAppointmentAsync ───────────────────────────────────────
 
     /// <summary>
