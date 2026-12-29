@@ -53,6 +53,42 @@
       </section>
     }
   }
+
+  <!-- רשימת ההמתנה: הימים שהיא מחכה שיתפנה בהם מקום -->
+  @if (waitlistEntries().length > 0) {
+    <section class="appt-section">
+      <h2 class="section-title">{{ t().waitlist.mineTitle }}</h2>
+      <p class="waitlist-intro">{{ t().waitlist.mineIntro }}</p>
+      <div class="appointments-list">
+        @for (entry of waitlistEntries(); track entry.id) {
+          <div class="appt-card card waitlist-card">
+            <div class="appt-left">
+              <div class="appt-date">
+                <span class="weekday-sub">{{ dates.weekday(entry.date) }}</span>
+                <span class="date-main">{{ dates.primary(entry.date) }}</span>
+                <span class="date-sub">{{ dates.secondary(entry.date) }}</span>
+              </div>
+            </div>
+            <div class="appt-body">
+              <div class="appt-time">
+                <app-icon name="clock" [size]="15"></app-icon>
+                <span>{{ entry.part === 'Morning' ? t().common.morning : t().common.evening }}</span>
+                <span class="muted">· {{ i18n.format(t().common.minutes, { count: entry.durationMinutes }) }}</span>
+              </div>
+              @if (emailsText(entry); as sent) {
+                <div class="appt-info"><span>{{ sent }}</span></div>
+              }
+            </div>
+            <div class="appt-actions">
+              <button class="btn btn-outline btn-sm" (click)="leaveWaitlist(entry)" [disabled]="leavingId() === entry.id">
+                {{ t().waitlist.leave }}
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
 </div>
 
 <ng-template #apptCard let-appt>

@@ -21,7 +21,7 @@ namespace AppointmentManager.Application.Services;
 /// IUnitOfWork = גישה לכל ה-Repositories.
 /// IMapper = AutoMapper לממרה בין DTO לישות ולהיפך.
 /// </summary>
-public class WorkShiftService(IUnitOfWork uow, IMapper mapper) : IWorkShiftService
+public class WorkShiftService(IUnitOfWork uow, IMapper mapper, IWaitlistNotificationQueue waitlistQueue) : IWorkShiftService
 {
     /// <summary>
     /// מחזיר את כל המשמרות ביום ספציפי, ממוינות לפי שעת התחלה.
@@ -75,6 +75,9 @@ public class WorkShiftService(IUnitOfWork uow, IMapper mapper) : IWorkShiftServi
         // שמירה לבסיס הנתונים
         await uow.SaveChangesAsync();
 
+        // משמרת חדשה = מקום חדש: הממתינות ליום הזה נבדקות מיד (ברקע)
+        waitlistQueue.Enqueue(request.Date);
+
         return Result.Success();
     }
 
@@ -114,6 +117,9 @@ public class WorkShiftService(IUnitOfWork uow, IMapper mapper) : IWorkShiftServi
 
         // שמירה לבסיס הנתונים
         await uow.SaveChangesAsync();
+
+        // הארכה או הזזה של משמרת יכולה לפתוח מקום. אם לא נפתח – הבדיקה פשוט לא שולחת כלום.
+        waitlistQueue.Enqueue(request.Date);
 
         return Result.Success();
     }

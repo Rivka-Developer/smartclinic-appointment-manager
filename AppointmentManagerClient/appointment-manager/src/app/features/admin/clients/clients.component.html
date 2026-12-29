@@ -209,7 +209,8 @@
     [appointment]="confirmAppt()!"
     [question]="i18n.format(t().clients.cancelQuestion, { name: historyClient()?.fullName ?? '' })"
     [cancelling]="cancelling()"
-    (confirmed)="confirmCancel()"
+    [admin]="true"
+    (confirmed)="confirmCancel($event)"
     (closed)="confirmAppt.set(null)"
   />
 }

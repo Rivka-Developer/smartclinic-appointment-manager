@@ -135,3 +135,28 @@
 .success-client { font-size: 1rem; color: var(--text-mid); }
 .manual-fields { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0 4px; }
 .manual-field { flex: 1 1 160px; display: flex; flex-direction: column; gap: 4px; }
+
+/* ─── רשימת ההמתנה ────────────────────────────────────────────────────────── */
+.waitlist-row {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  margin-top: auto; padding-top: 8px; text-align: center;
+}
+.waitlist-link { font-size: 0.78rem; font-weight: 500; }
+.waitlist-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  border: 0; cursor: pointer; font: inherit;
+  background: var(--buffer-light); color: #92400e;
+  border-radius: 999px; padding: 2px 10px; font-size: 0.72rem; font-weight: 600;
+  &:hover { filter: brightness(.97); }
+}
+.waitlist-explain { margin: 12px 0 8px; font-size: 0.9rem; color: var(--text-mid); }
+.waitlist-parts { display: flex; flex-direction: column; gap: 8px; }
+.waitlist-part {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  border: 1px solid var(--border, #e2e8f0); border-radius: var(--radius-sm); padding: 8px 12px;
+  font-size: 0.9rem;
+  &:is(label) { justify-content: flex-start; cursor: pointer; }
+  &.joined { background: var(--buffer-light); border-color: transparent; }
+  &.disabled { justify-content: flex-start; color: var(--text-muted); }
+}
+.waitlist-rules { margin: 12px 0 0; font-size: 0.8rem; }

@@ -22,6 +22,9 @@ public static class EmailTemplates
     /// <summary>שורה בדוח היומי. ClientName = null כשאין לקוח משויך ("לקוח לא ידוע").</summary>
     public record AppointmentReportRow(DateTime StartTime, DateTime EndTime, string? ClientName);
 
+    /// <summary>ממתינה אחת ברשימת ההמתנה למחר, לשורת הממתינות בדוח היומי.</summary>
+    public record WaitlistReportRow(string ClientName, bool IsEvening, int DurationMinutes);
+
     private static readonly CultureInfo EnUs = CultureInfo.GetCultureInfo("en-US");
 
     // ── טקסטים לפי שפה ──────────────────────────────────────────────────────
@@ -407,9 +410,86 @@ public static class EmailTemplates
         return new(subject, Wrap(Enc(title), content, businessName, t));
     }
 
+    // ── רשימת המתנה: התפנה מקום ────────────────────────────────────────────
+
+    /// <summary>כמה שעות לכל היותר מוצגות במייל (השאר: "ועוד N").</summary>
+    public const int WaitlistMaxTimesShown = 8;
+
+    /// <summary>
+    /// מייל לממתינה: התפנה מקום ביום ובחלק היום שנרשמה אליהם, באורך שהיא צריכה.
+    /// המייל נשלח לכל הממתינות המתאימות, והראשונה שקובעת מקבלת את התור.
+    /// times = שעות ההתחלה הפנויות כרגע (לפי הסדר). siteUrl = לכפתור "לקביעת תור", או null.
+    /// </summary>
+    public static EmailMessage WaitlistSlotsOpened(string fullName, DateTime date, bool isEvening,
+        IReadOnlyList<DateTime> times, int durationMinutes, string businessName, string? siteUrl, string? lang)
+    {
+        var t = For(lang);
+        string part = t.Rtl ? (isEvening ? "ערב" : "בוקר") : (isEvening ? "Evening" : "Morning");
+        string partLabel = t.Rtl ? "חלק היום" : "Part of day";
+        string timesLabel = t.Rtl ? "שעות פנויות" : "Available times";
+        string title = t.Rtl ? "התפנה מקום!" : "A spot opened up!";
+        string lead = t.Rtl
+            ? "התפנה מקום <strong>ביום שחיכית לו</strong> ברשימת ההמתנה:"
+            : "A spot opened up <strong>on the day you were waiting for</strong>:";
+        string footer = t.Rtl
+            ? "המייל נשלח לכל הממתינות ליום הזה, והראשונה שקובעת מקבלת את התור. השעות נכונות לרגע שליחת המייל."
+            : "This email went to everyone waiting for this day, and the first to book gets the spot. The times are correct as of when this email was sent.";
+        string button = t.Rtl ? "לקביעת תור" : "Book now";
+
+        var shown = times.Take(WaitlistMaxTimesShown).Select(Time);
+        string timesText = string.Join(" · ", shown);
+        int more = times.Count - WaitlistMaxTimesShown;
+        if (more > 0) timesText += t.Rtl ? $" ועוד {more}" : $" and {more} more";
+
+        string rows = InfoRow(t.DateLabel, FormatDate(date, t)) +
+                      InfoRow(partLabel, part) +
+                      InfoRow(timesLabel, timesText) +
+                      InfoRow(t.DurationLabel, string.Format(t.Minutes, durationMinutes));
+
+        string link = string.IsNullOrWhiteSpace(siteUrl)
+            ? string.Empty
+            : $"""
+              <p style="margin:0 0 20px;text-align:center;">
+                <a href="{Enc(siteUrl)}" style="display:inline-block;background:#10b981;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:10px;font-weight:600;font-size:15px;">{button}</a>
+              </p>
+              """;
+
+        string content = $"""
+            <p style="color:#111827;font-size:17px;margin:0 0 8px;">{string.Format(t.Greeting, Enc(fullName))}</p>
+            <p style="color:#374151;font-size:15px;margin:0 0 24px;">{lead}</p>
+
+            {InfoCard("#10b981", rows, t)}
+
+            {link}
+            <p style="color:#6b7280;font-size:14px;margin:0;">{footer}</p>
+            """;
+
+        string shortDate = date.ToString("dd/MM", CultureInfo.InvariantCulture);
+        string subject = t.Rtl
+            ? $"התפנה מקום ב{HebrewDate(date)} ({shortDate}), {part} - {businessName}"
+            : $"A spot opened up on {shortDate} ({part}) - {businessName}";
+        return new(subject, Wrap(title, content, businessName, t));
+    }
+
     // ── דו"ח יומי למנהל ────────────────────────────────────────────────────
 
-    public static EmailMessage AdminDailyReport(DateTime tomorrow, List<AppointmentReportRow> rows, string businessName, string? lang)
+    /// <summary>שורת הממתינות בדוח: מי ממתינה למחר, באיזה חלק יום ולכמה דקות. ריק = אין שורה.</summary>
+    private static string WaitlistReportLine(IReadOnlyList<WaitlistReportRow>? waiting, Texts t)
+    {
+        if (waiting == null || waiting.Count == 0) return string.Empty;
+        string label = t.Rtl ? $"ממתינות ברשימת ההמתנה ({waiting.Count})" : $"On the waitlist ({waiting.Count})";
+        var names = waiting.Select(w =>
+        {
+            string part = t.Rtl ? (w.IsEvening ? "ערב" : "בוקר") : (w.IsEvening ? "evening" : "morning");
+            return $"{Enc(w.ClientName)} ({part}, {string.Format(t.ReportShortMinutes, w.DurationMinutes)})";
+        });
+        return $"""
+            <p style="color:#374151;font-size:14px;margin:0;"><strong style="color:#1e3a5f;">{label}:</strong> {string.Join(" · ", names)}</p>
+            """;
+    }
+
+    public static EmailMessage AdminDailyReport(DateTime tomorrow, List<AppointmentReportRow> rows, string businessName, string? lang,
+        IReadOnlyList<WaitlistReportRow>? waiting = null)
     {
         var t = For(lang);
         string start = t.Rtl ? "right" : "left"; // צד תחילת הטקסט
@@ -465,11 +545,13 @@ public static class EmailTemplates
                 {(rows.Count > 0 ? $"<tfoot>{summaryRow}</tfoot>" : "")}
               </table>
             </div>
+            {WaitlistReportLine(waiting, t)}
             """;
 
-        // נושא: תאריך קצר. כותרת: בעברית התאריך העברי (כמו קודם), באנגלית הלועזי המלא.
+        // נושא: בעברית התאריך העברי ולידו הלועזי, באנגלית הלועזי הקצר.
+        // כותרת: בעברית התאריך העברי, באנגלית הלועזי המלא.
         string subjectDate = t.Rtl
-            ? tomorrow.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+            ? $"{HebrewDate(tomorrow)}, {tomorrow.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}"
             : tomorrow.ToString("MMM d, yyyy", EnUs);
         string titleDate = t.Rtl ? HebrewDate(tomorrow) : GregorianLongEn(tomorrow);
 

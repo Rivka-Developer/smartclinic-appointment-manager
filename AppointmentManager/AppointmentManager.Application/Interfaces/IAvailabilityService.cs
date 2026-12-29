@@ -58,6 +58,17 @@ namespace AppointmentManager.Application.Interfaces
         Task<Result<List<StartTimeOption>>> GetNextStartTimesAsync(int durationMinutes, int count, bool ignoreBookingCutoff = false);
 
         /// <summary>
+        /// יום אחד מתוך נתונים שכבר נשלפו (ללא גישה לבסיס הנתונים): מצב היום ושעות ההתחלה
+        /// החוקיות למשך המבוקש. אותו חישוב של הלוח השבועי, ולכן כל שעה כאן עוברת גם את בדיקת ההזמנה.
+        /// רשימת ההמתנה משתמשת בו כדי לדעת אם התפנה מקום שמתאים למשך של כל ממתינה.
+        /// </summary>
+        DayStartTimes BuildDayStartTimes(
+            DateTime date,
+            IReadOnlyCollection<WorkShift> dayShifts,
+            IReadOnlyCollection<Appointment> dayApps,
+            SystemSettings settings, int durationMinutes, DateTime now, bool ignoreBookingCutoff = false);
+
+        /// <summary>
         /// מחשב את חלונות הזמן הפנויים מתוך משמרות ותורים קיימים.
         /// זהו האלגוריתם הבסיסי שכל שאר המתודות מסתמכות עליו.
         /// נחשף בממשק כדי לאפשר שימוש ישיר ובדיקות יחידה.

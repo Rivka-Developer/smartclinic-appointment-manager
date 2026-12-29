@@ -111,7 +111,14 @@ public class BackgroundJobService(IServiceScopeFactory scopeFactory, ILogger<Bac
         var apps = await uow.Appointments.GetWithClientsByDateRangeAsync(tomorrow, tomorrow);
         var sortedApps = apps.OrderBy(a => a.StartTime).ToList();
 
-        if (sortedApps.Count == 0) return;
+        // שורת הממתינות: מי עוד מחכה למקום מחר (המנהלת יכולה להתקשר אליהן)
+        var tomorrowUtc = DateTime.SpecifyKind(tomorrow, DateTimeKind.Utc);
+        var waiting = (await uow.Waitlist.GetRangeWithClientsAsync(tomorrowUtc, tomorrowUtc))
+            .Where(w => w.Client != null)
+            .Select(w => new EmailTemplates.WaitlistReportRow(w.Client.FullName, w.Part == WaitlistDayPart.Evening, w.DurationMinutes))
+            .ToList();
+
+        if (sortedApps.Count == 0 && waiting.Count == 0) return;
 
         var reportRows = sortedApps
             .Select(a => new EmailTemplates.AppointmentReportRow(
@@ -122,7 +129,7 @@ public class BackgroundJobService(IServiceScopeFactory scopeFactory, ILogger<Bac
 
         // הדוח נשלח בשפה המועדפת של המנהלת
         var admin = await uow.Users.GetAdminAsync();
-        var email = EmailTemplates.AdminDailyReport(tomorrow, reportRows, settings.BusinessName ?? "SmartClinic", admin?.PreferredLanguage);
+        var email = EmailTemplates.AdminDailyReport(tomorrow, reportRows, settings.BusinessName ?? "SmartClinic", admin?.PreferredLanguage, waiting);
 
         await emailService.SendEmailAsync(settings.AdminContactEmail, email.Subject, email.Body);
     }

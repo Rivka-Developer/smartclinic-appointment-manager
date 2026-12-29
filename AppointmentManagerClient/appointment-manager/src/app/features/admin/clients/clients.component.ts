@@ -191,11 +191,11 @@ export class ClientsComponent implements OnInit {
    * מבצע ביטול תור לאחר אישור המשתמשת.
    * לאחר הצלחה: מסגר הדיאלוג, מרענן את ההיסטוריה להצגת הסטטוס החדש.
    */
-  confirmCancel(): void {
+  confirmCancel(notifyWaitlist: boolean): void {
     const appt = this.confirmAppt();
     if (!appt) return;
     performCancel(
-      this.apptService.cancel(appt.id),
+      this.apptService.cancel(appt.id, notifyWaitlist),
       this.cancelling,
       () => {
         this.snack.success(this.t().booking.cancelled);

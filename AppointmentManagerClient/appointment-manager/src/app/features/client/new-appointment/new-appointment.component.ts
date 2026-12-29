@@ -12,6 +12,10 @@
 // כשאין מקום בשבוע: שורת הצעות (השעה הקרובה ביותר / תור קצר יותר השבוע).
 // לחיצה על "התור שלי" פותחת חלון פרטים, ומשם אפשר לבטל.
 //
+// רשימת ההמתנה (לקוחה בלבד): ביום מלא, ביום בלי משמרות, או ביום שבחלק ממנו אין מקום
+// למשך שנבחר – קישור "הודיעו לי אם יתפנה מקום". הוא פותח חלון לבחירת בוקר/ערב,
+// והרישום נשמר עם המשך הנוכחי. יום שהיא כבר רשומה אליו מסומן בתג.
+//
 // מצב מנהלת (/admin/book, data.admin = true) – אותו מסך, ובנוסף:
 //   • בחירת לקוחה בראש הלוח (קיימת או חדשה). המשך ממולא מהתור האחרון שלה,
 //     והתורים שלה מסומנים בלוחות. אפשר לדפדף בלוח עוד לפני שנבחרה לקוחה.
@@ -27,11 +31,12 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subscription, forkJoin } from 'rxjs';
 import { AppointmentsService } from '../../../core/services/appointments.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { SnackService } from '../../../core/services/snack.service';
 import { UsersService } from '../../../core/services/users.service';
+import { WaitlistService } from '../../../core/services/waitlist.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { DateDisplayService } from '../../../core/i18n/date-display.service';
 import { WeekCalendarComponent } from '../../../shared/components/week-calendar/week-calendar.component';
@@ -41,7 +46,8 @@ import { MonthPickerComponent } from '../../../shared/components/month-picker/mo
 import { BookingConfirmDialogComponent } from './booking-confirm-dialog/booking-confirm-dialog.component';
 import { ClientPickerComponent, PickedClient } from '../../admin/client-picker/client-picker.component';
 import {
-  AppointmentResponse, DayAvailability, DayPart, DayStartTimes, StartTimeOption, WeekStartTimesResponse
+  AppointmentResponse, DayAvailability, DayPart, DayStartTimes, StartTimeOption, WAITLIST_MAX_DAYS, WAITLIST_MAX_EMAILS,
+  WaitlistEntryResponse, WeekStartTimesResponse
 } from '../../../core/models';
 import { WeekBuiltEvent, formatTime, toLocalDateStr, toLocalISOStr, toMinutes } from '../../../core/utils/calendar.utils';
 import { performCancel } from '../../../core/utils/signal.utils';
@@ -80,6 +86,28 @@ interface PeriodView {
   exceedsMax: boolean;
 }
 
+/** חלק יום בחלון ההרשמה לרשימת ההמתנה */
+interface WaitlistPartOption {
+  part: DayPart;
+  name: string;
+  /** הרישום הקיים שלה לחלק הזה, אם יש */
+  joined: WaitlistEntryResponse | null;
+  /** אפשר להירשם: אין בחלק הזה שעות פנויות למשך הזה, אין לה תור ביום, והמשך לא ארוך מהמקסימום של חלק היום */
+  canJoin: boolean;
+  /** יש בחלק הזה שעות פנויות למשך הזה */
+  hasRoom: boolean;
+  /** כבר יש לה תור ביום הזה (השרת לא שולח לה מייל במקרה כזה) */
+  hasAppt: boolean;
+}
+
+/** מה מוצג בתחתית עמודת יום לגבי רשימת ההמתנה */
+interface WaitlistDayView {
+  /** טקסט התג "בהמתנה · ..."; null = היא לא רשומה ליום הזה */
+  joinedLabel: string | null;
+  /** טקסט הקישור להרשמה; null = אין חלק יום (בסינון הנוכחי) שאפשר להירשם אליו */
+  joinLabel: string | null;
+}
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-new-appointment',
@@ -97,6 +125,7 @@ export class NewAppointmentComponent implements OnInit {
   private snack           = inject(SnackService);
   private destroyRef      = inject(DestroyRef);
   private usersService    = inject(UsersService);
+  private waitlist        = inject(WaitlistService);
   private route           = inject(ActivatedRoute);
   private router          = inject(Router);
   readonly dates          = inject(DateDisplayService);
@@ -164,6 +193,33 @@ export class NewAppointmentComponent implements OnInit {
   readonly detailsAppt = signal<AppointmentResponse | null>(null);
   readonly confirmAppt = signal<AppointmentResponse | null>(null);
   readonly cancelling  = signal(false);
+
+  // ─── רשימת ההמתנה (לקוחה) ────────────────────────────────────────────────
+  readonly WAITLIST_MAX_DAYS = WAITLIST_MAX_DAYS;
+  readonly WAITLIST_MAX_EMAILS = WAITLIST_MAX_EMAILS;
+  /** החלון פתוח על היום הזה (index בשבוע המוצג + התאריך) */
+  readonly waitlistDialog = signal<{ index: number; date: Date } | null>(null);
+  /** חלקי היום שסומנו בחלון */
+  readonly waitlistPicked = signal<ReadonlySet<DayPart>>(new Set());
+  readonly waitlistSaving = signal(false);
+  /** הרישום שההסרה שלו באמצע */
+  readonly waitlistLeavingId = signal<string | null>(null);
+
+  /** הרישומים שלה לפי יום (yyyy-MM-dd) */
+  private readonly waitlistByDay = computed(() => {
+    const map = new Map<string, WaitlistEntryResponse[]>();
+    for (const e of this.waitlist.mine()) {
+      const key = e.date.substring(0, 10);
+      map.set(key, [...(map.get(key) ?? []), e]);
+    }
+    return map;
+  });
+
+  /** חלקי היום בחלון הפתוח, עם המצב של כל אחד */
+  readonly waitlistOptions = computed<WaitlistPartOption[]>(() => {
+    const open = this.waitlistDialog();
+    return open ? this.waitlistPartOptions(open.index, open.date) : [];
+  });
 
   // ─── שלב 3: הצלחה ────────────────────────────────────────────────────────
   readonly bookedSlot = signal<{ start: string; duration: number } | null>(null);
@@ -276,6 +332,8 @@ export class NewAppointmentComponent implements OnInit {
       this.initAdmin();
       return;
     }
+
+    this.waitlist.loadMine();
 
     // היסטוריית התורים: גם להצגת "התור שלי" בלוח וגם למילוי המשך מראש
     this.apptService.getMyHistory().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -450,6 +508,7 @@ export class NewAppointmentComponent implements OnInit {
     if (event.defaultPrevented) return; // חלון אישור פתוח מעל וטיפל ב-Esc בעצמו
     if (this.detailsAppt()) this.detailsAppt.set(null);
     else if (this.manualOpen()) this.manualOpen.set(false);
+    else if (this.waitlistDialog() && !this.waitlistSaving()) this.waitlistDialog.set(null);
   }
 
   // ─── משך ─────────────────────────────────────────────────────────────────
@@ -474,9 +533,8 @@ export class NewAppointmentComponent implements OnInit {
     if (this.isAdmin && !keepClient) this.clearClient();
     this.bookedSlot.set(null);
     this.selectedDate.set(null);
-    this.weekOffset.set(firstWeekOffset());
-    this.autoJumpPending = true;
-    this.monthAnchor.set(startOfToday());
+    // חוזרים לשבוע ולחודש שהיו מוצגים (weekOffset ו-monthAnchor נשמרים), בלי קפיצה אוטומטית לשבוע אחר
+    this.autoJumpPending = false;
     this.week.set(null);
     this.expanded.set(new Set());
     this.step.set('pick');
@@ -664,7 +722,11 @@ export class NewAppointmentComponent implements OnInit {
     if (start) this.bookedSlot.set({ start, duration: this.duration() });
     this.previousDuration.set(this.duration());
     if (this.isAdmin) this.refreshAdminClient();
-    else this.apptService.loadMyAppointments();
+    else {
+      this.apptService.loadMyAppointments();
+      // השרת מחק את הרישומים שלה לרשימת ההמתנה של היום שבו קבעה
+      this.waitlist.loadMine();
+    }
     this.step.set('success');
   }
 
@@ -697,11 +759,12 @@ export class NewAppointmentComponent implements OnInit {
     this.confirmAppt.set(appt);
   }
 
-  confirmCancel(): void {
+  /** notifyWaitlist: מנהלת בוחרת בחלון; ללקוחה תמיד true */
+  confirmCancel(notifyWaitlist: boolean): void {
     const appt = this.confirmAppt();
     if (!appt) return;
     performCancel(
-      this.apptService.cancel(appt.id),
+      this.apptService.cancel(appt.id, notifyWaitlist),
       this.cancelling,
       () => {
         this.snack.success(this.t().booking.cancelled);
@@ -715,6 +778,105 @@ export class NewAppointmentComponent implements OnInit {
       err => this.snack.error(this.i18n.errorText(err, this.t().booking.cancelFailed)),
       this.destroyRef
     );
+  }
+
+  // ─── רשימת ההמתנה (לקוחה) ────────────────────────────────────────────────
+  /** חלקי היום של יום בשבוע המוצג: האם יש בהם מקום, האם אפשר להירשם, והרישום הקיים */
+  private waitlistPartOptions(index: number, date: Date): WaitlistPartOption[] {
+    const day = this.dayData(index);
+    const w = this.week();
+    if (this.isAdmin || !day || !w) return [];
+    const open = day.status === 'Open' || day.status === 'Full' || day.status === 'NoShifts';
+    const entries = this.waitlistByDay().get(toLocalDateStr(date)) ?? [];
+    // המקום נבדק לכל חלק יום בנפרד (לקוחה שיכולה רק בערב צריכה את הערב גם כשהבוקר פנוי).
+    // תור קיים נבדק לכל היום: מי שכבר קבעה ביום הזה לא צריכה עוד תור באותו יום
+    const hasAppt = this.mineOn(date).length > 0;
+    const parts: { part: DayPart; name: string; max: number }[] = [
+      { part: 'Morning', name: this.t().common.morning, max: w.morningMaxDuration },
+      { part: 'Evening', name: this.t().common.evening, max: w.eveningMaxDuration }
+    ];
+    return parts.map(p => {
+      const hasRoom = day.times.some(t => t.part === p.part);
+      const joined = entries.find(e => e.part === p.part) ?? null;
+      return {
+        part: p.part,
+        name: p.name,
+        joined,
+        hasRoom,
+        hasAppt,
+        canJoin: open && !hasRoom && !hasAppt && !joined && this.duration() <= p.max
+      };
+    });
+  }
+
+  /** תחתית עמודת יום: תג "ברשימת ההמתנה" ו/או קישור להרשמה. null = לא מציגים כלום */
+  waitlistDay(index: number, date: Date): WaitlistDayView | null {
+    const options = this.waitlistPartOptions(index, date);
+    const wl = this.t().waitlist;
+    const joined = options.filter(o => o.joined).map(o => o.part);
+    const joinedLabel = joined.length === 0 ? null
+      : joined.length > 1 ? wl.onListBoth
+      : joined[0] === 'Evening' ? wl.onListEvening : wl.onListMorning;
+    // הקישור מתחשב בסינון: מי שבחרה "ערב" לא תקבל הצעה לבוקר
+    const filter = this.filter();
+    const joinable = options.filter(o => o.canJoin && (filter === 'all' || filter === o.part)).map(o => o.part);
+    // קישור אחד ביום. כששני החלקים ריקים, הבחירה ביניהם נעשית בחלון
+    const joinLabel = joinable.length === 0 ? null
+      : joinable.length > 1 ? wl.notifyMe
+      : joinable[0] === 'Evening' ? wl.notifyMeEvening : wl.notifyMeMorning;
+    return joinedLabel || joinLabel ? { joinedLabel, joinLabel } : null;
+  }
+
+  openWaitlist(index: number, date: Date): void {
+    const options = this.waitlistPartOptions(index, date);
+    const joinable = options.filter(o => o.canJoin).map(o => o.part);
+    // לפי הסינון: אם בחרה "ערב", מסמנים מראש רק את הערב
+    const filter = this.filter();
+    const preset = filter === 'all' ? joinable : joinable.filter(p => p === filter);
+    this.waitlistPicked.set(new Set(preset.length ? preset : joinable));
+    this.waitlistDialog.set({ index, date });
+  }
+
+  toggleWaitlistPart(part: DayPart): void {
+    this.waitlistPicked.update(set => {
+      const next = new Set(set);
+      if (next.has(part)) next.delete(part); else next.add(part);
+      return next;
+    });
+  }
+
+  /** נרשמת לכל חלקי היום שסומנו, עם המשך הנוכחי */
+  joinWaitlist(): void {
+    const open = this.waitlistDialog();
+    if (!open || this.waitlistSaving()) return;
+    const parts = this.waitlistOptions().filter(o => o.canJoin && this.waitlistPicked().has(o.part)).map(o => o.part);
+    if (parts.length === 0) return;
+
+    const date = toLocalDateStr(open.date);
+    this.waitlistSaving.set(true);
+    forkJoin(parts.map(part => this.waitlist.join({ date, part, durationMinutes: this.duration() })))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.waitlistSaving.set(false);
+          this.waitlistDialog.set(null);
+          this.snack.success(this.t().waitlist.joined);
+        },
+        error: err => {
+          this.waitlistSaving.set(false);
+          // ייתכן שחלק מההרשמות הצליחו (למשל בוקר כן וערב לא): מרעננים כדי להציג את המצב האמיתי
+          this.waitlist.loadMine();
+          this.snack.error(this.i18n.errorText(err, this.t().waitlist.joinFailed));
+        }
+      });
+  }
+
+  leaveWaitlist(entry: WaitlistEntryResponse): void {
+    this.waitlistLeavingId.set(entry.id);
+    this.waitlist.leave(entry.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => { this.waitlistLeavingId.set(null); this.snack.success(this.t().waitlist.left); },
+      error: err => { this.waitlistLeavingId.set(null); this.snack.error(this.i18n.errorText(err, this.t().waitlist.leaveFailed)); }
+    });
   }
 
   // ─── עזרי תצוגה ──────────────────────────────────────────────────────────

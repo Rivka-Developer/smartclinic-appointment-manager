@@ -11,6 +11,7 @@
  * - user        – משתמשים והיסטוריית תורים
  * - settings    – הגדרות מערכת
  * - calendar    – עזרי ממשק לוח שנה שבועי
+ * - waitlist    – רשימת ההמתנה
  */
 export * from './auth';
 export * from './appointment';
@@ -22,3 +23,4 @@ export * from './chat';
 export * from './swap-offer';
 export * from './feedback';
 export * from './announcement';
+export * from './waitlist';

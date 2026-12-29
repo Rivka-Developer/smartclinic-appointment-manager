@@ -190,6 +190,21 @@
             <div class="day-msg">{{ data.status === 'Full' ? t().booking.noRoom : (filter() === 'Evening' ? t().booking.noEvening : t().booking.noMorning) }}</div>
           }
         }
+
+        <!-- רשימת ההמתנה (לקוחה): תג אם היא רשומה, וקישור אם אפשר עוד להירשם -->
+        @if (waitlistDay(i, day.date); as wl) {
+          <div class="waitlist-row">
+            @if (wl.joinedLabel) {
+              <button type="button" class="waitlist-badge" (click)="openWaitlist(i, day.date)">
+                <app-icon name="clock" [size]="12"></app-icon>
+                {{ wl.joinedLabel }}
+              </button>
+            }
+            @if (wl.joinLabel) {
+              <button type="button" class="link-btn waitlist-link" (click)="openWaitlist(i, day.date)">{{ wl.joinLabel }}</button>
+            }
+          </div>
+        }
       }
     </ng-template>
 
@@ -273,6 +288,60 @@
   </div>
 }
 
+<!-- רשימת ההמתנה: הרשמה ליום (בוקר/ערב), והסרה של רישום קיים -->
+@if (waitlistDialog(); as wd) {
+  <div class="dialog-overlay" (click)="!waitlistSaving() && waitlistDialog.set(null)">
+    <div class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="waitlist-title" (click)="$event.stopPropagation()">
+      <h2 class="dialog-title" id="waitlist-title">
+        <app-icon name="clock" [size]="20"></app-icon>
+        {{ t().waitlist.dialogTitle }}
+      </h2>
+      <div class="details">
+        <b>{{ dates.weekday(wd.date) }}, {{ dates.primaryLong(wd.date) }}</b>
+        <span class="muted">{{ dates.secondaryLong(wd.date) }}</span>
+      </div>
+      <p class="waitlist-explain">{{ i18n.format(t().waitlist.explain, { count: duration() }) }}</p>
+
+      <div class="waitlist-parts" role="group" [attr.aria-label]="t().waitlist.partsLabel">
+        @for (o of waitlistOptions(); track o.part) {
+          @if (o.joined; as entry) {
+            <div class="waitlist-part joined">
+              <span>
+                <b>{{ o.name }}</b> · {{ i18n.format(t().waitlist.joinedFor, { count: entry.durationMinutes }) }}
+              </span>
+              <button type="button" class="btn btn-outline btn-sm" [disabled]="waitlistLeavingId() === entry.id"
+                      (click)="leaveWaitlist(entry)">{{ t().waitlist.leave }}</button>
+            </div>
+          } @else if (o.canJoin) {
+            <label class="waitlist-part">
+              <input type="checkbox" [checked]="waitlistPicked().has(o.part)" (change)="toggleWaitlistPart(o.part)" />
+              <b>{{ o.name }}</b>
+            </label>
+          } @else {
+            <div class="waitlist-part disabled">
+              <b>{{ o.name }}</b>
+              <span class="muted">· {{ o.hasAppt ? t().waitlist.hasAppt : o.hasRoom ? t().waitlist.hasRoom : t().waitlist.tooLong }}</span>
+            </div>
+          }
+        }
+      </div>
+
+      <p class="muted waitlist-rules">{{ i18n.format(t().waitlist.rules, { max: WAITLIST_MAX_DAYS, emails: WAITLIST_MAX_EMAILS }) }}</p>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" [disabled]="waitlistSaving()" (click)="waitlistDialog.set(null)">{{ t().common.close }}</button>
+        @if (waitlistOptions().some(o => o.canJoin)) {
+          <button type="button" class="btn btn-primary"
+                  [disabled]="waitlistSaving() || waitlistPicked().size === 0"
+                  (click)="joinWaitlist()">
+            @if (waitlistSaving()) { <span class="btn-loader-dark"></span> } @else { {{ t().waitlist.join }} }
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+}
+
 <!-- חלון פרטי "התור שלי" -->
 @if (detailsAppt(); as appt) {
   <div class="dialog-overlay" (click)="detailsAppt.set(null)">
@@ -305,8 +374,9 @@
   <app-cancel-confirm-dialog
     [appointment]="confirmAppt()!"
     [cancelling]="cancelling()"
+    [admin]="isAdmin"
     [question]="isAdmin ? i18n.format(t().booking.cancelQuestionAdmin, { name: client()?.name ?? '' }) : t().booking.cancelQuestionClient"
-    (confirmed)="confirmCancel()"
+    (confirmed)="confirmCancel($event)"
     (closed)="confirmAppt.set(null)"
   />
 }

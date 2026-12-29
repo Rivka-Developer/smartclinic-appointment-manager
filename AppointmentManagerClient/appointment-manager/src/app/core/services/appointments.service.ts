@@ -165,11 +165,15 @@ export class AppointmentsService {
    * מבטל תור לפי מזהה.
    * DELETE /appointments/:id
    *
-   * @param id – מזהה ייחודי של התור
+   * אחרי הביטול השרת שולח מייל לממתינות ליום הזה (אם התפנה מקום שמתאים להן).
+   *
+   * @param id             – מזהה ייחודי של התור
+   * @param notifyWaitlist – מנהלת בלבד: false = בלי מייל לממתינות. אצל הלקוחה השרת שולח תמיד
    * @returns Observable ריק (void)
    */
-  cancel(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.BASE}/${id}`);
+  cancel(id: string, notifyWaitlist = true): Observable<void> {
+    const params = notifyWaitlist ? undefined : new HttpParams().set('notifyWaitlist', false);
+    return this.http.delete<void>(`${this.BASE}/${id}`, { params });
   }
 
   // ─── נקודות קצה של מנהלת ────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-// =====================================
+﻿// =====================================
 // קובץ: AppointmentServiceTests.cs
 // שכבה: Tests → Services
 // תפקיד: בדיקות יחידה (Unit Tests) לשירות ניהול התורים (AppointmentService).
@@ -43,6 +43,9 @@ public class AppointmentServiceTests
     // _emailMock = Mock של IEmailService - מחקה שליחת אימיילים (לא שולחים בבדיקות)
     private readonly Mock<IEmailService> _emailMock = new();
 
+    // בדיקת רשימת ההמתנה אחרי ביטול
+    private readonly Mock<IWaitlistNotificationQueue> _waitlistQueueMock = new();
+
     // _appRepoMock = Mock של IAppointmentRepository - מחקה שאילתות תורים
     private readonly Mock<IAppointmentRepository> _appRepoMock = new();
 
@@ -66,6 +69,9 @@ public class AppointmentServiceTests
 
     // _swapMock = Mock של ISwapOfferRepository - ביטול תור מוריד גם את הצעת ההחלפה שלו
     private readonly Mock<ISwapOfferRepository> _swapMock = new();
+
+    // קביעת תור מוחקת את הרישומים של הלקוחה לרשימת ההמתנה של אותו יום
+    private readonly Mock<IWaitlistRepository> _waitlistMock = new();
 
     // _svc = השירות הנבדק (System Under Test)
     private readonly AppointmentService _svc;
@@ -103,6 +109,7 @@ public class AppointmentServiceTests
         // כאשר קוד קורא ל-uow.Settings - יוחזר _settingsMock
         _uowMock.Setup(u => u.Settings).Returns(_settingsMock.Object);
         _uowMock.Setup(u => u.SwapOffers).Returns(_swapMock.Object);
+        _uowMock.Setup(u => u.Waitlist).Returns(_waitlistMock.Object);
 
         // כאשר קוד מבקש הגדרות - יוחזרו DefaultSettings (ללא DB אמיתי)
         _settingsMock.Setup(s => s.GetSettingsAsync()).ReturnsAsync(DefaultSettings);
@@ -119,6 +126,7 @@ public class AppointmentServiceTests
             _mapperMock.Object,
             _uowMock.Object,
             _emailMock.Object,
+            _waitlistQueueMock.Object,
             new Mock<ILogger<AppointmentService>>().Object);
     }
 
@@ -246,6 +254,49 @@ public class AppointmentServiceTests
         // Times.Once = מאמת שה-Mock הופעל בדיוק פעם אחת
         // בלעדי זה הבדיקה תעבור גם אם לא נשמר שום דבר!
         _appRepoMock.Verify(r => r.AddAsync(app), Times.Once);
+
+        // הבקשה שלה ברשימת ההמתנה ליום הזה התמלאה
+        _waitlistMock.Verify(w => w.RemoveForClientDayAsync(clientId, futureDate.Date), Times.Once);
+    }
+
+    [Fact]
+    public async Task BookAppointmentAsync_WaitlistCleanupFails_BookingStillSucceeds()
+    {
+        var futureDate = NextBookableDate(DateTime.UtcNow.AddDays(2));
+        var clientId = Guid.NewGuid();
+        var app = new Appointment
+        {
+            StartTime = new DateTime(futureDate.Year, futureDate.Month, futureDate.Day, 10, 0, 0, DateTimeKind.Utc),
+            DurationMinutes = 30,
+            ClientId = clientId
+        };
+        _availMock.Setup(a => a.IsSlotAvailableAsync(app.StartTime, app.DurationMinutes)).ReturnsAsync(Result.Success());
+        _usersMock.Setup(r => r.GetByIdAsync(clientId)).ReturnsAsync(new User { Id = clientId, Role = UserRole.ManagedClient });
+        _waitlistMock.Setup(w => w.RemoveForClientDayAsync(It.IsAny<Guid>(), It.IsAny<DateTime>()))
+            .ThrowsAsync(new InvalidOperationException("db down"));
+
+        var result = await _svc.BookAppointmentAsync(app);
+
+        Assert.True(result.IsSuccess);
+        _uowMock.Verify(u => u.RollbackAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task BookAppointmentAsync_Failed_DoesNotTouchWaitlist()
+    {
+        var futureDate = NextBookableDate(DateTime.UtcNow.AddDays(2));
+        var app = new Appointment
+        {
+            StartTime = new DateTime(futureDate.Year, futureDate.Month, futureDate.Day, 10, 0, 0, DateTimeKind.Utc),
+            DurationMinutes = 30,
+            ClientId = Guid.NewGuid()
+        };
+        _availMock.Setup(a => a.IsSlotAvailableAsync(app.StartTime, app.DurationMinutes))
+            .ReturnsAsync(Result.Failure(AppointmentErrors.SlotTaken));
+
+        await _svc.BookAppointmentAsync(app);
+
+        _waitlistMock.Verify(w => w.RemoveForClientDayAsync(It.IsAny<Guid>(), It.IsAny<DateTime>()), Times.Never);
     }
 
     /// <summary>
@@ -507,6 +558,67 @@ public class AppointmentServiceTests
         // === Assert ===
         Assert.True(result.IsSuccess);
         Assert.Equal(AppointmentStatus.Cancelled, app.Status);
+    }
+
+    // ─── ביטול ורשימת ההמתנה ─────────────────────────────────────────────────
+
+    /// <summary>מכין תור עתידי של לקוחה מנוהלת (בלי מייל ביטול) ומחזיר אותו.</summary>
+    private Appointment ArrangeCancellable(Guid ownerId)
+    {
+        var app = new Appointment
+        {
+            Id = Guid.NewGuid(),
+            ClientId = ownerId,
+            StartTime = DateTime.UtcNow.AddDays(3),
+            DurationMinutes = 30,
+            Status = AppointmentStatus.Scheduled
+        };
+        _appRepoMock.Setup(r => r.GetByIdAsync(app.Id)).ReturnsAsync(app);
+        _usersMock.Setup(r => r.GetByIdAsync(ownerId)).ReturnsAsync(new User { Id = ownerId, Role = UserRole.ManagedClient });
+        return app;
+    }
+
+    [Fact]
+    public async Task CancelAppointmentAsync_Client_AlwaysNotifiesWaitlist()
+    {
+        var ownerId = Guid.NewGuid();
+        var app = ArrangeCancellable(ownerId);
+
+        // גם אם הלקוחה שלחה false – אצלה הבדיקה תמיד רצה
+        await _svc.CancelAppointmentAsync(app.Id, ownerId, UserRole.Client, notifyWaitlist: false);
+
+        _waitlistQueueMock.Verify(q => q.Enqueue(app.StartTime.Date), Times.Once);
+    }
+
+    [Fact]
+    public async Task CancelAppointmentAsync_AdminUnchecksNotify_DoesNotNotifyWaitlist()
+    {
+        var app = ArrangeCancellable(Guid.NewGuid());
+
+        await _svc.CancelAppointmentAsync(app.Id, Guid.NewGuid(), UserRole.Admin, notifyWaitlist: false);
+
+        _waitlistQueueMock.Verify(q => q.Enqueue(It.IsAny<DateTime>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CancelAppointmentAsync_AdminDefault_NotifiesWaitlist()
+    {
+        var app = ArrangeCancellable(Guid.NewGuid());
+
+        await _svc.CancelAppointmentAsync(app.Id, Guid.NewGuid(), UserRole.Admin);
+
+        _waitlistQueueMock.Verify(q => q.Enqueue(app.StartTime.Date), Times.Once);
+    }
+
+    [Fact]
+    public async Task CancelAppointmentAsync_AlreadyCancelled_DoesNotNotifyWaitlist()
+    {
+        var app = ArrangeCancellable(Guid.NewGuid());
+        app.Status = AppointmentStatus.Cancelled;
+
+        await _svc.CancelAppointmentAsync(app.Id, Guid.NewGuid(), UserRole.Admin);
+
+        _waitlistQueueMock.Verify(q => q.Enqueue(It.IsAny<DateTime>()), Times.Never);
     }
 
     /// <summary>

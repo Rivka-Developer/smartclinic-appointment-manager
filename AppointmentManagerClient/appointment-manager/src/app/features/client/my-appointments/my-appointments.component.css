@@ -93,3 +93,7 @@
 @media (prefers-reduced-motion: reduce) {
   .chevron { transition: none; }
 }
+
+/* רשימת ההמתנה */
+.waitlist-intro { margin: -4px 0 10px; font-size: 0.85rem; color: var(--text-muted); }
+.waitlist-card .muted { font-weight: 400; color: var(--text-muted); font-size: 0.9rem; }

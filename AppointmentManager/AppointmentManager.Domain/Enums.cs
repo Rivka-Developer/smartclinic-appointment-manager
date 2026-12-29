@@ -84,4 +84,15 @@ namespace AppointmentManager.Domain
         /// <summary>השליחה הסתיימה (ייתכן שחלק מהמיילים נכשלו, ראה EmailFailedCount).</summary>
         Sent = 2
     }
+
+    /// <summary>
+    /// חלק היום שלקוחה ממתינה לו ברשימת ההמתנה.
+    /// הגבול בין בוקר לערב הוא EveningStartTime שבהגדרות המערכת.
+    /// אין "כל היום": לקוחה שרוצה את שניהם נרשמת פעמיים לאותו יום.
+    /// </summary>
+    public enum WaitlistDayPart
+    {
+        Morning = 0,
+        Evening = 1
+    }
 }
