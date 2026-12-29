@@ -423,7 +423,7 @@ public class AppointmentServiceTests
         var client = new User { Id = Guid.NewGuid(), FullName = "רחל כהן", Email = "rachel@example.com", Role = UserRole.Client };
         _usersMock.Setup(r => r.FindByPhoneAsync(request.ClientPhone)).ReturnsAsync(client);
         _usersMock.Setup(r => r.GetByIdAsync(client.Id)).ReturnsAsync(client);
-        _availMock.Setup(a => a.IsSlotAvailableAsync(request.StartTime, request.DurationMinutes)).ReturnsAsync(Result.Success());
+        _availMock.Setup(a => a.IsSlotAvailableAsync(request.StartTime, request.DurationMinutes, true)).ReturnsAsync(Result.Success());
 
         var result = await _svc.AdminBookForClientAsync(request);
 
@@ -441,7 +441,7 @@ public class AppointmentServiceTests
         var client = new User { Id = Guid.NewGuid(), Email = "managed_x@internal.local", Role = UserRole.ManagedClient };
         _usersMock.Setup(r => r.FindByPhoneAsync(request.ClientPhone)).ReturnsAsync(client);
         _usersMock.Setup(r => r.GetByIdAsync(client.Id)).ReturnsAsync(client);
-        _availMock.Setup(a => a.IsSlotAvailableAsync(request.StartTime, request.DurationMinutes)).ReturnsAsync(Result.Success());
+        _availMock.Setup(a => a.IsSlotAvailableAsync(request.StartTime, request.DurationMinutes, true)).ReturnsAsync(Result.Success());
 
         var result = await _svc.AdminBookForClientAsync(request);
 
@@ -459,7 +459,7 @@ public class AppointmentServiceTests
         var client = new User { Id = Guid.NewGuid(), FullName = "רחל כהן", Email = "rachel@example.com", Role = UserRole.Client };
         _usersMock.Setup(r => r.FindByPhoneAsync(request.ClientPhone)).ReturnsAsync(client);
         _usersMock.Setup(r => r.GetByIdAsync(client.Id)).ReturnsAsync(client);
-        _availMock.Setup(a => a.IsSlotAvailableAsync(request.StartTime, request.DurationMinutes)).ReturnsAsync(Result.Success());
+        _availMock.Setup(a => a.IsSlotAvailableAsync(request.StartTime, request.DurationMinutes, true)).ReturnsAsync(Result.Success());
         _emailMock.Setup(e => e.SendEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
             .ThrowsAsync(new InvalidOperationException("smtp down"));
 
