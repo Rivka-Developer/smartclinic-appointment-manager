@@ -305,6 +305,12 @@ export const he = {
     /** תור שהזמן שלו עבר (בלי קשר לסטטוס בשרת) */
     past: 'הסתיים'
   },
+  addToCalendar: {
+    button: 'הוספה ליומן',
+    google: 'Google Calendar',
+    file: 'Outlook / יומן אחר (קובץ)',
+    eventTitle: 'תור - {{name}}'
+  },
   myAppointments: {
     title: 'התורים שלי',
     subtitle: 'כל התורים שקבעת',

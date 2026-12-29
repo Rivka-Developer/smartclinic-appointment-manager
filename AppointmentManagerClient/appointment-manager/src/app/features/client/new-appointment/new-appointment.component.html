@@ -233,6 +233,7 @@
       } @else {
         <div class="muted">{{ i18n.format(t().booking.successPolicy, { minutes: minutesText(slot.duration), hours: cancelHours() }) }}</div>
         <div class="success-actions">
+          <app-add-to-calendar [start]="slot.start" [durationMinutes]="slot.duration" />
           <a class="btn btn-outline" routerLink="/client/my-appointments">{{ t().booking.toMyAppointments }}</a>
           <button type="button" class="btn btn-primary" (click)="restart()">{{ t().booking.bookAnother }}</button>
         </div>

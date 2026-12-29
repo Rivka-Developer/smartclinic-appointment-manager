@@ -294,6 +294,12 @@ export const en: Dictionary = {
     Completed: 'Completed',
     past: 'Done'
   },
+  addToCalendar: {
+    button: 'Add to calendar',
+    google: 'Google Calendar',
+    file: 'Outlook / other calendar (file)',
+    eventTitle: 'Appointment - {{name}}'
+  },
   myAppointments: {
     title: 'My appointments',
     subtitle: 'All the appointments you booked',

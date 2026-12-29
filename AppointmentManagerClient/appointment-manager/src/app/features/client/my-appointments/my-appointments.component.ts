@@ -19,6 +19,7 @@ import { SpinnerComponent } from '../../../shared/components/spinner/spinner.com
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { CancelConfirmDialogComponent } from '../../../shared/components/cancel-confirm-dialog/cancel-confirm-dialog.component';
+import { AddToCalendarComponent } from '../../../shared/components/add-to-calendar/add-to-calendar.component';
 import { PublishConfirmDialogComponent } from '../../../shared/components/publish-confirm-dialog/publish-confirm-dialog.component';
 import { AppointmentResponse, SwapOfferResponse, WAITLIST_MAX_EMAILS, WaitlistEntryResponse } from '../../../core/models';
 import { HebrewCalendarService } from '../../../core/services/hebrew-calendar.service';
@@ -34,7 +35,7 @@ import { performCancel } from '../../../core/utils/signal.utils';
   imports: [
     DatePipe, NgClass, NgTemplateOutlet,
     SpinnerComponent, EmptyStateComponent, IconComponent,
-    CancelConfirmDialogComponent, PublishConfirmDialogComponent
+    CancelConfirmDialogComponent, PublishConfirmDialogComponent, AddToCalendarComponent
   ],
   templateUrl: './my-appointments.component.html',
   styleUrls: ['./my-appointments.component.css']
