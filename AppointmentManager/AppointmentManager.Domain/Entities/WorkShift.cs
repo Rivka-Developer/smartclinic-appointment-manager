@@ -48,6 +48,13 @@ namespace AppointmentManager.Domain.Entities
         public TimeSpan EndTime { get; set; }
 
         /// <summary>
+        /// משמרת פרטית: לקוחות לא רואות אותה ולא יכולות לקבוע בה תור בעצמן,
+        /// ורשימת ההמתנה לא מקבלת עליה הודעה. רק המנהלת קובעת בה תורים (במסך "קביעת תור").
+        /// משמש כשהמנהלת פותחת משמרת נוספת בשביל לקוחות מסוימות.
+        /// </summary>
+        public bool IsPrivate { get; set; }
+
+        /// <summary>
         /// שדה גרסה לבקרת מקביליות (Optimistic Concurrency Token).
         /// [Timestamp] על uint גורם ל-Npgsql למפות את השדה לעמודת המערכת xmin
         /// (מתעדכנת אוטומטית ע"י Postgres בכל שינוי שורה - אין עמודה פיזית).

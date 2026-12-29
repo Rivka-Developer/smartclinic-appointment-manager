@@ -75,8 +75,10 @@ public class WorkShiftService(IUnitOfWork uow, IMapper mapper, IWaitlistNotifica
         // שמירה לבסיס הנתונים
         await uow.SaveChangesAsync();
 
-        // משמרת חדשה = מקום חדש: הממתינות ליום הזה נבדקות מיד (ברקע)
-        waitlistQueue.Enqueue(request.Date);
+        // משמרת חדשה = מקום חדש: הממתינות ליום הזה נבדקות מיד (ברקע).
+        // משמרת פרטית לא פתוחה ללקוחות, ולכן לא מודיעים עליה.
+        if (!shift.IsPrivate)
+            waitlistQueue.Enqueue(request.Date);
 
         return Result.Success();
     }
@@ -118,8 +120,10 @@ public class WorkShiftService(IUnitOfWork uow, IMapper mapper, IWaitlistNotifica
         // שמירה לבסיס הנתונים
         await uow.SaveChangesAsync();
 
-        // הארכה או הזזה של משמרת יכולה לפתוח מקום. אם לא נפתח – הבדיקה פשוט לא שולחת כלום.
-        waitlistQueue.Enqueue(request.Date);
+        // הארכה, הזזה או פתיחה של משמרת פרטית לכולן יכולות לפתוח מקום. אם לא נפתח – הבדיקה פשוט לא שולחת כלום.
+        // משמרת שנשארה (או הפכה ל)פרטית לא פותחת מקום ללקוחות.
+        if (!shift.IsPrivate)
+            waitlistQueue.Enqueue(request.Date);
 
         return Result.Success();
     }

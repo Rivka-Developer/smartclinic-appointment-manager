@@ -28,6 +28,13 @@ public static class BookingRules
     public static int MaxDurationAt(TimeSpan timeOfDay, SystemSettings settings) =>
         IsEvening(timeOfDay, settings) ? settings.EveningMaxDuration : settings.MorningMaxDuration;
 
+    /// <summary>
+    /// המשמרות שלקוחות יכולות לקבוע בהן: בלי המשמרות הפרטיות.
+    /// includePrivate = מנהלת, שקובעת תורים גם במשמרות פרטיות.
+    /// </summary>
+    public static List<WorkShift> BookableShifts(IEnumerable<WorkShift> shifts, bool includePrivate) =>
+        includePrivate ? shifts.ToList() : shifts.Where(s => !s.IsPrivate).ToList();
+
     /// <summary>אין תורים בשישי ובשבת.</summary>
     public static bool IsWeekend(DateTime date) =>
         date.DayOfWeek is DayOfWeek.Friday or DayOfWeek.Saturday;

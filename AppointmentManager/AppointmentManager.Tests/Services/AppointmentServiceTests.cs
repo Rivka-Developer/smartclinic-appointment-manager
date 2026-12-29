@@ -201,7 +201,7 @@ public class AppointmentServiceTests
         _uowMock.Setup(u => u.RollbackAsync()).Returns(Task.CompletedTask); // ה-Rollback יקרא לאחר כישלון
 
         // IsSlotAvailableAsync מחזירה כישלון = החריץ תפוס
-        _availMock.Setup(a => a.IsSlotAvailableAsync(app.StartTime, app.DurationMinutes))
+        _availMock.Setup(a => a.IsSlotAvailableAsync(app.StartTime, app.DurationMinutes, false))
             .ReturnsAsync(Result.Failure(AppointmentErrors.NoSlotFound)); // NoSlotFound = אין חריץ פנוי
 
         // === Act ===
@@ -234,7 +234,7 @@ public class AppointmentServiceTests
         _uowMock.Setup(u => u.CommitAsync()).Returns(Task.CompletedTask); // אישור העסקה
 
         // IsSlotAvailableAsync מחזירה הצלחה = החריץ פנוי
-        _availMock.Setup(a => a.IsSlotAvailableAsync(app.StartTime, app.DurationMinutes))
+        _availMock.Setup(a => a.IsSlotAvailableAsync(app.StartTime, app.DurationMinutes, false))
             .ReturnsAsync(Result.Success());
 
         // הוספת התור לבסיס הנתונים - לא עושה כלום (Mock)
@@ -270,7 +270,7 @@ public class AppointmentServiceTests
             DurationMinutes = 30,
             ClientId = clientId
         };
-        _availMock.Setup(a => a.IsSlotAvailableAsync(app.StartTime, app.DurationMinutes)).ReturnsAsync(Result.Success());
+        _availMock.Setup(a => a.IsSlotAvailableAsync(app.StartTime, app.DurationMinutes, false)).ReturnsAsync(Result.Success());
         _usersMock.Setup(r => r.GetByIdAsync(clientId)).ReturnsAsync(new User { Id = clientId, Role = UserRole.ManagedClient });
         _waitlistMock.Setup(w => w.RemoveForClientDayAsync(It.IsAny<Guid>(), It.IsAny<DateTime>()))
             .ThrowsAsync(new InvalidOperationException("db down"));
@@ -291,7 +291,7 @@ public class AppointmentServiceTests
             DurationMinutes = 30,
             ClientId = Guid.NewGuid()
         };
-        _availMock.Setup(a => a.IsSlotAvailableAsync(app.StartTime, app.DurationMinutes))
+        _availMock.Setup(a => a.IsSlotAvailableAsync(app.StartTime, app.DurationMinutes, false))
             .ReturnsAsync(Result.Failure(AppointmentErrors.SlotTaken));
 
         await _svc.BookAppointmentAsync(app);
@@ -346,7 +346,7 @@ public class AppointmentServiceTests
 
         Assert.False(result.IsSuccess);
         Assert.Equal("Appointment.InvalidDuration", result.Error.Code);
-        _availMock.Verify(a => a.IsSlotAvailableAsync(It.IsAny<DateTime>(), It.IsAny<int>()), Times.Never);
+        _availMock.Verify(a => a.IsSlotAvailableAsync(It.IsAny<DateTime>(), It.IsAny<int>(), It.IsAny<bool>()), Times.Never);
     }
 
     /// <summary>
@@ -366,7 +366,7 @@ public class AppointmentServiceTests
         var calls = new List<string>();
         _uowMock.Setup(u => u.LockBookingDayAsync(It.IsAny<DateTime>()))
             .Callback(() => calls.Add("lock")).Returns(Task.CompletedTask);
-        _availMock.Setup(a => a.IsSlotAvailableAsync(app.StartTime, app.DurationMinutes))
+        _availMock.Setup(a => a.IsSlotAvailableAsync(app.StartTime, app.DurationMinutes, false))
             .Callback(() => calls.Add("check")).ReturnsAsync(Result.Success());
         _usersMock.Setup(r => r.GetByIdAsync(app.ClientId))
             .ReturnsAsync(new User { Id = app.ClientId, Role = UserRole.ManagedClient });
@@ -392,7 +392,7 @@ public class AppointmentServiceTests
             ClientId = Guid.NewGuid()
         };
 
-        _availMock.Setup(a => a.IsSlotAvailableAsync(app.StartTime, app.DurationMinutes)).ReturnsAsync(Result.Success());
+        _availMock.Setup(a => a.IsSlotAvailableAsync(app.StartTime, app.DurationMinutes, false)).ReturnsAsync(Result.Success());
         _uowMock.Setup(u => u.SaveChangesAsync())
             .ThrowsAsync(new UniqueConstraintViolationException("dup", new Exception()));
 
@@ -423,7 +423,7 @@ public class AppointmentServiceTests
         var client = new User { Id = Guid.NewGuid(), FullName = "רחל כהן", Email = "rachel@example.com", Role = UserRole.Client };
         _usersMock.Setup(r => r.FindByPhoneAsync(request.ClientPhone)).ReturnsAsync(client);
         _usersMock.Setup(r => r.GetByIdAsync(client.Id)).ReturnsAsync(client);
-        _availMock.Setup(a => a.IsSlotAvailableAsync(request.StartTime, request.DurationMinutes)).ReturnsAsync(Result.Success());
+        _availMock.Setup(a => a.IsSlotAvailableAsync(request.StartTime, request.DurationMinutes, true)).ReturnsAsync(Result.Success());
 
         var result = await _svc.AdminBookForClientAsync(request);
 
@@ -441,7 +441,7 @@ public class AppointmentServiceTests
         var client = new User { Id = Guid.NewGuid(), Email = "managed_x@internal.local", Role = UserRole.ManagedClient };
         _usersMock.Setup(r => r.FindByPhoneAsync(request.ClientPhone)).ReturnsAsync(client);
         _usersMock.Setup(r => r.GetByIdAsync(client.Id)).ReturnsAsync(client);
-        _availMock.Setup(a => a.IsSlotAvailableAsync(request.StartTime, request.DurationMinutes)).ReturnsAsync(Result.Success());
+        _availMock.Setup(a => a.IsSlotAvailableAsync(request.StartTime, request.DurationMinutes, true)).ReturnsAsync(Result.Success());
 
         var result = await _svc.AdminBookForClientAsync(request);
 
@@ -459,7 +459,7 @@ public class AppointmentServiceTests
         var client = new User { Id = Guid.NewGuid(), FullName = "רחל כהן", Email = "rachel@example.com", Role = UserRole.Client };
         _usersMock.Setup(r => r.FindByPhoneAsync(request.ClientPhone)).ReturnsAsync(client);
         _usersMock.Setup(r => r.GetByIdAsync(client.Id)).ReturnsAsync(client);
-        _availMock.Setup(a => a.IsSlotAvailableAsync(request.StartTime, request.DurationMinutes)).ReturnsAsync(Result.Success());
+        _availMock.Setup(a => a.IsSlotAvailableAsync(request.StartTime, request.DurationMinutes, true)).ReturnsAsync(Result.Success());
         _emailMock.Setup(e => e.SendEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
             .ThrowsAsync(new InvalidOperationException("smtp down"));
 

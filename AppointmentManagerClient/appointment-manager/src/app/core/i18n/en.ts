@@ -421,6 +421,8 @@ export const en: Dictionary = {
   },
   adminCalendar: {
     title: 'Admin calendar',
+    privateShift: 'Private shift – clients can\'t see it',
+    privateBlock: 'Private shift',
     subtitle: 'Manage appointments and shifts',
     loading: 'Loading calendar...',
     addShift: '+ Add shift',
@@ -475,7 +477,15 @@ export const en: Dictionary = {
     failedMany: '{{count}} shifts were not added because of an error',
     partial: '{{ok}} shifts added, {{failed}} not added because of an error',
     removed: 'Shift removed',
-    removeFailed: 'Failed to remove the shift'
+    removeFailed: 'Failed to remove the shift',
+    privateTag: 'Private',
+    addPrivate: 'Private shift',
+    addPrivateHint: 'Clients won\'t see this shift or get notified about it. You book appointments in it from the "Book appointment" screen.',
+    makePublic: 'Open to everyone',
+    makePrivate: 'Make private',
+    madePublic: 'The shift is now open to everyone',
+    madePrivate: 'The shift is now private',
+    toggleFailed: 'Failed to update the shift'
   },
   weeklyTemplate: {
     toggle: 'Weekly shift template',

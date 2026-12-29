@@ -1,4 +1,4 @@
-﻿// =====================================
+// =====================================
 // קובץ: IAvailabilityService.cs
 // שכבה: Application → Interfaces
 // תפקיד: מגדיר "חוזה" לשירות בדיקת זמינות - הלב האלגוריתמי של המערכת.
@@ -34,13 +34,13 @@ namespace AppointmentManager.Application.Interfaces
         /// כשאין אף שעה בשבוע: גם השעה הקרובה ביותר (עד 8 שבועות) והמשך הארוך ביותר שנכנס השבוע.
         /// </summary>
         /// <param name="weekStart">תאריך כלשהו בשבוע (מנורמל ליום ראשון)</param>
-        Task<Result<WeekStartTimesResponse>> GetWeekStartTimesAsync(DateTime weekStart, int durationMinutes, bool ignoreBookingCutoff = false);
+        Task<Result<WeekStartTimesResponse>> GetWeekStartTimesAsync(DateTime weekStart, int durationMinutes, bool ignoreBookingCutoff = false, bool includePrivateShifts = false);
 
         /// <summary>
         /// מחזיר לכל יום בטווח (כולל שני הקצוות) את מצבו ואת מספר השעות הפנויות למשך המבוקש - ללוח החודשי.
         /// הטווח מוגבל ל-MaxRangeDays ימים.
         /// </summary>
-        Task<Result<List<DayAvailability>>> GetRangeAvailabilityAsync(DateTime from, DateTime to, int durationMinutes, bool ignoreBookingCutoff = false);
+        Task<Result<List<DayAvailability>>> GetRangeAvailabilityAsync(DateTime from, DateTime to, int durationMinutes, bool ignoreBookingCutoff = false, bool includePrivateShifts = false);
 
         /// <summary>
         /// לכל יום בטווח: דקות משמרת, דקות תפוסות ומספר תורים – למפת העומס ביומן המנהלת.
@@ -55,7 +55,7 @@ namespace AppointmentManager.Application.Interfaces
         /// <summary>
         /// השעות הפנויות הקרובות מעכשיו: השעה הראשונה בכל אחד מ-count הימים הקרובים שיש בהם מקום.
         /// </summary>
-        Task<Result<List<StartTimeOption>>> GetNextStartTimesAsync(int durationMinutes, int count, bool ignoreBookingCutoff = false);
+        Task<Result<List<StartTimeOption>>> GetNextStartTimesAsync(int durationMinutes, int count, bool ignoreBookingCutoff = false, bool includePrivateShifts = false);
 
         /// <summary>
         /// יום אחד מתוך נתונים שכבר נשלפו (ללא גישה לבסיס הנתונים): מצב היום ושעות ההתחלה
@@ -95,6 +95,7 @@ namespace AppointmentManager.Application.Interfaces
         /// בודק האם חלון זמן ספציפי פנוי לתור ממשך מסוים.
         /// בודק גם שאין "חורים קטנים" (SmallGap) לפני/אחרי.
         /// </summary>
-        Task<Result> IsSlotAvailableAsync(DateTime start, int durationMinutes);
+        /// <param name="includePrivateShifts">true = מנהלת (גם משמרות פרטיות), false = לקוחה</param>
+        Task<Result> IsSlotAvailableAsync(DateTime start, int durationMinutes, bool includePrivateShifts);
     }
 }

@@ -53,6 +53,8 @@ export interface TimeBlockDto {
   maxAllowedDuration: number;
   /** רשימת משכים תקפים לבחירה (למשל [15, 30, 45, 60]) */
   validDurations: number[];
+  /** הבלוק בתוך משמרת פרטית (ביומן המנהלת בלבד) */
+  isPrivate?: boolean;
 }
 
 /** תשובת השרת לשאילתת זמנים פנויים לתאריך מסוים */

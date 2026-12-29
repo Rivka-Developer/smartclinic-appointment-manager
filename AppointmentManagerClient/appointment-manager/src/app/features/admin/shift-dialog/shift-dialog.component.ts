@@ -94,6 +94,9 @@ export class ShiftDialogComponent {
   /** האם מצב ריבוי ימים פעיל? */
   multiDayMode = signal(false);
 
+  /** האם המשמרות החדשות יתווספו כפרטיות (לקוחות לא רואות אותן)? */
+  addAsPrivate = signal(false);
+
   /**
    * קבוצת הפריסטים הנבחרים (Set לתמיכה בבחירה מרובה).
    * ערכים אפשריים: 'בוקר', 'ערב', 'other'.
@@ -212,6 +215,7 @@ export class ShiftDialogComponent {
     if (!this.hasAnySelected()) {
       this.multiDayMode.set(false);
       this.endDateStr = '';
+      this.addAsPrivate.set(false);
     }
   }
 
@@ -296,10 +300,11 @@ export class ShiftDialogComponent {
       ? this.getDatesInRange(this.date, new Date(this.endDateStr))
       : [this.date.toLocaleDateString('sv-SE')]; // יום אחד בלבד
     const shifts = this.getShiftsToAdd();
+    const isPrivate = this.addAsPrivate();
 
     const requests = dates.flatMap(date =>
       shifts.map(shift =>
-        this.shiftsService.add({ date, ...shift }).pipe(catchError(() => of(null)))
+        this.shiftsService.add({ date, ...shift, isPrivate }).pipe(catchError(() => of(null)))
       )
     );
 
@@ -323,6 +328,7 @@ export class ShiftDialogComponent {
       this.customEnd = '';
       this.multiDayMode.set(false);
       this.endDateStr = '';
+      this.addAsPrivate.set(false);
       this.changed.emit(); // מודיע לקומפוננטה האב לרענן את הנתונים
     });
   }
@@ -341,6 +347,28 @@ export class ShiftDialogComponent {
         this.changed.emit();
       },
       error: err => { this.snack.error(this.i18n.errorText(err, this.t().shiftDialog.removeFailed)); this.saving.set(false); }
+    });
+  }
+
+  /**
+   * פתיחת משמרת פרטית לכולן, או הפיכת משמרת רגילה לפרטית.
+   * פתיחה לכולן שולחת בשרת הודעה לרשימת ההמתנה של היום.
+   */
+  togglePrivate(shift: WorkShiftResponse): void {
+    const makePrivate = !shift.isPrivate;
+    this.saving.set(true);
+    this.shiftsService.update(shift.id, {
+      date: this.date.toLocaleDateString('sv-SE'),
+      startTime: shift.startTime,
+      endTime: shift.endTime,
+      isPrivate: makePrivate
+    }).subscribe({
+      next: () => {
+        this.snack.success(makePrivate ? this.t().shiftDialog.madePrivate : this.t().shiftDialog.madePublic);
+        this.saving.set(false);
+        this.changed.emit();
+      },
+      error: err => { this.snack.error(this.i18n.errorText(err, this.t().shiftDialog.toggleFailed)); this.saving.set(false); }
     });
   }
 

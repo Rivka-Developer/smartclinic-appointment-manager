@@ -159,7 +159,8 @@ public class WaitlistService(
             var settings = await uow.Settings.GetSettingsAsync();
             if (settings == null) return 0;
 
-            var shifts = (await uow.Shifts.GetSortedShiftsByDateAsync(day)).ToList();
+            // משמרות פרטיות לא פתוחות ללקוחות – לא מודיעים עליהן
+            var shifts = BookingRules.BookableShifts(await uow.Shifts.GetSortedShiftsByDateAsync(day), includePrivate: false);
             var apps = (await uow.Appointments.GetActiveAppointmentsByDateAsync(day)).ToList();
 
             var businessName = string.IsNullOrWhiteSpace(settings.BusinessName) ? "SmartClinic" : settings.BusinessName!;

@@ -1,4 +1,4 @@
-﻿// =====================================
+// =====================================
 // קובץ: AvailabilityServiceWeekTests.cs
 // שכבה: Tests → Services
 // תפקיד: בדיקות לרשימת שעות ההתחלה השבועית (GetWeekStartTimesAsync / BuildDayStartTimes).
@@ -239,7 +239,7 @@ public class AvailabilityServiceWeekTests
 
         foreach (var t in allTimes)
         {
-            var slot = await svc.IsSlotAvailableAsync(t.Start, duration);
+            var slot = await svc.IsSlotAvailableAsync(t.Start, duration, includePrivateShifts: false);
             Assert.True(slot.IsSuccess, $"{t.Start:yyyy-MM-dd HH:mm} למשך {duration} נדחתה: {slot.Error?.Code}");
 
             var app = new Appointment { StartTime = t.Start, DurationMinutes = duration };
@@ -479,5 +479,83 @@ public class AvailabilityServiceWeekTests
 
         Assert.False(result.IsSuccess);
         Assert.Equal("Range.Invalid", result.Error.Code);
+    }
+
+    // ─── משמרות פרטיות ───────────────────────────────────────────────────────
+
+    private static WorkShift PrivateShift(DateTime date, int startHour, int endHour)
+    {
+        var s = Shift(date, startHour, endHour);
+        s.IsPrivate = true;
+        return s;
+    }
+
+    [Fact]
+    public async Task WeekStartTimes_OnlyPrivateShift_HiddenFromClient_OpenForAdmin()
+    {
+        var monday = FutureSunday().AddDays(1);
+        var svc = ServiceWith([PrivateShift(monday, 9, 12)], [], Settings);
+
+        var client = await svc.GetWeekStartTimesAsync(monday, 30);
+        var admin = await svc.GetWeekStartTimesAsync(monday, 30, ignoreBookingCutoff: true, includePrivateShifts: true);
+
+        Assert.Equal(DayBookingStatus.NoShifts, client.Value.Days[1].Status);
+        Assert.Equal(DayBookingStatus.Open, admin.Value.Days[1].Status);
+        Assert.NotEmpty(admin.Value.Days[1].Times);
+    }
+
+    [Fact]
+    public async Task RangeAvailability_PrivateShift_NotCountedForClient()
+    {
+        var monday = FutureSunday().AddDays(1);
+        var svc = ServiceWith([Shift(monday, 9, 10), PrivateShift(monday, 16, 18)], [], Settings);
+
+        var client = await svc.GetRangeAvailabilityAsync(monday, monday, 30);
+        var admin = await svc.GetRangeAvailabilityAsync(monday, monday, 30, includePrivateShifts: true);
+
+        Assert.True(client.Value[0].FreeCount < admin.Value[0].FreeCount);
+    }
+
+    [Fact]
+    public async Task IsSlotAvailable_InPrivateShift_ClientRejected_AdminAllowed()
+    {
+        var monday = FutureSunday().AddDays(1);
+        var svc = ServiceWith([PrivateShift(monday, 9, 12)], [], Settings);
+        var start = monday.AddHours(10);
+
+        Assert.False((await svc.IsSlotAvailableAsync(start, 30, includePrivateShifts: false)).IsSuccess);
+        Assert.True((await svc.IsSlotAvailableAsync(start, 30, includePrivateShifts: true)).IsSuccess);
+    }
+
+    /// <summary>
+    /// משמרת רגילה 09:00–12:00 וצמודה אליה משמרת פרטית 12:00–14:00:
+    /// לקוחה לא יכולה לקבוע תור שגולש לתוך המשמרת הפרטית.
+    /// </summary>
+    [Fact]
+    public async Task IsSlotAvailable_SpillsIntoAdjacentPrivateShift_ClientRejected()
+    {
+        var monday = FutureSunday().AddDays(1);
+        var svc = ServiceWith([Shift(monday, 9, 12), PrivateShift(monday, 12, 14)], [], Settings);
+        var start = monday.AddHours(11).AddMinutes(30); // 30 דק' + באפר 10 → עד 12:10
+
+        Assert.False((await svc.IsSlotAvailableAsync(start, 30, includePrivateShifts: false)).IsSuccess);
+        Assert.True((await svc.IsSlotAvailableAsync(start, 30, includePrivateShifts: true)).IsSuccess);
+    }
+
+    /// <summary>
+    /// ביומן המנהלת: משמרת רגילה 09:00–12:00 וצמודה אליה פרטית 12:00–14:00
+    /// מוצגות כשני בלוקים פנויים נפרדים, והשני מסומן כפרטי.
+    /// </summary>
+    [Fact]
+    public void AdminDays_AdjacentPrivateShift_SeparateBlockMarkedPrivate()
+    {
+        var day = PureSvc.BuildAdminDays(Monday, 1, [Shift(Monday, 9, 12), PrivateShift(Monday, 12, 14)], [], Settings, LongBefore)[0];
+
+        Assert.Equal(2, day.FreeBlocks.Count);
+        Assert.False(day.FreeBlocks[0].IsPrivate);
+        Assert.Equal(12, day.FreeBlocks[0].End.Hour);
+        Assert.True(day.FreeBlocks[1].IsPrivate);
+        Assert.Equal(12, day.FreeBlocks[1].Start.Hour);
+        Assert.True(day.Shifts[1].IsPrivate);
     }
 }

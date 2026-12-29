@@ -20,7 +20,8 @@ namespace AppointmentManager.Application.DTOs
     /// <param name="Date">התאריך שבו מתקיימת המשמרת</param>
     /// <param name="StartTime">שעת תחילת המשמרת (TimeSpan = שעה ביום)</param>
     /// <param name="EndTime">שעת סיום המשמרת</param>
-    public record WorkShiftResponse(Guid Id, DateTime Date, TimeSpan StartTime, TimeSpan EndTime)
+    /// <param name="IsPrivate">משמרת פרטית – לקוחות לא רואות אותה</param>
+    public record WorkShiftResponse(Guid Id, DateTime Date, TimeSpan StartTime, TimeSpan EndTime, bool IsPrivate = false)
     {
         /// <summary>
         /// בנאי ריק הנדרש ל-AutoMapper ול-JSON Deserialization.
