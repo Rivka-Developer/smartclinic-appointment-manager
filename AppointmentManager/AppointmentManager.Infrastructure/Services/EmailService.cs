@@ -65,7 +65,9 @@ namespace AppointmentManager.Infrastructure.Services
             var smtpPort = _configuration.GetValue<int>("Email:SmtpPort", 587); // פורט ברירת מחדל: 587
             var smtpUser = _configuration["Email:SmtpUser"] ?? string.Empty;
             var smtpPassword = _configuration["Email:SmtpPassword"] ?? string.Empty;
-            var fromAddress = _configuration["Email:FromAddress"] ?? smtpUser; // אם אין - שתמש ב-User
+            // ב-appsettings.json השדה קיים וריק (""), ולכן ?? לא מספיק: גם ערך ריק נופל ל-SmtpUser
+            var fromAddress = _configuration["Email:FromAddress"];
+            if (string.IsNullOrWhiteSpace(fromAddress)) fromAddress = smtpUser;
             var fromName = _configuration["Email:FromName"] ?? "SmartClinic";  // שם שיוצג כשולח
             var enableSsl = _configuration.GetValue<bool>("Email:EnableSsl", true); // SSL ברירת מחדל: true
 

@@ -51,6 +51,9 @@ namespace AppointmentManager.Infrastructure
         /// <summary>טבלת ההודעות הכלליות - Announcements</summary>
         public DbSet<Announcement> Announcements { get; set; } = default!;
 
+        /// <summary>טבלת רשימת ההמתנה - WaitlistEntries</summary>
+        public DbSet<WaitlistEntry> WaitlistEntries { get; set; } = default!;
+
         /// <summary>
         /// נקרא אוטומטית על ידי EF Core בעת בניית המודל.
         /// כאן מגדירים: מפתחות ראשיים, קשרים, אינדקסים, ואילוצים.
@@ -173,6 +176,26 @@ namespace AppointmentManager.Infrastructure
                 entity.Property(a => a.EmailStatus).IsConcurrencyToken();
 
                 entity.HasIndex(a => a.EmailStatus);
+            });
+
+            // --- הגדרות טבלת WaitlistEntries ---
+            modelBuilder.Entity<WaitlistEntry>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+
+                entity.Property(e => e.NotifiedTimes).IsRequired().HasMaxLength(2000);
+
+                // מחיקת לקוחה מוחקת גם את הרישומים שלה לרשימת ההמתנה
+                entity.HasOne(e => e.Client)
+                      .WithMany()
+                      .HasForeignKey(e => e.ClientId)
+                      .OnDelete(DeleteBehavior.Cascade);
+
+                // רישום אחד לכל לקוחה, יום וחלק יום (שתי לחיצות במקביל לא ייצרו כפילות)
+                entity.HasIndex(e => new { e.ClientId, e.Date, e.Part }).IsUnique();
+
+                // הבדיקה אחרי ביטול או שינוי משמרת שולפת את כל הממתינות ליום אחד
+                entity.HasIndex(e => e.Date);
             });
         }
     }

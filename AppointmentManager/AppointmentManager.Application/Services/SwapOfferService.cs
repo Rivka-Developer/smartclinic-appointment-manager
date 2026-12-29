@@ -146,6 +146,9 @@ public class SwapOfferService(
             logger.LogInformation("הצעת החלפה התקבלה — הצעה {OfferId}, תור עבר מ-{From} ל-{To}",
                 offerId, previousClientId, acceptingClientId);
 
+            // היא קיבלה תור ביום הזה: הרישומים שלה לרשימת ההמתנה של היום הזה כבר לא נחוצים
+            await WaitlistCleanup.RemoveForBookedDayAsync(uow, acceptingClientId, appointment.StartTime, logger);
+
             // שליחת אימיילים (fire-and-forget מחוץ לטרנזקציה)
             await TrySendSwapEmailsAsync(appointment, offer.OfferedByClientId, acceptingClientId);
 
@@ -289,6 +292,8 @@ public class SwapOfferService(
             await uow.CommitAsync();
 
             logger.LogInformation("מנהלת קיבלה הצעה {OfferId} עבור לקוח {TargetClientId}", offerId, targetClientId);
+
+            await WaitlistCleanup.RemoveForBookedDayAsync(uow, targetClientId, appointment.StartTime, logger);
 
             await TrySendSwapEmailsAsync(appointment, offer.OfferedByClientId, targetClientId);
             return Result.Success();

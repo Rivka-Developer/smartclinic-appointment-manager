@@ -4,6 +4,7 @@
 // מציג את התורים הקרובים, ומתחתם היסטוריה מתקפלת.
 // כפתור ביטול מוצג כל עוד לא עבר זמן הביטול שבהגדרות המערכת.
 // תורים שלא ניתן לבטל — כפתור "לא יכולה להגיע? פרסמי" שפותח דיאלוג אישור כללים.
+// בסוף הדף: הרישומים שלה לרשימת ההמתנה, עם הסרה.
 
 import { Component, DestroyRef, inject, signal, OnInit, ChangeDetectionStrategy, computed } from '@angular/core';
 import { DatePipe, NgClass, NgTemplateOutlet } from '@angular/common';
@@ -19,9 +20,10 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { CancelConfirmDialogComponent } from '../../../shared/components/cancel-confirm-dialog/cancel-confirm-dialog.component';
 import { PublishConfirmDialogComponent } from '../../../shared/components/publish-confirm-dialog/publish-confirm-dialog.component';
-import { AppointmentResponse, SwapOfferResponse } from '../../../core/models';
+import { AppointmentResponse, SwapOfferResponse, WAITLIST_MAX_EMAILS, WaitlistEntryResponse } from '../../../core/models';
 import { HebrewCalendarService } from '../../../core/services/hebrew-calendar.service';
 import { SettingsService } from '../../../core/services/settings.service';
+import { WaitlistService } from '../../../core/services/waitlist.service';
 import { statusClass, statusLabel } from '../../../core/utils/appointment-status.utils';
 import { performCancel } from '../../../core/utils/signal.utils';
 
@@ -48,6 +50,16 @@ export class MyAppointmentsComponent implements OnInit {
   readonly t              = this.i18n.t;
   private settingsService = inject(SettingsService);
   private destroyRef      = inject(DestroyRef);
+  readonly waitlist       = inject(WaitlistService);
+
+  /** הרישום שההסרה שלו באמצע (כדי להשבית את הכפתור שלו) */
+  readonly leavingId = signal<string | null>(null);
+
+  /** הרישומים לרשימת ההמתנה, לפי יום ואז בוקר לפני ערב */
+  readonly waitlistEntries = computed(() =>
+    [...this.waitlist.mine()].sort((a, b) =>
+      a.date.localeCompare(b.date) || (a.part === b.part ? 0 : a.part === 'Morning' ? -1 : 1))
+  );
 
   /** התור שממתין לאישור ביטול */
   confirmAppt = signal<AppointmentResponse | null>(null);
@@ -100,6 +112,7 @@ export class MyAppointmentsComponent implements OnInit {
     this.apptService.loadMyAppointments();
     this.swapService.loadActiveOffers();
     this.settingsService.load();
+    this.waitlist.loadMine();
   }
 
   isPast(appt: AppointmentResponse): boolean {
@@ -169,6 +182,23 @@ export class MyAppointmentsComponent implements OnInit {
           this.snack.error(this.i18n.errorText(err, this.t().myAppointments.unpublishFailed));
         }
       });
+  }
+
+  // ─── רשימת ההמתנה ─────────────────────────────────────────────────────────
+  leaveWaitlist(entry: WaitlistEntryResponse): void {
+    this.leavingId.set(entry.id);
+    this.waitlist.leave(entry.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => { this.leavingId.set(null); this.snack.success(this.t().waitlist.left); },
+      error: err => { this.leavingId.set(null); this.snack.error(this.i18n.errorText(err, this.t().waitlist.leaveFailed)); }
+    });
+  }
+
+  /** "נשלח לך מייל אחד" / "נשלחו 3 מיילים (המקסימום)" / ריק */
+  emailsText(entry: WaitlistEntryResponse): string {
+    const w = this.t().waitlist;
+    if (entry.emailsSent <= 0) return '';
+    if (entry.emailsSent >= WAITLIST_MAX_EMAILS) return this.i18n.format(w.emailsMax, { count: entry.emailsSent });
+    return entry.emailsSent === 1 ? w.emailsOne : this.i18n.format(w.emailsMany, { count: entry.emailsSent });
   }
 
   holidays(isoStr: string): string[] {

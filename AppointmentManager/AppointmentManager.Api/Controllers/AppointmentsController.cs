@@ -184,7 +184,7 @@ namespace AppointmentManager.Api.Controllers
         /// מנהל: יכול לבטל כל תור ללא הגבלה.
         /// </summary>
         [HttpDelete("{id}")] // {id} = פרמטר נתיב (Route Parameter)
-        public async Task<IActionResult> Cancel(Guid id)
+        public async Task<IActionResult> Cancel(Guid id, [FromQuery] bool notifyWaitlist = true)
         {
             // שליפת פרטי המשתמש מה-Token
             var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -194,7 +194,7 @@ namespace AppointmentManager.Api.Controllers
             var userId = Guid.Parse(userIdClaim);
             var role = Enum.Parse<UserRole>(roleClaim); // המרת מחרוזת ל-Enum
 
-            var result = await appointmentService.CancelAppointmentAsync(id, userId, role);
+            var result = await appointmentService.CancelAppointmentAsync(id, userId, role, notifyWaitlist); // notifyWaitlist: רק למנהלת יש בחירה
 
             return result.IsSuccess ? NoContent() : result.ToActionResult(); // 204 NoContent אם הצליח
         }

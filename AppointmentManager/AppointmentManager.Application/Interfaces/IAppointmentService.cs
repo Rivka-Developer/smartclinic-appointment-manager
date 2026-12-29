@@ -55,7 +55,11 @@ namespace AppointmentManager.Application.Interfaces
         /// <param name="appointmentId">מזהה התור לביטול</param>
         /// <param name="userId">מזהה המבצע הביטול</param>
         /// <param name="userRole">תפקיד המבצע (Admin/Client)</param>
-        Task<Result> CancelAppointmentAsync(Guid appointmentId, Guid userId, UserRole userRole);
+        /// <param name="notifyWaitlist">
+        /// מנהלת: האם לבדוק את רשימת ההמתנה של היום אחרי הביטול (תיבת סימון, מסומנת מראש).
+        /// לקוחה: תמיד נבדק, הערך מתעלם.
+        /// </param>
+        Task<Result> CancelAppointmentAsync(Guid appointmentId, Guid userId, UserRole userRole, bool notifyWaitlist = true);
 
         /// <summary>
         /// מחזיר את היסטוריית התורים של משתמש ספציפי.

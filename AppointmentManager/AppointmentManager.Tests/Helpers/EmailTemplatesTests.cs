@@ -76,6 +76,15 @@ public class EmailTemplatesTests
     }
 
     [Fact]
+    public void AdminDailyReport_Hebrew_SubjectHasHebrewAndGregorianDate()
+    {
+        var email = EmailTemplates.AdminDailyReport(Start.Date, [], "SmartClinic", "he");
+
+        Assert.Contains("בטבת", email.Subject);
+        Assert.Contains("27/12/2026", email.Subject);
+    }
+
+    [Fact]
     public void AdminDailyReport_English_UsesUnknownClientFallback()
     {
         var rows = new List<EmailTemplates.AppointmentReportRow>

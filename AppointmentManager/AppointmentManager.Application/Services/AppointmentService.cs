@@ -30,6 +30,7 @@ public class AppointmentService(
     IMapper mapper,                           // להמרת DTOs לישויות
     IUnitOfWork uow,                          // לגישה לבסיס הנתונים
     IEmailService emailService,               // לשליחת אימיילים
+    IWaitlistNotificationQueue waitlistQueue, // בדיקת רשימת ההמתנה אחרי ביטול
     ILogger<AppointmentService> logger)       // לרישום לוגים
     : IAppointmentService
 {
@@ -80,6 +81,9 @@ public class AppointmentService(
             logger.LogError(ex, "שגיאה בהזמנת תור - לקוח {ClientId} בשעה {StartTime}", app.ClientId, app.StartTime);
             throw;
         }
+
+        // היא קיבלה תור ביום הזה: הרישומים שלה לרשימת ההמתנה של היום הזה כבר לא נחוצים
+        await WaitlistCleanup.RemoveForBookedDayAsync(uow, app.ClientId, app.StartTime, logger);
 
         // שליחת אימייל אישור מחוץ לטרנזקציה – כישלון לא מבטל תור שנשמר
         await TrySendConfirmationEmailAsync(app, isCancellation: false);
@@ -133,6 +137,9 @@ public class AppointmentService(
 
             await uow.CommitAsync();
             logger.LogInformation("תור נקבע על ידי מנהל - לקוח {Phone} בשעה {StartTime}", request.ClientPhone, request.StartTime);
+
+            // אחרי השמירה. לא זורק, ולכן לא מגיע ל-Rollback שלמטה
+            await WaitlistCleanup.RemoveForBookedDayAsync(uow, client.Id, app.StartTime, logger);
             return Result.Success();
         }
         catch (ConcurrencyConflictException)
@@ -253,7 +260,7 @@ public class AppointmentService(
     /// לקוח: מוגבל לתור שלו + חלון ביטול.
     /// מנהל: ללא הגבלות.
     /// </summary>
-    public async Task<Result> CancelAppointmentAsync(Guid appointmentId, Guid userId, UserRole userRole)
+    public async Task<Result> CancelAppointmentAsync(Guid appointmentId, Guid userId, UserRole userRole, bool notifyWaitlist = true)
     {
         // חיפוש התור
         var app = await uow.Appointments.GetByIdAsync(appointmentId);
@@ -296,6 +303,10 @@ public class AppointmentService(
             appointmentId, userId, userRole);
 
         await TrySendConfirmationEmailAsync(app, isCancellation: true);
+
+        // התפנה מקום: הממתינות ליום הזה מקבלות מייל מיד (ברקע). רק המנהלת יכולה לוותר על זה.
+        if (userRole != UserRole.Admin || notifyWaitlist)
+            waitlistQueue.Enqueue(app.StartTime.Date);
 
         return Result.Success();
     }

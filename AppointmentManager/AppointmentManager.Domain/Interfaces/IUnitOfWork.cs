@@ -40,6 +40,9 @@ namespace AppointmentManager.Domain.Interfaces
         /// <summary>Repository לגישה להודעות הכלליות</summary>
         IAnnouncementRepository Announcements { get; }
 
+        /// <summary>Repository לגישה לרשימת ההמתנה</summary>
+        IWaitlistRepository Waitlist { get; }
+
         // --- ניהול עסקאות (Transactions) ---
 
         /// <summary>

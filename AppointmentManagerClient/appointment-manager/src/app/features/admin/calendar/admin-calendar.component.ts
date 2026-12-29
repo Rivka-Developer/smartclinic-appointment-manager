@@ -1,4 +1,9 @@
-﻿import { Component, DestroyRef, HostListener, inject, signal, computed, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+// src/app/features/admin/calendar/admin-calendar.component.ts
+// יומן המנהלת: לוח שבועי עם תורים, משמרות וזמן פנוי, ולצדו חודש עם מפת עומס.
+// רשימת ההמתנה: תג "N ממתינות" בכותרת כל יום, וחלון "ממתינות השבוע" מקובץ לפי לקוחה.
+// בביטול תור המנהלת בוחרת אם לשלוח מייל לממתינות ליום הזה.
+
+import { Component, DestroyRef, HostListener, inject, signal, computed, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -7,14 +12,15 @@ import { DateDisplayService } from '../../../core/i18n/date-display.service';
 import { AppointmentsService } from '../../../core/services/appointments.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { SnackService } from '../../../core/services/snack.service';
+import { WaitlistService } from '../../../core/services/waitlist.service';
 import { ShiftDialogComponent } from '../shift-dialog/shift-dialog.component';
 import { CancelConfirmDialogComponent } from '../../../shared/components/cancel-confirm-dialog/cancel-confirm-dialog.component';
 import { WeekCalendarComponent } from '../../../shared/components/week-calendar/week-calendar.component';
 import { WeeklyTemplateComponent } from '../weekly-template/weekly-template.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { MonthPickerComponent } from '../../../shared/components/month-picker/month-picker.component';
-import { Subscription, forkJoin } from 'rxjs';
-import { AppointmentResponse, DayLoad, WorkShiftResponse, TimeBlockDto } from '../../../core/models';
+import { Subscription, catchError, forkJoin, of } from 'rxjs';
+import { AdminWaitlistEntryResponse, AppointmentResponse, DayLoad, WorkShiftResponse, TimeBlockDto } from '../../../core/models';
 import { formatTime, formatTimeSpan, toLocalDateStr, toMinutes, WeekDayBase, WeekBuiltEvent } from '../../../core/utils/calendar.utils';
 import { performCancel } from '../../../core/utils/signal.utils';
 
@@ -36,6 +42,14 @@ interface SortedItem {
   isFirstEvening: boolean;
 }
 
+/** לקוחה אחת בחלון רשימת ההמתנה, עם כל הימים שהיא ממתינה להם */
+interface WaitlistClientGroup {
+  clientId: string;
+  name: string;
+  phone: string;
+  entries: AdminWaitlistEntryResponse[];
+}
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-admin-calendar',
@@ -48,6 +62,7 @@ export class AdminCalendarComponent implements OnInit {
   private apptService        = inject(AppointmentsService);
   private settingsService    = inject(SettingsService);
   private snack              = inject(SnackService);
+  private waitlistService    = inject(WaitlistService);
   private destroyRef         = inject(DestroyRef);
   protected router           = inject(Router);
   private route              = inject(ActivatedRoute);
@@ -75,6 +90,41 @@ export class AdminCalendarComponent implements OnInit {
 
   // ─── חלון פרטי תור ───────────────────────────────────────────────────────
   detailsAppt = signal<AppointmentResponse | null>(null);
+
+  // ─── רשימת ההמתנה ────────────────────────────────────────────────────────
+  /** הרישומים של השבוע המוצג */
+  readonly waitlist = signal<AdminWaitlistEntryResponse[]>([]);
+  /** החלון פתוח: date = יום אחד, null = כל השבוע */
+  readonly waitlistView = signal<{ date: Date | null } | null>(null);
+
+  /** הרישומים לפי יום (yyyy-MM-dd) */
+  private readonly waitlistByDay = computed(() => {
+    const map = new Map<string, AdminWaitlistEntryResponse[]>();
+    for (const e of this.waitlist()) {
+      const key = e.date.substring(0, 10);
+      map.set(key, [...(map.get(key) ?? []), e]);
+    }
+    return map;
+  });
+
+  /** החלון: הרישומים (של היום או של השבוע), מקובצים לפי לקוחה לפי סדר ההרשמה */
+  readonly waitlistGroups = computed<WaitlistClientGroup[]>(() => {
+    const view = this.waitlistView();
+    if (!view) return [];
+    const entries = view.date ? this.waitingOn(view.date) : this.waitlist();
+    const groups = new Map<string, WaitlistClientGroup>();
+    for (const e of [...entries].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+      const g = groups.get(e.clientId) ?? { clientId: e.clientId, name: e.clientName, phone: e.clientPhone, entries: [] };
+      g.entries.push(e);
+      groups.set(e.clientId, g);
+    }
+    for (const g of groups.values())
+      g.entries.sort((a, b) => a.date.localeCompare(b.date) || (a.part === b.part ? 0 : a.part === 'Morning' ? -1 : 1));
+    return [...groups.values()];
+  });
+
+  /** כמה לקוחות שונות ממתינות השבוע */
+  readonly waitingClientsCount = computed(() => new Set(this.waitlist().map(e => e.clientId)).size);
 
   // ─── לוח חודשי עם מפת עומס ───────────────────────────────────────────────
   /** כמה שבועות אחורה וקדימה אפשר לדפדף (כמו בלוח השבועי) */
@@ -120,9 +170,14 @@ export class AdminCalendarComponent implements OnInit {
     this.weekSub?.unsubscribe();
     this.weekSub = forkJoin({
       appts: this.apptService.getAdminCalendar(event.weekStart, event.weekEnd),
-      days:  this.apptService.getAdminWeek(event.weekStart, event.weekEnd)
+      days:  this.apptService.getAdminWeek(event.weekStart, event.weekEnd),
+      // רשימת ההמתנה היא תוספת: אם נכשלה, היומן עדיין נטען
+      waitlist: this.waitlistService.getAdminRange(event.weekStart, event.weekEnd).pipe(catchError(() => of([])))
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: ({ appts, days: adminDays }) => {
+      next: ({ appts, days: adminDays, waitlist }) => {
+        // ימים שעברו לא מעניינים: אי אפשר כבר לקבוע בהם תור
+        const today = toLocalDateStr(startOfToday());
+        this.waitlist.set(waitlist.filter(e => e.date.substring(0, 10) >= today));
         const byDate = new Map(adminDays.map(d => [d.date.substring(0, 10), d]));
         this.weekDays.set(days.map(day => {
           const data = day.isWeekend ? undefined : byDate.get(toLocalDateStr(day.date)); // סופ"ש – בלי משמרות וזמינות
@@ -137,6 +192,7 @@ export class AdminCalendarComponent implements OnInit {
         this.loading.set(false);
       },
       error: () => {
+        this.waitlist.set([]);
         this.weekDays.set(days.map(d => ({ ...d, loaded: true })));
         this.loading.set(false);
         this.snack.error(this.t().adminCalendar.loadFailed);
@@ -164,11 +220,12 @@ export class AdminCalendarComponent implements OnInit {
     this.cancelAppt.set(appt);
   }
 
-  doCancel(): void {
+  /** notifyWaitlist: הבחירה של המנהלת בחלון האישור */
+  doCancel(notifyWaitlist: boolean): void {
     const appt = this.cancelAppt();
     if (!appt) return;
     performCancel(
-      this.apptService.cancel(appt.id),
+      this.apptService.cancel(appt.id, notifyWaitlist),
       this.cancelling,
       () => { this.snack.success(this.t().adminCalendar.cancelled); this.cancelAppt.set(null); this.weekCal.rebuildWeek(); },
       err => this.snack.error(this.i18n.errorText(err, this.t().adminCalendar.cancelFailed)),
@@ -225,9 +282,48 @@ export class AdminCalendarComponent implements OnInit {
     this.detailsAppt.set(appt);
   }
 
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event: Event): void {
+    if (event.defaultPrevented) return; // חלון אישור פתוח מעל וטיפל ב-Esc בעצמו
     if (this.detailsAppt()) this.detailsAppt.set(null);
+    else if (this.waitlistView()) this.waitlistView.set(null);
+  }
+
+  // ─── רשימת ההמתנה ────────────────────────────────────────────────────────
+  /** הרישומים ליום מסוים */
+  waitingOn(date: Date): AdminWaitlistEntryResponse[] {
+    return this.waitlistByDay().get(toLocalDateStr(date)) ?? [];
+  }
+
+  /** כמה לקוחות שונות ממתינות ליום של התור – לתיבת הסימון בחלון הביטול */
+  waitingCountFor(appt: AppointmentResponse): number {
+    return new Set(this.waitingOn(new Date(appt.startTime)).map(e => e.clientId)).size;
+  }
+
+  /** "2 ממתינות" / "ממתינה אחת" */
+  waitingLabel(date: Date): string {
+    const count = new Set(this.waitingOn(date).map(e => e.clientId)).size;
+    const w = this.t().waitlist;
+    return count === 1 ? w.adminOne : this.i18n.format(w.adminMany, { count });
+  }
+
+  openWaitlist(date: Date | null): void {
+    this.waitlistView.set({ date });
+  }
+
+  /** מהחלון לקביעת תור: הלקוחה בחורה, והמסך נפתח על היום הראשון שהיא ממתינה לו */
+  bookFromWaitlist(g: WaitlistClientGroup): void {
+    this.waitlistView.set(null);
+    this.router.navigate(['/admin/book'], {
+      queryParams: { phone: g.phone, name: g.name, date: g.entries[0].date.substring(0, 10) }
+    });
+  }
+
+  /** "נשלחו 2 מיילים" / "עוד לא נשלח מייל" */
+  emailsLabel(e: AdminWaitlistEntryResponse): string {
+    const w = this.t().waitlist;
+    if (e.emailsSent <= 0) return w.adminNoEmails;
+    return e.emailsSent === 1 ? w.adminEmailOne : this.i18n.format(w.adminEmails, { count: e.emailsSent });
   }
 
   /** אפשר לבטל תור שעוד לא התחיל ולא בוטל */

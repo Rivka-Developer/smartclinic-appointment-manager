@@ -23,6 +23,7 @@ public class SwapOfferServiceTests
     private readonly Mock<IAppointmentRepository> _appRepoMock = new();
     private readonly Mock<IUserRepository> _usersMock = new();
     private readonly Mock<ISettingsRepository> _settingsMock = new();
+    private readonly Mock<IWaitlistRepository> _waitlistMock = new();
     private readonly SwapOfferService _svc;
 
     public SwapOfferServiceTests()
@@ -31,6 +32,7 @@ public class SwapOfferServiceTests
         _uowMock.Setup(u => u.Appointments).Returns(_appRepoMock.Object);
         _uowMock.Setup(u => u.Users).Returns(_usersMock.Object);
         _uowMock.Setup(u => u.Settings).Returns(_settingsMock.Object);
+        _uowMock.Setup(u => u.Waitlist).Returns(_waitlistMock.Object);
 
         _svc = new SwapOfferService(
             _uowMock.Object,
@@ -85,6 +87,19 @@ public class SwapOfferServiceTests
         Assert.True(result.IsSuccess);
         Assert.Equal(acceptorId, appointment.ClientId);
         Assert.Equal(SwapOfferStatus.Accepted, offer.Status);
+
+        // קיבלה תור ביום הזה: הרישומים שלה לרשימת ההמתנה של היום נמחקים
+        _waitlistMock.Verify(w => w.RemoveForClientDayAsync(acceptorId, appointment.StartTime.Date), Times.Once);
+    }
+
+    [Fact]
+    public async Task AcceptOfferAsync_Cancelled_DoesNotTouchWaitlist()
+    {
+        var (offer, _) = ArrangeOffer(AppointmentStatus.Cancelled, Guid.NewGuid());
+
+        await _svc.AcceptOfferAsync(offer.Id, Guid.NewGuid());
+
+        _waitlistMock.Verify(w => w.RemoveForClientDayAsync(It.IsAny<Guid>(), It.IsAny<DateTime>()), Times.Never);
     }
 
     [Fact]

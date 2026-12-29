@@ -21,9 +21,22 @@
       </span>
     </div>
 
+    <!-- רשימת ההמתנה: הסבר ללקוחה, בחירה למנהלת -->
+    @if (admin) {
+      <label class="waitlist-check">
+        <input type="checkbox" [checked]="notifyWaitlist()" (change)="notifyWaitlist.set($any($event.target).checked)" />
+        <span>
+          {{ waitingCount ? i18n.format(t().dialogs.cancelNotifyCount, { count: waitingCount }) : t().dialogs.cancelNotify }}
+          <span class="waitlist-hint">{{ t().dialogs.cancelNotifyHint }}</span>
+        </span>
+      </label>
+    } @else {
+      <p class="waitlist-note">{{ t().dialogs.cancelWaitlistNote }}</p>
+    }
+
     <div class="dialog-actions">
       <button class="btn btn-ghost" (click)="closed.emit()">{{ t().common.back }}</button>
-      <button class="btn btn-danger" (click)="confirmed.emit()" [disabled]="cancelling">
+      <button class="btn btn-danger" (click)="confirm()" [disabled]="cancelling">
         @if (!cancelling) {
           <span>{{ t().dialogs.cancelConfirm }}</span>
         }

@@ -21,6 +21,16 @@
     (applied)="weekCal.rebuildWeek()"
   />
 
+  <!-- רשימת ההמתנה של השבוע: כפתור לחלון מקובץ לפי לקוחה -->
+  @if (waitingClientsCount() > 0) {
+    <div calendarTop class="waitlist-top">
+      <button type="button" class="btn btn-outline btn-sm" (click)="openWaitlist(null)">
+        <app-icon name="clock" [size]="14"></app-icon>
+        {{ i18n.format(t().waitlist.adminWeekButton, { count: waitingClientsCount() }) }}
+      </button>
+    </div>
+  }
+
   <!-- לצד הלוח: חודש עברי עם מפת עומס. לחיצה על יום מקפיצה לשבוע שלו -->
   <app-month-picker calendarSide class="month-side"
     mode="load"
@@ -57,6 +67,13 @@
     }
     @if (daySummary(weekDays()[i]); as summary) {
       <span class="day-summary">{{ summary }}</span>
+    }
+    @if (waitingOn(day.date).length > 0) {
+      <button type="button" class="waitlist-pill"
+              [title]="t().waitlist.adminDayTitle"
+              (click)="$event.stopPropagation(); openWaitlist(day.date)">
+        {{ waitingLabel(day.date) }}
+      </button>
     }
   </ng-template>
 
@@ -151,7 +168,9 @@
     [appointment]="cancelAppt()!"
     [question]="i18n.format(t().adminCalendar.cancelQuestion, { name: cancelAppt()!.clientName })"
     [cancelling]="cancelling()"
-    (confirmed)="doCancel()"
+    [admin]="true"
+    [waitingCount]="waitingCountFor(cancelAppt()!)"
+    (confirmed)="doCancel($event)"
     (closed)="cancelAppt.set(null)"
   />
 }
@@ -191,6 +210,55 @@
           <button type="button" class="btn btn-danger" (click)="askCancel(appt)">{{ t().adminCalendar.cancelAppointment }}</button>
         }
         <button type="button" class="btn btn-primary" (click)="bookAnother(appt)">{{ i18n.format(t().adminCalendar.anotherFor, { name: appt.clientName.split(' ')[0] }) }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- דיאלוג 4: רשימת ההמתנה – של יום אחד או של כל השבוע, מקובץ לפי לקוחה -->
+@if (waitlistView(); as view) {
+  <div class="dialog-overlay" (click)="waitlistView.set(null)">
+    <div class="dialog-panel waitlist-panel" role="dialog" aria-modal="true" aria-labelledby="waitlist-title" (click)="$event.stopPropagation()">
+      <h2 class="dialog-title" id="waitlist-title">
+        <app-icon name="clock" [size]="20"></app-icon>
+        @if (view.date) {
+          {{ i18n.format(t().waitlist.adminDayDialog, { date: dates.weekday(view.date) + ', ' + dates.primary(view.date) }) }}
+        } @else {
+          {{ t().waitlist.adminWeekDialog }}
+        }
+      </h2>
+      <p class="muted">{{ t().waitlist.adminExplain }}</p>
+
+      <div class="waitlist-groups">
+        @for (g of waitlistGroups(); track g.clientId) {
+          <div class="waitlist-group">
+            <div class="waitlist-client">
+              <b>{{ g.name }}</b>
+              <a class="ltr" [href]="'tel:' + g.phone">{{ g.phone }}</a>
+            </div>
+            <ul class="waitlist-entries">
+              @for (e of g.entries; track e.id) {
+                <li>
+                  @if (!view.date) {
+                    <span>{{ dates.weekday(e.date, 'short') }} {{ dates.primary(e.date) }} ·</span>
+                  }
+                  <span>{{ e.part === 'Morning' ? t().common.morning : t().common.evening }}</span>
+                  <span>· {{ i18n.format(t().common.minutes, { count: e.durationMinutes }) }}</span>
+                  <span class="muted">· {{ emailsLabel(e) }}</span>
+                </li>
+              }
+            </ul>
+            <button type="button" class="btn btn-outline btn-sm" (click)="bookFromWaitlist(g)">
+              {{ i18n.format(t().waitlist.adminBook, { name: g.name.split(' ')[0] }) }}
+            </button>
+          </div>
+        } @empty {
+          <p class="muted">{{ t().waitlist.adminEmpty }}</p>
+        }
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" (click)="waitlistView.set(null)">{{ t().common.close }}</button>
       </div>
     </div>
   </div>
