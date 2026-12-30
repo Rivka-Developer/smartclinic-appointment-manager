@@ -69,6 +69,7 @@
   font-size: 0.9rem;
   font-weight: 500;
   color: var(--text-muted);
+  white-space: nowrap; /* שם של שתי מילים לא נשבר לשתי שורות */
   transition: all .2s;
 
   &:hover { color: var(--primary); background: var(--primary-50); }
@@ -87,6 +88,7 @@
 .greeting {
   font-size: 0.875rem;
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
 /* במסך רחב המגירה היא לא קופסה: התפריט ואזור המשתמשת הם ילדים ישירים של השורה */
@@ -98,6 +100,17 @@
    --drawer-hide הוא הכיוון שאליו היא מוסתרת. */
 .header { --drawer-hide: 100%; }
 :host-context(html[dir="ltr"]) .header { --drawer-hide: -100%; }
+
+/* במחשב בינוני (עד 1500) שבעת הקישורים של המנהלת צפופים: מקטינים את הריווח (מתחת ל-1024 עוברים לתפריט נפתח) */
+@media (max-width: 1500px) {
+  .nav { gap: 0; }
+  .nav-link { padding: 8px 9px; font-size: 0.86rem; }
+}
+
+/* עוד יותר צר: הברכה נשברת לשלוש שורות, ולכן מסתירים אותה (השם מופיע בדף הבית) */
+@media (max-width: 1200px) {
+  .greeting { display: none; }
+}
 
 @include bp.tablet {
   .header { height: 56px; }

@@ -89,6 +89,29 @@ namespace AppointmentManager.Infrastructure.Repositories
         }
 
         /// <summary>
+        /// כל התורים בטווח [from, to), גם מבוטלים. AsNoTracking: קריאה בלבד, בלי עלות מעקב של EF.
+        /// </summary>
+        public async Task<List<Appointment>> GetAllForStatsAsync(DateTime from, DateTime to) =>
+            await _context.Appointments
+                .AsNoTracking()
+                .Where(a => a.StartTime >= from && a.StartTime < to)
+                .ToListAsync();
+
+        /// <summary>
+        /// מתוך clientIds: מי שיש לה תור שלא בוטל לפני before. Contains מתורגם ל-IN ב-SQL.
+        /// </summary>
+        public async Task<HashSet<Guid>> GetClientsWithAppointmentsBeforeAsync(IReadOnlyCollection<Guid> clientIds, DateTime before)
+        {
+            if (clientIds.Count == 0) return [];
+            var ids = await _context.Appointments
+                .Where(a => clientIds.Contains(a.ClientId) && a.StartTime < before && a.Status != AppointmentStatus.Cancelled)
+                .Select(a => a.ClientId)
+                .Distinct()
+                .ToListAsync();
+            return [.. ids];
+        }
+
+        /// <summary>
         /// מחזיר את כל התורים של לקוח ספציפי לפי מזהה, ממוינים מהחדש לישן.
         /// OrderByDescending = מיון יורד (הכי חדש ראשון).
         /// </summary>

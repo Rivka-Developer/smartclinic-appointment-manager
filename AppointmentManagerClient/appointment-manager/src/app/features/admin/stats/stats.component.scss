@@ -1,0 +1,107 @@
+@use 'breakpoints' as bp;
+
+/* src/app/features/admin/stats/stats.component.scss */
+/* צבעי הגרפים: סקאלה כחולה אחת למפת התפוסה (בהיר = ריק, כהה = מלא),
+   ושני צבעים לפילוח הלקוחות (נבדקו להבחנה גם בעיוורון צבעים) */
+:host {
+  --heat-0: #eef4fc; --heat-1: #c4dbf6; --heat-2: #8db9ee; --heat-3: #3a78cf; --heat-4: #1d4f91;
+  --series-new: #00b894; --series-ret: #257de0;
+}
+
+.ltr { direction: ltr; unicode-bidi: isolate; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.section-title { font-size: 1.1rem; font-weight: 600; color: var(--primary); margin: 0 0 6px; }
+.hint { font-size: 0.82rem; color: var(--text-muted); margin: 0 0 14px; line-height: 1.5; }
+.muted { color: var(--text-muted); font-size: 0.9rem; margin: 8px 0 0; }
+
+/* ─── בחירת טווח ─── */
+.filters { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 8px; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill {
+  padding: 7px 14px; border-radius: 999px; border: 1.5px solid var(--border);
+  background: var(--bg-white); color: var(--text-mid); font: inherit; font-size: 0.85rem; cursor: pointer;
+  &:hover { border-color: var(--primary-light); }
+  &.active { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+}
+.custom { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.custom label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--text-muted); }
+.custom .form-control { padding: 6px 10px; min-width: 150px; }
+.range-error { color: var(--warn); font-size: 0.85rem; margin: 4px 0 0; }
+.range-caption { color: var(--text-muted); font-size: 0.85rem; margin: 6px 0 16px; }
+.load-failed, .empty { padding: 20px; display: flex; align-items: center; gap: 10px; color: var(--text-mid); }
+
+/* ─── מספרים מהירים ─── */
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+.kpi { padding: 16px 18px; display: flex; flex-direction: column; gap: 2px; }
+.kpi-num { font-size: 1.9rem; font-weight: 700; color: var(--primary); line-height: 1.1; }
+.kpi-label { font-size: 0.9rem; color: var(--text-mid); font-weight: 500; }
+.kpi-sub { font-size: 0.8rem; color: var(--text-muted); }
+
+.block { padding: 20px 22px; margin-bottom: 20px; }
+.two-col { display: grid; grid-template-columns: 3fr 2fr; gap: 20px; }
+.two-col .block { margin-bottom: 20px; }
+
+/* ─── מפת תפוסה ─── */
+.heat-scroll { overflow-x: auto; position: relative; } /* relative: התוויות הנסתרות (sr-only) נשארות בתוך הגלילה ולא מרחיבות את הדף */
+.heat { border-collapse: separate; border-spacing: 2px; font-size: 0.78rem; width: 100%; }
+.heat th { font-weight: 500; color: var(--text-muted); padding: 2px 6px; white-space: nowrap; }
+.heat tbody th { text-align: start; color: var(--text-mid); }
+.heat td {
+  min-width: 42px; height: 32px; text-align: center; border-radius: 4px;
+  color: var(--text-dark); font-variant-numeric: tabular-nums;
+}
+.heat td.total-col { background: none; font-weight: 600; color: var(--text-mid); padding-inline-start: 8px; }
+.s0 { background: var(--heat-0); } .s1 { background: var(--heat-1); } .s2 { background: var(--heat-2); }
+.s3 { background: var(--heat-3); color: #fff !important; } .s4 { background: var(--heat-4); color: #fff !important; }
+.closed { background: repeating-linear-gradient(45deg, var(--bg-light) 0 4px, var(--busy-light) 4px 8px); }
+
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 12px; font-size: 0.78rem; color: var(--text-muted); }
+.swatch { width: 22px; height: 12px; border-radius: 3px; display: inline-block; }
+.swatch.closed { margin-inline-start: 14px; border: 1px solid var(--border); }
+
+/* ─── מגמה ─── */
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 190px; padding-top: 18px; margin-top: 10px; border-bottom: 1px solid var(--border); }
+.bar-col { position: relative; flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; outline: none; }
+.bar { width: min(100%, 34px); min-height: 2px; background: var(--heat-3); border-radius: 4px 4px 0 0; }
+.bar-val { font-size: 0.75rem; color: var(--text-mid); margin-bottom: 3px; font-variant-numeric: tabular-nums; }
+.bar-label { position: absolute; top: 100%; margin-top: 5px; font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+.bars { margin-bottom: 26px; }
+.tip {
+  display: none; position: absolute; top: 0; inset-inline-start: 0; z-index: 2; min-width: 130px;
+  padding: 8px 10px; border-radius: var(--radius-sm); background: var(--text-dark); color: #fff;
+  font-size: 0.75rem; line-height: 1.5; box-shadow: var(--shadow-md); pointer-events: none;
+}
+.bar-col:hover .tip, .bar-col:focus-visible .tip { display: block; }
+.tip-end .tip { inset-inline-start: auto; inset-inline-end: 0; }
+.bar-col:hover .bar, .bar-col:focus-visible .bar { background: var(--heat-4); }
+
+/* ─── לקוחות ─── */
+.split { display: flex; gap: 2px; height: 22px; margin: 14px 0 12px; }
+.seg { border-radius: 4px; min-width: 6px; }
+.seg-new { background: var(--series-new); }
+.seg-ret { background: var(--series-ret); }
+.split-legend { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; color: var(--text-mid); }
+.split-legend li { display: flex; align-items: center; gap: 8px; }
+.dot { width: 12px; height: 12px; border-radius: 3px; }
+
+/* ─── שעות שלא מתמלאות ─── */
+.weak-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.weak-list li { display: grid; grid-template-columns: 170px 1fr auto; align-items: center; gap: 14px; font-size: 0.9rem; }
+.weak-when { font-weight: 500; color: var(--text-dark); }
+.meter { height: 8px; border-radius: 4px; background: var(--busy-light); overflow: hidden; }
+.meter span { display: block; height: 100%; min-width: 3px; background: var(--heat-3); border-radius: 4px; }
+.weak-pct { font-size: 0.82rem; color: var(--text-muted); white-space: nowrap; }
+
+@include bp.tablet {
+  .two-col { grid-template-columns: 1fr; }
+}
+
+@include bp.phone {
+  .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi { padding: 12px 14px; }
+  .kpi-num { font-size: 1.5rem; }
+  .block { padding: 16px; }
+  .custom .form-control { min-width: 130px; }
+  .weak-list li { grid-template-columns: 1fr auto; }
+  .meter { grid-column: 1 / -1; grid-row: 2; }
+}

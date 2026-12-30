@@ -39,6 +39,7 @@ export const en: Dictionary = {
     swapManagement: 'Transfers',
     settings: 'Settings',
     announcements: 'Announcements',
+    stats: 'Statistics',
     greeting: 'Hello, {{name}}',
     logout: 'Log out',
     openMenu: 'Open menu',
@@ -428,7 +429,9 @@ export const en: Dictionary = {
     settingsTitle: 'Settings',
     settingsDesc: 'Appointment lengths, breaks, cancellation time and business details.',
     announcementsTitle: 'Announcements',
-    announcementsDesc: 'A notice to all clients on the site, and by email when urgent.'
+    announcementsDesc: 'A notice to all clients on the site, and by email when urgent.',
+    statsTitle: 'Statistics',
+    statsDesc: 'Occupancy by day and hour, cancellations and new clients.'
   },
   adminCalendar: {
     title: 'Admin calendar',
@@ -667,6 +670,48 @@ export const en: Dictionary = {
       Cancelled: 'Cancelled'
     }
   },
+  stats: {
+    title: 'Statistics',
+    subtitle: 'How the calendar fills up: which days and hours, how many cancel, and how many new clients come.',
+    rangeLabel: 'Date range',
+    presets: { month: 'Last month', quarter: '3 months', half: '6 months', year: 'Year' },
+    from: 'From',
+    to: 'To',
+    show: 'Show',
+    rangeError: 'Choose a range of up to one year, with the start date not after the end date.',
+    loading: 'Loading data...',
+    loadFailed: 'We could not load the data.',
+    retry: 'Try again',
+    empty: 'There are no shifts and no appointments in this range.',
+    appointments: 'Appointments',
+    clientsCount: 'for {{count}} clients',
+    occupancy: 'Occupancy',
+    hoursOf: '{{booked}} hours booked out of {{open}}',
+    cancellations: 'Cancellations',
+    cancelledOf: '{{count}} of {{total}} appointments cancelled',
+    heatTitle: 'Occupancy by day and hour',
+    heatHint: 'How much of the shift time in each hour was booked, over the whole range. Does not include the break between appointments.',
+    day: 'Day',
+    dayTotal: 'Whole day',
+    closed: 'No shifts',
+    cellTitle: '{{day}} {{range}}: {{pct}}% booked ({{booked}} of {{open}} hours)',
+    noShifts: 'There were no shifts in this range.',
+    trendWeekly: 'Appointments by week',
+    trendMonthly: 'Appointments by month',
+    tipAppointments: '{{count}} appointments',
+    tipCancelled: '{{count}} cancellations',
+    tipOccupancy: 'Occupancy {{pct}}%',
+    tipNoShifts: 'No shifts',
+    clientsTitle: 'New and returning clients',
+    newClients: 'New',
+    returningClients: 'Returning',
+    clientsHint: 'New = her first appointment ever is in this range.',
+    noClients: 'There are no appointments in this range.',
+    weakTitle: 'Hours that do not fill up',
+    weakHint: 'Hours that were open at least twice, with less than half of the time booked.',
+    weakPct: '{{pct}}% booked of {{hours}} open hours',
+    noWeak: 'No hours stayed mostly empty. Well done!'
+  },
   announcements: {
     bannerLabel: 'Notices from the clinic',
     urgentTag: 'Urgent',
@@ -871,6 +916,7 @@ export const en: Dictionary = {
     'Waitlist.HasAppointment': 'You already have an appointment on this day.',
     'Waitlist.AlreadyJoined': 'You are already on the waitlist for this day and part of the day.',
     'Waitlist.TooManyDays': 'You can wait for up to {{max}} days at a time.',
+    'Stats.InvalidRange': 'The date range is not valid (up to {{max}} days, with the start before the end).',
     'RateLimit': 'Too many requests. Please try again in a moment.'
   }
 };

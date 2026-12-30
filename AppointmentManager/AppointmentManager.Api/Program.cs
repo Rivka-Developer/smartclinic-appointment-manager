@@ -91,6 +91,7 @@ builder.Services.AddScoped<ISwapOfferService, SwapOfferService>();
 builder.Services.AddScoped<IAnnouncementService, AnnouncementService>(); // הודעות כלליות ללקוחות
 builder.Services.AddScoped<IAnnouncementEmailQueue, AppointmentManager.Api.Services.HangfireAnnouncementEmailQueue>();
 builder.Services.AddScoped<IWaitlistService, WaitlistService>(); // רשימת המתנה: מייל כשמתפנה מקום
+builder.Services.AddScoped<IStatsService, StatsService>(); // סטטיסטיקות למנהלת
 builder.Services.AddScoped<IWaitlistNotificationQueue, AppointmentManager.Api.Services.HangfireWaitlistNotificationQueue>();
 
 // ===== 4. Memory Cache =====

@@ -12,6 +12,7 @@
  * - settings    – הגדרות מערכת
  * - calendar    – עזרי ממשק לוח שנה שבועי
  * - waitlist    – רשימת ההמתנה
+ * - stats       – סטטיסטיקות למנהלת
  */
 export * from './auth';
 export * from './appointment';
@@ -24,3 +25,4 @@ export * from './swap-offer';
 export * from './feedback';
 export * from './announcement';
 export * from './waitlist';
+export * from './stats';
