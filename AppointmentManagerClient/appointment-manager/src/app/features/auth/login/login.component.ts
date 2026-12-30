@@ -39,7 +39,7 @@ import { LangSwitchComponent } from '../../../shared/components/lang-switch/lang
     LangSwitchComponent
   ],
   templateUrl: './login.component.html',
-  styleUrls: ['../auth.shared.css', './login.component.css']
+  styleUrls: ['../auth.shared.scss', './login.component.css']
 })
 export class LoginComponent {
   private fb = inject(FormBuilder);   // בונה FormGroup בצורה נוחה

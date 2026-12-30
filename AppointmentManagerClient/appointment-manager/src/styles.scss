@@ -1,5 +1,8 @@
 /* src/styles.scss */
 
+/* נקודות שבירה משותפות (src/styles/_breakpoints.scss): bp.phone = עד 600px, bp.tablet = עד 1024px */
+@use 'breakpoints' as bp;
+
 /* ─── Google Fonts ─────────────────────────────────────────────────────────── */
 @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap');
 
@@ -390,7 +393,8 @@ h1, h2, h3, h4, h5 {
   left: 50%;
   transform: translateX(-50%);
   z-index: 9999;
-  min-width: 300px;
+  min-width: min(300px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
   padding: 14px 20px;
   border-radius: var(--radius-md);
   color: white;
@@ -645,5 +649,114 @@ table {
     color: inherit !important;
     text-decoration: none !important;
     pointer-events: none;
+  }
+}
+
+/* ─── התאמה לטלפון ומסך מגע ───────────────────────────────────────────────── */
+
+/* מסך מגע: אזורי לחיצה של 44px לפחות */
+@include bp.touch {
+  .btn, .btn-sm { min-height: bp.$touch-target; }
+}
+
+/* גופן 16px בשדות כדי שאייפון לא יעשה זום כשנכנסים לשדה.
+   !important כי שדות רבים מגדירים גופן קטן יותר בקומפוננטה, וזה גובר עליהם */
+@include bp.touch {
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
+}
+@include bp.phone {
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
+}
+
+@include bp.phone {
+  .container    { padding: 0 14px; }
+  .page-wrapper { padding: 20px 14px; }
+  .page-header  { margin-bottom: 18px; gap: 12px; }
+  .page-title   { font-size: 1.35rem; }
+  .card-header  { padding: 16px; }
+  .card-body    { padding: 16px; }
+
+  /* ─ חלונות: נפתחים על כל המסך, וכפתורי הפעולה קבועים בתחתית ─
+     !important גובר על max-width שחלונות מסוימים מגדירים בקומפוננטה */
+  .dialog-overlay { padding: 0; align-items: stretch; }
+  .dialog-panel {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    padding: 20px 16px 0;
+    display: flex;
+    flex-direction: column;
+    animation: fadeIn .2s ease;
+  }
+  .dialog-title { font-size: 1.15rem; margin-bottom: 16px; }
+  /* !important גובר על margin/padding שחלונות מגדירים ל-.dialog-actions בקומפוננטה */
+  .dialog-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: auto -16px 0 !important;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom)) !important;
+    background: var(--bg-white);
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+    .btn { flex: 1 1 auto; min-height: bp.$touch-target; }
+  }
+
+  /* ─ חלון קצר (.dialog-popup על ה-overlay): נשאר חלון קופץ במרכז ולא על כל המסך ─ */
+  .dialog-overlay.dialog-popup {
+    padding: 16px;
+    align-items: center;
+    .dialog-panel {
+      min-height: 0;
+      max-height: calc(100dvh - 32px);
+      border-radius: var(--radius-xl);
+      padding: 20px 16px;
+      animation: slideUp .25s ease;
+    }
+    .dialog-actions {
+      position: static;
+      margin: 20px 0 0 !important;
+      padding: 0 !important;
+      border-top: none;
+    }
+  }
+
+  /* ─ טבלה שהופכת לכרטיסים: <table class="table-cards"> עם data-label בכל <td> ─ */
+  .table-wrapper:has(.table-cards) { border: none; overflow: visible; }
+  table.table-cards {
+    background: transparent;
+    thead { display: none; }
+    tbody { display: flex; flex-direction: column; gap: 10px; }
+    tr {
+      display: block;
+      background: var(--bg-white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      box-shadow: var(--shadow-xs);
+    }
+    td {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--border);
+      text-align: end;
+      &::before {
+        content: attr(data-label);
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        text-align: start;
+        flex-shrink: 0;
+      }
+      &:last-child { border-bottom: none; }
+      /* תא בלי תווית (שם / פעולות) תופס את כל השורה */
+      &:not([data-label])::before, &[data-label=""]::before { display: none; }
+    }
+    tbody tr:hover td { background: transparent; }
   }
 }

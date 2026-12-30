@@ -1,12 +1,24 @@
 <!-- src/app/shared/components/header/header.component.html -->
 <!-- ─────────────────────────────────────────────────────────────────────────────
   תבנית כותרת עמוד גלובלית (App Header Template).
+  במסך רחב: לוגו, תפריט ואזור משתמשת בשורה אחת.
+  במסך צר (עד 1024px): כפתור ☰ שפותח מגירה צדדית מצד תחילת השורה
+  (מימין בעברית, משמאל באנגלית), ובה התפריט, השפה והיציאה.
 ──────────────────────────────────────────────────────────────────────────────── -->
 
 <!-- הכותרת מוצגת רק למשתמשות מחוברות -->
 @if (auth.isLoggedIn()) {
   <header class="header">
     <div class="header-inner">
+
+      <!-- כפתור ☰: מוצג רק במסך צר -->
+      <button type="button" class="menu-toggle"
+              [attr.aria-label]="t().header.openMenu"
+              [attr.aria-expanded]="menuOpen()"
+              aria-controls="app-drawer"
+              (click)="openMenu()">
+        <span class="burger" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
 
       <!-- לוגו: מנווט לדף הבית המתאים לפי תפקיד -->
       <a class="logo"
@@ -15,56 +27,74 @@
         <span class="logo-text">AppointmentManager</span>
       </a>
 
-      <!-- תפריט ניווט ללקוחה (לא מנהלת) -->
-      @if (!auth.isAdmin()) {
-        <nav class="nav">
-          <a routerLink="/client/new-appointment" routerLinkActive="active" class="nav-link">
-            {{ t().header.bookAppointment }}
-          </a>
-          <a routerLink="/client/my-appointments" routerLinkActive="active" class="nav-link">
-            {{ t().header.myAppointments }}
-          </a>
-          <a routerLink="/client/swap-board" routerLinkActive="active" class="nav-link">
-            {{ t().header.swapBoard }}
-          </a>
-          <a routerLink="/client/policy" routerLinkActive="active" class="nav-link">
-            {{ t().header.policy }}
-          </a>
-        </nav>
-      }
+      <!-- במסך רחב זה לא קופסה (display: contents), ובמסך צר זו המגירה -->
+      <div id="app-drawer" class="drawer" [class.open]="menuOpen()"
+           [attr.role]="menuOpen() ? 'dialog' : null"
+           [attr.aria-modal]="menuOpen() ? 'true' : null"
+           [attr.aria-label]="t().header.menu">
 
-      <!-- תפריט ניווט למנהלת -->
-      @if (auth.isAdmin()) {
-        <nav class="nav">
-          <a routerLink="/admin/calendar" routerLinkActive="active" class="nav-link">
-            {{ t().header.calendar }}
-          </a>
-          <a routerLink="/admin/book" routerLinkActive="active" class="nav-link">
-            {{ t().header.bookAppointment }}
-          </a>
-          <a routerLink="/admin/clients" routerLinkActive="active" class="nav-link">
-            {{ t().header.clients }}
-          </a>
-          <a routerLink="/admin/swap-management" routerLinkActive="active" class="nav-link">
-            {{ t().header.swapManagement }}
-          </a>
-          <a routerLink="/admin/announcements" routerLinkActive="active" class="nav-link">
-            {{ t().header.announcements }}
-          </a>
-          <a routerLink="/admin/settings" routerLinkActive="active" class="nav-link">
-            {{ t().header.settings }}
-          </a>
-        </nav>
-      }
+        <!-- ראש המגירה: ברכה + סגירה (רק במסך צר) -->
+        <div class="drawer-head">
+          <span class="drawer-greeting">{{ i18n.format(t().header.greeting, { name: auth.user()?.fullName ?? '' }) }}</span>
+          <button type="button" class="drawer-close" [attr.aria-label]="t().header.closeMenu" (click)="closeMenu()">✕</button>
+        </div>
 
-      <!-- אזור משתמשת: ברכה + כפתור התנתקות -->
-      <div class="user-area">
-        <app-lang-switch />
-        <span class="greeting">{{ i18n.format(t().header.greeting, { name: auth.user()?.fullName ?? '' }) }}</span>
-        <button class="btn btn-outline btn-sm" (click)="auth.logout()">
-          {{ t().header.logout }}
-        </button>
+        <!-- תפריט ניווט ללקוחה (לא מנהלת) -->
+        @if (!auth.isAdmin()) {
+          <nav class="nav">
+            <a routerLink="/client/new-appointment" routerLinkActive="active" class="nav-link">
+              {{ t().header.bookAppointment }}
+            </a>
+            <a routerLink="/client/my-appointments" routerLinkActive="active" class="nav-link">
+              {{ t().header.myAppointments }}
+            </a>
+            <a routerLink="/client/swap-board" routerLinkActive="active" class="nav-link">
+              {{ t().header.swapBoard }}
+            </a>
+            <a routerLink="/client/policy" routerLinkActive="active" class="nav-link">
+              {{ t().header.policy }}
+            </a>
+          </nav>
+        }
+
+        <!-- תפריט ניווט למנהלת -->
+        @if (auth.isAdmin()) {
+          <nav class="nav">
+            <a routerLink="/admin/calendar" routerLinkActive="active" class="nav-link">
+              {{ t().header.calendar }}
+            </a>
+            <a routerLink="/admin/book" routerLinkActive="active" class="nav-link">
+              {{ t().header.bookAppointment }}
+            </a>
+            <a routerLink="/admin/clients" routerLinkActive="active" class="nav-link">
+              {{ t().header.clients }}
+            </a>
+            <a routerLink="/admin/swap-management" routerLinkActive="active" class="nav-link">
+              {{ t().header.swapManagement }}
+            </a>
+            <a routerLink="/admin/announcements" routerLinkActive="active" class="nav-link">
+              {{ t().header.announcements }}
+            </a>
+            <a routerLink="/admin/settings" routerLinkActive="active" class="nav-link">
+              {{ t().header.settings }}
+            </a>
+          </nav>
+        }
+
+        <!-- אזור משתמשת: ברכה + כפתור התנתקות -->
+        <div class="user-area">
+          <app-lang-switch />
+          <span class="greeting">{{ i18n.format(t().header.greeting, { name: auth.user()?.fullName ?? '' }) }}</span>
+          <button class="btn btn-outline btn-sm" (click)="auth.logout()">
+            {{ t().header.logout }}
+          </button>
+        </div>
       </div>
+
+      <!-- רקע כהה מאחורי המגירה: לחיצה עליו סוגרת -->
+      @if (menuOpen()) {
+        <div class="drawer-backdrop" (click)="closeMenu()"></div>
+      }
     </div>
   </header>
 }

@@ -25,7 +25,7 @@ const MAX_LENGTH = 2000;
   standalone: true,
   imports: [IconComponent],
   templateUrl: './feedback-dialog.component.html',
-  styleUrls: ['./feedback-dialog.component.css']
+  styleUrls: ['./feedback-dialog.component.scss']
 })
 export class FeedbackDialogComponent {
   @Output() closed = new EventEmitter<void>();

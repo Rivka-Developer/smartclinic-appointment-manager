@@ -46,6 +46,10 @@ import { AuthService } from '../../../core/services/auth.service';
       &.active { background: var(--primary-50); color: var(--primary); font-weight: 600; }
       & + & { border-inline-start: 1px solid var(--border); }
     }
+    /* במסך מגע: אזור לחיצה של 44px לפחות */
+    @media (pointer: coarse) {
+      .lang-btn { min-height: 44px; padding: 8px 16px; font-size: 0.9rem; }
+    }
   `]
 })
 export class LangSwitchComponent {

@@ -38,7 +38,7 @@ import { performCancel } from '../../../core/utils/signal.utils';
     CancelConfirmDialogComponent, PublishConfirmDialogComponent, AddToCalendarComponent
   ],
   templateUrl: './my-appointments.component.html',
-  styleUrls: ['./my-appointments.component.css']
+  styleUrls: ['./my-appointments.component.scss']
 })
 export class MyAppointmentsComponent implements OnInit {
   readonly apptService    = inject(AppointmentsService);

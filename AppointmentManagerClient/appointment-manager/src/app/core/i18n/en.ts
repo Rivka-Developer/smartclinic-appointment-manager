@@ -15,6 +15,9 @@ export const en: Dictionary = {
     back: 'Back',
     loading: 'Loading...',
     today: 'Today',
+    chooseDay: 'Choose a day',
+    prevWeek: 'Previous week',
+    nextWeek: 'Next week',
     tomorrow: 'Tomorrow',
     close: 'Close',
     cancel: 'Cancel',
@@ -37,7 +40,10 @@ export const en: Dictionary = {
     settings: 'Settings',
     announcements: 'Announcements',
     greeting: 'Hello, {{name}}',
-    logout: 'Log out'
+    logout: 'Log out',
+    openMenu: 'Open menu',
+    closeMenu: 'Close menu',
+    menu: 'Menu'
   },
   chatbot: {
     open: 'Open help chat',
@@ -315,7 +321,6 @@ export const en: Dictionary = {
     unpublishing: 'Removing...',
     unpublish: 'Remove from open slots',
     publish: "Can't make it? Post it",
-    canCancelUntil: 'You can cancel up to {{hours}} hours before',
     publishedNote: 'This appointment is posted on the open slots board.<br>As long as no one takes it, it stays yours.',
     cantCancel: "Can't cancel – less than {{hours}} hours left",
     published: 'Your appointment was posted — it now appears in open slots',

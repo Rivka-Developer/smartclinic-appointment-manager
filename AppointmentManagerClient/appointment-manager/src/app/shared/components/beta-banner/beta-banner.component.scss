@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 /* פס "בהרצה" – כחול עמוק בגרדיאנט עם ברק עדין, ותג "חי" פועם */
 
 .beta-banner {
@@ -139,13 +141,17 @@
   font-size: 0.8rem;
   font-weight: 700;
   writing-mode: vertical-rl;
-  transform: translateY(-50%);
+  /* translate ולא transform: אנימציית הכניסה (betaIn) דורסת את transform, והלשונית לא הייתה ממורכזת */
+  translate: 0 -50%;
+  /* בכתיבה אנכית הדפדפן מותח את הגובה עד תחתית המסך, ולכן גובה לפי התוכן */
+  height: max-content;
   cursor: pointer;
   box-shadow: var(--shadow-lg);
   transition: padding 0.2s;
   animation: betaIn 0.35s ease both;
 }
 .beta-tab:hover { padding-inline-start: 12px; }
+.tab-icon-narrow { display: none; }
 
 @keyframes betaIn    { from { opacity: 0; transform: translateY(-6px) } to { opacity: 1; transform: none } }
 @keyframes betaSheen { 0% { background-position: 150% 0 } 60%, 100% { background-position: -100% 0 } }
@@ -156,6 +162,30 @@
   .beta-inner { gap: 10px; padding: 8px 12px; }
   .beta-sep, .beta-desc { display: none; }
   .beta-cta { padding: 6px 12px; }
+}
+
+/* מסך צר: לשונית באמצע הגובה מסתירה תוכן, ולכן היא הופכת לכפתור עגול בפינה התחתונה,
+   בצד הנגדי לכפתור הצ'אט (inline-end), ובאותו גובה */
+@include bp.tablet {
+  .beta-tab {
+    top: auto;
+    bottom: 28px;
+    inset-inline-start: 20px;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+    writing-mode: horizontal-tb;
+    translate: none;
+    background: var(--bg-white);
+    color: var(--primary);
+    border: 1px solid var(--border);
+    &:hover { padding-inline-start: 0; background: var(--primary-50); }
+    &:focus-visible { outline-color: var(--primary-light); }
+  }
+  .tab-label, .tab-icon-wide { display: none; }
+  .tab-icon-narrow { display: inline-flex; }
 }
 
 @media (prefers-reduced-motion: reduce) {

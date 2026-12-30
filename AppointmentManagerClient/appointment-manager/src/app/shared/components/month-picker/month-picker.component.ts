@@ -55,7 +55,7 @@ const sameDay = (a: Date | null, b: Date | null) => !!a && !!b && a.toDateString
   selector: 'app-month-picker',
   standalone: true,
   templateUrl: './month-picker.component.html',
-  styleUrls: ['./month-picker.component.css']
+  styleUrls: ['./month-picker.component.scss']
 })
 export class MonthPickerComponent {
   private dates = inject(DateDisplayService);

@@ -32,7 +32,7 @@ import { performCancel } from '../../../core/utils/signal.utils';
   standalone: true,
   imports: [DatePipe, NgClass, FormsModule, SpinnerComponent, IconComponent, CancelConfirmDialogComponent],
   templateUrl: './clients.component.html',
-  styleUrls: ['./clients.component.css']
+  styleUrls: ['./clients.component.scss']
 })
 export class ClientsComponent implements OnInit {
   /** חשוף כ-readonly כדי שהתבנית תוכל לגשת ל-clients() ו-loading() ישירות */

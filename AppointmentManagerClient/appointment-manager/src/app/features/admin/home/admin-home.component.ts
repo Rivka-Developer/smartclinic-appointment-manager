@@ -31,7 +31,7 @@ import { SpinnerComponent } from '../../../shared/components/spinner/spinner.com
   standalone: true,
   imports: [RouterLink, IconComponent, SpinnerComponent],
   templateUrl: './admin-home.component.html',
-  styleUrls: ['./admin-home.component.css']
+  styleUrls: ['./admin-home.component.scss']
 })
 export class AdminHomeComponent implements OnInit {
   private apptService  = inject(AppointmentsService);
