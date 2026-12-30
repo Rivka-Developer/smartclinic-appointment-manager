@@ -6,6 +6,11 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/svg+xml" href="star-icon.svg?v=2">
+  <!-- PWA: התקנה כאפליקציה מהדפדפן (manifest + אייקון לאייפון) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="קביעת תורים">
   <!-- קובע שפה וכיוון לפני שהאפליקציה עולה, כדי שהדף לא יקפוץ מ-RTL ל-LTR -->
   <script>
     try {
@@ -14,6 +19,11 @@
         document.documentElement.dir = 'ltr';
       }
     } catch (e) {}
+    // PWA: שומרים את אירוע ההתקנה אם הגיע לפני שהאפליקציה עלתה (נקרא ב-PwaService)
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__installPrompt = e;
+    });
     // הסקריפט של Google נטען עם hl לפי השפה: בלי זה הכפתור מתעלם לפעמים מ-locale
     // ומוצג בשפת הדפדפן / חשבון Google
     (function () {
@@ -27,5 +37,6 @@
 </head>
 <body>
   <app-root></app-root>
+  <noscript>יש להפעיל JavaScript כדי להשתמש באתר. · Please enable JavaScript to use this site.</noscript>
 </body>
 </html>

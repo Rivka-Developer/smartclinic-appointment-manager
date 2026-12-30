@@ -83,6 +83,13 @@
 
         <!-- אזור משתמשת: ברכה + כפתור התנתקות -->
         <div class="user-area">
+          <!-- התקנה כאפליקציה (PWA): מוצג רק כשהדפדפן מאפשר זאת -->
+          @if (pwa.canInstall()) {
+            <button type="button" class="btn btn-outline btn-sm install-btn"
+                    [title]="t().pwa.installHint" (click)="pwa.install()">
+              {{ t().pwa.install }}
+            </button>
+          }
           <app-lang-switch />
           <span class="greeting">{{ i18n.format(t().header.greeting, { name: auth.user()?.fullName ?? '' }) }}</span>
           <button class="btn btn-outline btn-sm" (click)="auth.logout()">
