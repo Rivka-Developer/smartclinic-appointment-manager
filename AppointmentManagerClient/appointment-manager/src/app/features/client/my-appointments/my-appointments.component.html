@@ -145,7 +145,7 @@
             </button>
           }
           @if (canCancel(appt)) {
-            <span class="cancel-note">{{ i18n.format(t().myAppointments.canCancelUntil, { hours: cancelHours() }) }}</span>
+            <!-- אפשר לבטל: אין צורך בהסבר -->
           } @else if (activeOffer) {
             <span class="cancel-note" [innerHTML]="t().myAppointments.publishedNote"></span>
           } @else {

@@ -1,0 +1,198 @@
+@use 'breakpoints' as bp;
+
+/* src/app/shared/components/header/header.component.scss */
+/* ─────────────────────────────────────────────────────────────────────────────
+  עיצוב כותרת עמוד גלובלית (App Header Styles).
+
+  מגדיר:
+    - .header       – פס נצמד לראש המסך (sticky) עם צל עדין
+    - .header-inner – מיכל פנימי ממורכז עם flex row
+    - .logo         – לוגו + שם המערכת
+    - .nav / .nav-link – ניווט עם הדגשה לקישור פעיל (.active)
+    - .user-area    – ברכה + כפתור התנתקות, נדחפים לצד ימין
+──────────────────────────────────────────────────────────────────────────────── */
+
+/* כותרת נצמדת לראש המסך (sticky) עם z-index גבוה */
+.header {
+  height: 64px;
+  background: var(--bg-white);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+/* מיכל פנימי ממורכז עם רוחב מקסימלי */
+.header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: inherit;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.logo-icon {
+  font-size: 1.4rem;
+  color: var(--accent); /* ירוק-כחול */
+}
+
+.logo-text {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--primary);
+}
+
+.nav {
+  display: flex;
+  gap: 4px;
+  flex: 1; /* תופס את המרחב הפנוי בין הלוגו לאזור המשתמשת */
+}
+
+.nav-link {
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  transition: all .2s;
+
+  &:hover { color: var(--primary); background: var(--primary-50); }
+  /* .active מתווסף אוטומטית ע"י routerLinkActive */
+  &.active { color: var(--primary); background: var(--primary-50); font-weight: 600; }
+}
+
+/* אזור משתמשת נדחף לסוף השורה (margin-inline-start: auto) */
+.user-area {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-inline-start: auto;
+}
+
+.greeting {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* במסך רחב המגירה היא לא קופסה: התפריט ואזור המשתמשת הם ילדים ישירים של השורה */
+.drawer { display: contents; }
+.drawer-head, .menu-toggle, .drawer-backdrop { display: none; }
+
+/* ─── מסך צר: ☰ + מגירה צדדית ───────────────────────────────────────────────
+   המגירה נצמדת לצד תחילת השורה (inline-start): מימין בעברית, משמאל באנגלית.
+   --drawer-hide הוא הכיוון שאליו היא מוסתרת. */
+.header { --drawer-hide: 100%; }
+:host-context(html[dir="ltr"]) .header { --drawer-hide: -100%; }
+
+@include bp.tablet {
+  .header { height: 56px; }
+  .header-inner { padding: 0 12px; gap: 8px; }
+
+  .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: bp.$touch-target;
+    height: bp.$touch-target;
+    border: none;
+    background: transparent;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    color: var(--primary);
+    flex-shrink: 0;
+    &:hover { background: var(--primary-50); }
+  }
+  .burger {
+    display: flex; flex-direction: column; gap: 4px; width: 20px;
+    span { display: block; height: 2px; border-radius: 2px; background: currentColor; }
+  }
+
+  .drawer {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    inset-inline-start: 0;
+    width: min(240px, 72vw);
+    background: var(--bg-white);
+    box-shadow: var(--shadow-xl);
+    z-index: 1100;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transform: translateX(var(--drawer-hide));
+    visibility: hidden;
+    transition: transform .25s ease, visibility 0s linear .25s;
+
+    &.open {
+      transform: none;
+      visibility: visible;
+      transition: transform .25s ease, visibility 0s;
+    }
+  }
+
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-block: 8px;
+    padding-inline: 20px 8px;
+    border-bottom: 1px solid var(--border);
+    min-height: 56px;
+  }
+  .drawer-greeting { font-weight: 600; color: var(--primary); font-size: 0.95rem; }
+  .drawer-close {
+    width: bp.$touch-target; height: bp.$touch-target;
+    border: none; background: transparent; border-radius: var(--radius-md);
+    font-size: 1.1rem; color: var(--text-muted); cursor: pointer; flex-shrink: 0;
+    &:hover { background: var(--bg-light); color: var(--text-dark); }
+  }
+
+  .nav { flex-direction: column; flex: 0 0 auto; gap: 2px; padding: 12px; }
+  .nav-link {
+    display: flex; align-items: center;
+    min-height: bp.$touch-target;
+    padding: 10px 14px;
+    font-size: 1rem;
+  }
+
+  .user-area {
+    flex-direction: column;
+    align-items: stretch;
+    margin-inline-start: 0;
+    margin-top: auto;
+    padding: 16px 20px 24px;
+    border-top: 1px solid var(--border);
+    .greeting { display: none; } /* הברכה כבר מוצגת בראש המגירה */
+    .btn { min-height: bp.$touch-target; font-size: 0.95rem; }
+  }
+
+  .drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, .4);
+    z-index: 1050;
+    animation: fadeIn .2s ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer, .drawer.open { transition: none; }
+}

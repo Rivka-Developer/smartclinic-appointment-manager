@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 /* CSS משותף לכל תצוגות לוח השנה השבועי */
 
 .week-nav { display: flex; align-items: center; gap: 12px; }
@@ -105,4 +107,67 @@
   padding: 1px 5px; border-radius: 10px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   max-width: 100%; direction: var(--doc-dir);
+}
+
+/* ─── טלפון: יום אחד בכל פעם ─────────────────────────────────────────────── */
+.phone-days {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.phone-step {
+  flex: 0 0 32px;
+  min-height: bp.$touch-target;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-white);
+  color: var(--primary);
+  cursor: pointer;
+  &:disabled { opacity: .35; cursor: default; }
+}
+.phone-day {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: bp.$touch-target;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 4px 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-white);
+  font-family: var(--font-body);
+  cursor: pointer;
+  line-height: 1.15;
+
+  .pd-name { font-size: 0.68rem; font-weight: 600; color: var(--text-muted); }
+  .pd-main { font-size: 0.95rem; font-weight: 700; color: var(--primary); }
+  .pd-sub  { font-size: 0.62rem; color: var(--text-light); }
+
+  &.past { background: #f3f4f6; .pd-main { color: var(--text-light); } }
+  &.today { border-color: var(--primary); }
+  &.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    .pd-name, .pd-main, .pd-sub { color: #fff; }
+  }
+}
+
+@include bp.phone {
+  /* רק טווח התאריכים, בלי חצים: את השבוע מזיזים מהחצים שליד פס הימים */
+  .week-nav { width: 100%; justify-content: center; }
+  .week-arrow { display: none; }
+  .cal-layout { gap: 14px; }
+  /* בטלפון עמודה אחת ברוחב מלא, בלי גלילה צדדית */
+  .cal-card { overflow-x: visible; }
+  /* ביום אחד הגובה נקבע לפי התוכן, בלי חלוקה שווה בין בוקר לערב */
+  .week-grid.single-day,
+  .week-grid.single-day:has(.day-evening) { grid-template-rows: none; grid-auto-rows: auto; }
+  .week-grid.single-day {
+    .day-header { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px 10px; padding: 10px; }
+    .day-morning, .day-evening { padding: 10px; min-height: 72px; }
+  }
 }

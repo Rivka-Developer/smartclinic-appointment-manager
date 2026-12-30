@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 /* לוח חודש עברי קטן לצד הלוח השבועי */
 
 /* נמתח לגובה הלוח השבועי, והמקרא נצמד לתחתית */
@@ -99,3 +101,11 @@
 /* מקרא */
 .bar.sample { width: 22px; display: inline-block; }
 .swatch-noshift { width: 14px; height: 12px; border-radius: 3px; display: inline-block; border: 1.5px dashed var(--border-dark); }
+
+/* מסך מגע: חצי החודש בגודל לחיצה נוח */
+@include bp.touch {
+  .nav-btn { width: bp.$touch-target; height: bp.$touch-target; }
+}
+@include bp.phone {
+  .month { padding: 14px 12px; }
+}

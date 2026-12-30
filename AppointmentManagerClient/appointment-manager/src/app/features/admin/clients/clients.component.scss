@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 /* src/app/features/admin/clients/clients.component.css */
 /* ─────────────────────────────────────────────────────────────────────────────
   עיצוב עמוד ניהול לקוחות (Clients Styles).
@@ -274,4 +276,31 @@
   color: var(--text-muted);
   font-size: 0.9rem;
   margin-bottom: 16px;
+}
+
+/* במחשב מספר הטלפון בטבלה הוא טקסט רגיל (ראו a[href^="tel:"] ב-styles.scss) */
+.phone-link { color: var(--primary); text-decoration: none; }
+
+/* ─── טלפון: חיפוש ברוחב מלא, ושורות הטבלה ככרטיסים (table-cards ב-styles.scss) ─── */
+@include bp.touch {
+  .btn-icon-danger { width: bp.$touch-target; height: bp.$touch-target; }
+}
+
+@include bp.phone {
+  .page-title { font-size: 1.35rem; }
+  .search-box { width: 100%; order: 3; }
+  .search-input { width: 100%; }
+
+  .hide-on-phone { display: none !important; }
+  .client-name { font-weight: 600; font-size: 1rem; }
+  .actions-td { padding-top: 10px !important; }
+  .actions-cell {
+    width: 100%;
+    .btn { flex: 1 1 0; }
+  }
+
+  /* החלון נפתח על כל המסך, אז הרשימה לא צריכה גלילה משלה */
+  .history-list { max-height: none; overflow: visible; }
+  .history-meta { flex-wrap: wrap; gap: 8px 16px; }
+  .history-item { flex-wrap: wrap; }
 }

@@ -119,7 +119,7 @@ interface WaitlistDayView {
     AddToCalendarComponent
   ],
   templateUrl: './new-appointment.component.html',
-  styleUrls: ['./new-appointment.component.css']
+  styleUrls: ['./new-appointment.component.scss']
 })
 export class NewAppointmentComponent implements OnInit {
   private apptService     = inject(AppointmentsService);

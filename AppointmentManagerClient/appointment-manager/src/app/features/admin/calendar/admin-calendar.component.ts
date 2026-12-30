@@ -56,7 +56,7 @@ interface WaitlistClientGroup {
   standalone: true,
   imports: [DatePipe, WeekCalendarComponent, ShiftDialogComponent, CancelConfirmDialogComponent, WeeklyTemplateComponent, IconComponent, MonthPickerComponent],
   templateUrl: './admin-calendar.component.html',
-  styleUrls: ['./admin-calendar.component.css']
+  styleUrls: ['./admin-calendar.component.scss']
 })
 export class AdminCalendarComponent implements OnInit {
   private apptService        = inject(AppointmentsService);

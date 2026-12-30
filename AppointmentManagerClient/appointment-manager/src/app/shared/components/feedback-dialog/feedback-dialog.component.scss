@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 /* חלון פנייה – זכוכית רכה על רקע מטושטש, כרטיסי בחירה וכפתור בגרדיאנט */
 
 .fb-overlay {
@@ -331,11 +333,79 @@
 @keyframes fbDraw  { to { stroke-dashoffset: 0 } }
 @keyframes fbShake { 0%, 100% { transform: translateX(0) } 25% { transform: translateX(-4px) } 75% { transform: translateX(4px) } }
 
-@media (max-width: 480px) {
-  .fb-head { padding: 26px 20px 22px; }
-  .fb-body { padding: 20px; }
-  .fb-type-hint { display: none; }
-  .fb-guest { grid-template-columns: 1fr; }
+/* ── טלפון: חלון קומפקטי ────────────────────────────────────────────
+   כותרת בשורה אחת (אייקון ליד הכותרת), סוגי הפנייה ככפתורי גלולה בשורה אחת,
+   ופחות ריווח בכל מקום – כדי שהחלון כולו ייכנס למסך */
+@include bp.phone {
+  .fb-overlay { padding: 12px; }
+  .fb-panel   { max-height: calc(100dvh - 24px); }
+
+  /* בגובה האייקון שבכותרת: 16px ריפוד + (40 − 30) / 2 */
+  .fb-close {
+    top: 21px;
+    inset-inline-end: 12px;
+    width: 30px;
+    height: 30px;
+  }
+  .fb-close:hover { transform: none; }
+
+  /* הכותרת: אייקון בצד, כותרת ותת-כותרת לידו */
+  .fb-head {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 12px;
+    align-items: center;
+    text-align: start;
+    padding-block: 16px;
+    padding-inline: 16px 52px; /* מקום לכפתור הסגירה */
+  }
+  .fb-head-icon {
+    grid-row: 1 / span 2;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    border-radius: 12px;
+    animation: none;
+  }
+  .fb-head .fb-title    { font-size: 1.08rem; }
+  .fb-head .fb-subtitle { margin-top: 2px; font-size: 0.78rem; line-height: 1.4; }
+
+  .fb-body  { padding: 16px; }
+  .fb-label { margin-bottom: 8px; font-size: 0.82rem; }
+
+  /* סוגי הפנייה: גלולות קטנות עם אייקון ליד הטקסט */
+  .fb-types { gap: 6px; margin-bottom: 16px; }
+  .fb-type {
+    flex-direction: row;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 6px 8px;
+    border-radius: 999px;
+  }
+  .fb-type:hover { transform: none; box-shadow: none; }
+  .fb-type-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: transparent;
+  }
+  .fb-type-icon ::ng-deep svg { width: 18px; height: 18px; }
+  .fb-type.selected .fb-type-icon { background: transparent; color: var(--tone); }
+  .fb-type-label { margin-top: 0; font-size: 0.85rem; }
+  .fb-type-hint  { display: none; }
+
+  .fb-textarea { height: 110px; min-height: 90px; padding: 10px 12px 26px; line-height: 1.5; }
+  .fb-input    { padding: 10px 12px; }
+  .fb-guest    { grid-template-columns: 1fr; gap: 8px; }
+  .fb-label-soft { margin-top: 14px; }
+
+  .fb-sending-as { margin-top: 10px; padding: 8px 10px; font-size: 0.78rem; line-height: 1.4; }
+  .fb-error      { margin-top: 12px; font-size: 0.82rem; }
+  .fb-send       { margin-top: 14px; padding: 11px 16px; font-size: 0.95rem; }
+
+  .fb-success { padding: 32px 20px 22px; }
+  .fb-check   { width: 60px; height: 60px; margin-bottom: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

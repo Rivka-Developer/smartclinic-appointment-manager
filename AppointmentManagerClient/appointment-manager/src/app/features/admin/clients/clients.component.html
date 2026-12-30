@@ -34,7 +34,8 @@
   <!-- טבלת לקוחות – מוצגת לאחר סיום הטעינה -->
   @if (!usersService.loading()) {
     <div class="table-wrapper">
-      <table>
+      <!-- table-cards: בטלפון כל שורה הופכת לכרטיס, והתווית לקוחה מ-data-label -->
+      <table class="table-cards">
         <thead>
           <tr>
             <th>{{ t().clients.colName }}</th>
@@ -56,11 +57,12 @@
                   {{ client.fullName }}
                 </div>
               </td>
-              <td>
-                <!-- dir="ltr": מספר טלפון יוצג משמאל לימין -->
-                <span dir="ltr">{{ client.phoneNumber }}</span>
+              <td [attr.data-label]="t().clients.colPhone">
+                <!-- dir="ltr": מספר טלפון יוצג משמאל לימין. בטלפון זה קישור לחיוג -->
+                <a dir="ltr" class="phone-link" [href]="'tel:' + client.phoneNumber">{{ client.phoneNumber }}</a>
               </td>
-              <td>
+              <!-- בטלפון לא מציגים את שורת האימייל של לקוחה שטרם נרשמה (יש רק "—") -->
+              <td [attr.data-label]="t().clients.colEmail" [class.hide-on-phone]="isPending(client)">
                 <!-- ללקוחה שטרם נרשמה יש רק אימייל פנימי – לא מציגים אותו -->
                 @if (isPending(client)) {
                   <span class="text-muted">—</span>
@@ -68,17 +70,17 @@
                   <span dir="ltr" class="text-muted">{{ client.email }}</span>
                 }
               </td>
-              <td>
+              <td [attr.data-label]="t().clients.colStatus">
                 @if (isPending(client)) {
                   <span class="badge badge-warning">{{ t().clients.pending }}</span>
                 } @else {
                   <span class="badge badge-success">{{ t().clients.registered }}</span>
                 }
               </td>
-              <td>
+              <td [attr.data-label]="t().clients.colTotal">
                 <span class="badge badge-muted">{{ client.totalAppointments === 0 ? t().clients.noAppts : client.totalAppointments === 1 ? t().clients.oneAppt : i18n.format(t().clients.manyAppts, { count: client.totalAppointments }) }}</span>
               </td>
-              <td>
+              <td class="actions-td">
                 <div class="actions-cell">
                   <!-- קביעת תור עבור הלקוחה: פותח את מסך קביעת התור כשהיא כבר בחורה -->
                   <button

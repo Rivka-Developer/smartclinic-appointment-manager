@@ -1,4 +1,6 @@
-/* src/app/features/client/my-appointments/my-appointments.component.css
+@use 'breakpoints' as bp;
+
+/* src/app/features/client/my-appointments/my-appointments.component.scss
    .page-header, .page-title, .page-sub, .dialog-actions, .btn-loader-dark
    מוגדרים ב-styles.scss הגלובלי. */
 
@@ -97,3 +99,29 @@
 /* רשימת ההמתנה */
 .waitlist-intro { margin: -4px 0 10px; font-size: 0.85rem; color: var(--text-muted); }
 .waitlist-card .muted { font-weight: 400; color: var(--text-muted); font-size: 0.9rem; }
+
+/* ─ טלפון: התאריך והשעה בשורה אחת, והפעולות עוברות לשורה מלאה מתחת ─ */
+@include bp.phone {
+  .appt-card { flex-wrap: wrap; gap: 12px 14px; padding: 14px; }
+  .appt-body { min-width: 0; }
+
+  /* שני הכפתורים בגריד של שתי עמודות שוות, כדי שיהיו באותו רוחב ובאותו גובה */
+  .appt-actions {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+
+    /* ההסבר (רק כשאי אפשר לבטל) מעל הכפתורים, לרוחב מלא */
+    .cancel-note { order: -1; grid-column: 1 / -1; text-align: start; }
+    .btn { width: 100%; min-height: bp.$touch-target; justify-content: center; }
+    /* כפתור "הוספה ליומן" יושב בתוך קומפוננטה משלו – נמתח לכל התא */
+    ::ng-deep app-add-to-calendar .atc,
+    ::ng-deep app-add-to-calendar .btn { width: 100%; height: 100%; min-height: bp.$touch-target; }
+  }
+
+  .no-upcoming { flex-wrap: wrap; padding: 14px; }
+}

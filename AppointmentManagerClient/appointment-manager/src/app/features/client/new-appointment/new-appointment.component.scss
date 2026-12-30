@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 /* קביעת תור ללקוחה. ה-layout של הלוח מגיע מ-week-calendar.component.css */
 
 .ltr { direction: ltr; unicode-bidi: isolate; }
@@ -160,3 +162,8 @@
   &.disabled { justify-content: flex-start; color: var(--text-muted); }
 }
 .waitlist-rules { margin: 12px 0 0; font-size: 0.8rem; }
+
+/* טלפון: הלוח החודשי ברוחב מלא מעל תצוגת היום */
+@include bp.phone {
+  .month-side { flex: 1 1 100%; min-width: 0; }
+}

@@ -1,0 +1,28 @@
+// src/styles/_breakpoints.scss
+// ─────────────────────────────────────────────────────────────────────────────
+// נקודות שבירה משותפות לכל האפליקציה.
+// כל קומפוננטה שצריכה התאמה למסך צר עושה:  @use 'breakpoints' as bp;
+// ואז:  @include bp.phone { ... }  או  @include bp.tablet { ... }
+// (התיקייה src/styles רשומה ב-includePaths ב-angular.json)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** טלפון: עד 600px (כולל 360–430 של רוב הטלפונים) */
+$phone: 600px;
+/** טאבלט ומחשב צר: עד 1024px. מתחת לזה התפריט העליון מתקפל ל-☰ */
+$tablet: 1024px;
+
+/** גודל מינימלי לאזור לחיצה במסך מגע */
+$touch-target: 44px;
+
+@mixin phone {
+  @media (max-width: $phone) { @content; }
+}
+
+@mixin tablet {
+  @media (max-width: $tablet) { @content; }
+}
+
+/** מכשיר עם מגע (בלי עכבר מדויק), בלי קשר לרוחב */
+@mixin touch {
+  @media (pointer: coarse) { @content; }
+}

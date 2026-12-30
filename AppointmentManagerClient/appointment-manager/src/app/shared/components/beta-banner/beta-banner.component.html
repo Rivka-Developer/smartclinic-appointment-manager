@@ -26,10 +26,12 @@
     </div>
   </div>
 } @else {
-  <!-- אחרי סגירת הפס: לשונית קטנה בצד המסך -->
-  <button type="button" class="beta-tab" (click)="open()">
-    <app-icon name="chat" [size]="16" [strokeWidth]="1.8" />
-    {{ t().beta.tab }}
+  <!-- אחרי סגירת הפס: לשונית קטנה בצד המסך. במסך צר: כפתור עגול בפינה התחתונה -->
+  <button type="button" class="beta-tab" [attr.aria-label]="t().beta.tab" [title]="t().beta.tab" (click)="open()">
+    <!-- במסך צר אייקון עיפרון, כדי שלא יתבלבל עם בועת הצ'אט שבפינה השנייה -->
+    <app-icon class="tab-icon-wide" name="chat" [size]="16" [strokeWidth]="1.8" />
+    <app-icon class="tab-icon-narrow" name="pencil-square" [size]="20" [strokeWidth]="1.8" />
+    <span class="tab-label">{{ t().beta.tab }}</span>
   </button>
 }
 

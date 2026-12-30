@@ -19,7 +19,7 @@ const DISMISS_KEY = 'betaBannerDismissed';
   standalone: true,
   imports: [FeedbackDialogComponent, IconComponent],
   templateUrl: './beta-banner.component.html',
-  styleUrls: ['./beta-banner.component.css']
+  styleUrls: ['./beta-banner.component.scss']
 })
 export class BetaBannerComponent {
   readonly t = inject(I18nService).t;

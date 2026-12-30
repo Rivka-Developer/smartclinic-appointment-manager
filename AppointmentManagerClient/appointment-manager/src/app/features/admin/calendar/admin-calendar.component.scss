@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 /* CSS ייחודי ללוח שנה מנהלת — layout משותף ב-week-calendar.component.css */
 
 /* לוח החודש עם מפת העומס, לצד הלוח השבועי */
@@ -123,4 +125,9 @@
   gap: 3px;
   font-weight: 600;
   font-size: 0.68rem;
+}
+
+/* טלפון: הלוח החודשי ברוחב מלא מעל תצוגת היום */
+@include bp.phone {
+  .month-side { flex: 1 1 100%; min-width: 0; }
 }

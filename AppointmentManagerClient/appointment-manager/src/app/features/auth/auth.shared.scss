@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 .auth-card {
   position: relative;
   width: 100%;
@@ -86,8 +88,10 @@
 .password-field {
   position: relative;
 
+  /* ריווח בשני הצדדים: השדה הוא dir="ltr" והאייקון בצד סוף השורה של הדף,
+     ולכן inline-end של השדה לא בהכרח הצד של האייקון */
   .form-control {
-    padding-inline-end: 40px;
+    padding-inline: 40px;
   }
 }
 
@@ -126,4 +130,37 @@
   font-size: 0.8rem;
   color: var(--text-muted);
   margin: 4px 0 12px;
+}
+
+/* ─── טלפון: פחות ריפוד, כדי שהשדות יהיו ברוחב נוח ─────────────────────────── */
+@include bp.touch {
+  .password-toggle { width: bp.$touch-target; height: bp.$touch-target; }
+  .password-field .form-control { padding-inline: 48px; }
+}
+
+/* ─── טלפון: הכל קומפקטי יותר, כדי שהטופס ייכנס למסך בלי גלילה מיותרת ───────
+   (גופן השדות נשאר 16px – פחות מזה גורם לאייפון לעשות זום כשנכנסים לשדה) */
+@include bp.phone {
+  .auth-page { padding: 12px !important; }
+  .auth-card { padding: 52px 18px 20px; } /* מקום לבורר השפה שבראש הכרטיס */
+
+  .auth-logo  { margin-bottom: 14px; gap: 2px; }
+  .logo-icon  { font-size: 1.8rem; }
+  .logo-text  { font-size: 1.1rem; }
+  .logo-sub   { font-size: 0.78rem; }
+  .auth-title { font-size: 1.2rem; margin-bottom: 16px; }
+
+  .form-group   { margin-bottom: 12px; gap: 4px; }
+  .form-label   { font-size: 0.82rem; }
+  .form-control { padding: 8px 12px; }
+  .form-error, .form-hint { font-size: 0.75rem; }
+
+  /* כפתור העין בגובה השדה (השדה עכשיו כ-40px) */
+  .password-toggle { width: 36px; height: 36px; }
+  .password-field .form-control { padding-inline: 40px; }
+
+  .btn-lg       { padding: 10px 20px; font-size: 0.95rem; min-height: 42px; }
+  .auth-divider { margin: 12px 0; }
+  .consent-note { font-size: 0.74rem; margin: 2px 0 8px; }
+  .auth-footer  { margin-top: 12px; font-size: 0.82rem; }
 }

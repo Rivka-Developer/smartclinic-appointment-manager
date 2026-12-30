@@ -70,10 +70,17 @@ export class GoogleSigninButtonComponent implements AfterViewInit, OnDestroy {
       type: 'standard',
       theme: 'outline',
       size: 'large',
-      width: 320,
+      width: this.buttonWidth(),
       locale: this.i18n.lang(), // הטקסט בכפתור של Google לפי שפת הממשק
       text: this.text
     });
     this.rendered.emit();
+  }
+
+  /** רוחב הכפתור: 320 במחשב, צר יותר בטלפון, ולעולם לא רחב מהמקום שיש לו (Google מקבל 200–400) */
+  private buttonWidth(): number {
+    const preferred = window.matchMedia('(max-width: 600px)').matches ? 260 : 320;
+    const available = this.buttonContainer.nativeElement.clientWidth || preferred;
+    return Math.max(200, Math.min(preferred, available));
   }
 }

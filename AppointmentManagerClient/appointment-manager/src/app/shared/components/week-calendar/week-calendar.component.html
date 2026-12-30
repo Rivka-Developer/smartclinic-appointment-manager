@@ -6,12 +6,13 @@
       <p class="page-sub">{{ subtitle }}</p>
     </div>
     <div class="week-nav">
-      <button class="btn btn-outline btn-sm" (click)="prevWeek()" [disabled]="!canGoPrev() || loading">❮</button>
+      <!-- בטלפון החצים כאן מוסתרים: החצים שליד פס הימים מזיזים שבוע -->
+      <button class="btn btn-outline btn-sm week-arrow" (click)="prevWeek()" [disabled]="!canGoPrev() || loading" [attr.aria-label]="t().common.prevWeek">❮</button>
       <div class="week-label-wrap">
         <span class="week-label-main">{{ weekLabelMain() }}</span>
         <span class="week-label">{{ weekLabelSub() }}</span>
       </div>
-      <button class="btn btn-outline btn-sm" (click)="nextWeek()" [disabled]="!canGoNext() || loading">❯</button>
+      <button class="btn btn-outline btn-sm week-arrow" (click)="nextWeek()" [disabled]="!canGoNext() || loading" [attr.aria-label]="t().common.nextWeek">❯</button>
     </div>
   </div>
 
@@ -25,9 +26,34 @@
   <div class="cal-main">
   <app-spinner [show]="loading" [text]="spinnerText || t().common.loading" />
 
+  <!-- טלפון: פס ימי השבוע + חצים. מוצג יום אחד בכל פעם -->
+  @if (isPhone() && weekDays().length) {
+    <div class="phone-days" role="tablist" [attr.aria-label]="t().common.chooseDay">
+      <!-- החצים שליד הפס מזיזים שבוע. יום בוחרים בלחיצה עליו (או בהחלקה על הלוח) -->
+      <button type="button" class="phone-step" [disabled]="!canGoPrev() || loading"
+              [attr.aria-label]="t().common.prevWeek" (click)="prevWeek()">❮</button>
+      @for (v of weekDays(); track v.day.date) {
+        @let sd = shortDay(v.day.date);
+        <button type="button" role="tab" class="phone-day"
+                [class.active]="v.index === phoneIndex()"
+                [class.today]="v.day.isToday"
+                [class.past]="v.day.isPast"
+                [attr.aria-selected]="v.index === phoneIndex()"
+                [attr.aria-label]="v.day.label + ' ' + dates.primary(v.day.date)"
+                (click)="selectPhoneDay(v.index)">
+          <span class="pd-name">{{ sd.name }}</span>
+          <span class="pd-main">{{ sd.main }}</span>
+          <span class="pd-sub">{{ sd.sub }}</span>
+        </button>
+      }
+      <button type="button" class="phone-step" [disabled]="!canGoNext() || loading"
+              [attr.aria-label]="t().common.nextWeek" (click)="nextWeek()">❯</button>
+    </div>
+  }
+
   @if (!loading) {
-    <div class="cal-card card">
-      <div class="week-grid" [class.compact]="compact" [style.grid-template-columns]="gridColumns()" [style.min-width.px]="gridMinWidth()">
+    <div class="cal-card card" (touchstart)="onTouchStart($event)" (touchend)="onTouchEnd($event)">
+      <div class="week-grid" [class.compact]="compact" [class.single-day]="isPhone()" [style.grid-template-columns]="gridColumns()" [style.min-width.px]="gridMinWidth()">
 
         <!-- שורה 1: כותרות ימים -->
         @for (v of visibleDays(); track v.day.date; let col = $index) {

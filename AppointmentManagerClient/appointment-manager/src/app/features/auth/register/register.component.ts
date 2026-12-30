@@ -30,7 +30,7 @@ import { LangSwitchComponent } from '../../../shared/components/lang-switch/lang
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink, PolicyModalComponent, IconComponent, LangSwitchComponent],
   templateUrl: './register.component.html',
-  styleUrls: ['../auth.shared.css', './register.component.css']
+  styleUrls: ['../auth.shared.scss', './register.component.css']
 })
 export class RegisterComponent {
   private fb = inject(FormBuilder);

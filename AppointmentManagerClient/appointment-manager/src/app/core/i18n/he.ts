@@ -20,6 +20,9 @@ export const he = {
     back: 'חזרה',
     loading: 'טוען...',
     today: 'היום',
+    chooseDay: 'בחירת יום',
+    prevWeek: 'השבוע הקודם',
+    nextWeek: 'השבוע הבא',
     tomorrow: 'מחר',
     close: 'סגור',
     cancel: 'ביטול',
@@ -45,7 +48,10 @@ export const he = {
     settings: 'הגדרות',
     announcements: 'הודעות',
     greeting: 'שלום, {{name}}',
-    logout: 'יציאה'
+    logout: 'יציאה',
+    openMenu: 'פתיחת התפריט',
+    closeMenu: 'סגירת התפריט',
+    menu: 'תפריט'
   },
   chatbot: {
     open: "פתח צ'אט עזרה",
@@ -326,7 +332,6 @@ export const he = {
     unpublishing: 'מבטלת פרסום...',
     unpublish: 'בטלי פרסום',
     publish: 'לא יכולה להגיע? פרסמי',
-    canCancelUntil: 'ניתן לבטל עד {{hours}} שעות לפני התור',
     publishedNote: 'התור מפורסם בלוח התורים הפנויים.<br>כל עוד אף אחת לא לקחה אותו, הוא נשאר שלך.',
     cantCancel: 'לא ניתן לבטל – נותרו פחות מ-{{hours}} שעות',
     published: 'התור פורסם בהצלחה — הוא מופיע עכשיו בתורים פנויים',
