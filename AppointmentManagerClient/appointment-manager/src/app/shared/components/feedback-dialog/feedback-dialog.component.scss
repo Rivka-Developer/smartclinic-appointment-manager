@@ -14,7 +14,7 @@
   background: rgba(15, 23, 42, 0.45);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  animation: fbFade 0.2s ease;
+  animation: fadeIn 0.2s ease; /* מוגדר ב-styles.scss */
 }
 
 .fb-panel {
@@ -285,13 +285,6 @@
   animation: spin 0.7s linear infinite;
 }
 
-.fb-type:focus-visible,
-.fb-send:focus-visible,
-.fb-close:focus-visible {
-  outline: 2px solid var(--primary-light);
-  outline-offset: 2px;
-}
-
 /* ── הצלחה ──────────────────────────────────────────────────────── */
 .fb-success {
   padding: 48px 28px 36px;
@@ -326,8 +319,7 @@
 }
 .fb-success .fb-subtitle { margin-bottom: 6px; }
 
-/* ── אנימציות ───────────────────────────────────────────────────── */
-@keyframes fbFade  { from { opacity: 0 } to { opacity: 1 } }
+/* ── אנימציות (fadeIn ו-spin מוגדרים ב-styles.scss; מסגרת מקלדת והפחתת תנועה – גם שם) ───────────────────────────────────────────────────── */
 @keyframes fbPop   { from { opacity: 0; transform: translateY(24px) scale(0.96) } to { opacity: 1; transform: none } }
 @keyframes fbFloat { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
 @keyframes fbDraw  { to { stroke-dashoffset: 0 } }
@@ -406,9 +398,4 @@
 
   .fb-success { padding: 32px 20px 22px; }
   .fb-check   { width: 60px; height: 60px; margin-bottom: 14px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fb-overlay, .fb-panel, .fb-head-icon, .fb-error { animation: none; }
-  .fb-check-circle, .fb-check-mark { animation: none; stroke-dashoffset: 0; }
 }
