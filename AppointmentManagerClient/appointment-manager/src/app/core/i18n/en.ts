@@ -45,6 +45,12 @@ export const en: Dictionary = {
     closeMenu: 'Close menu',
     menu: 'Menu'
   },
+  pwa: {
+    install: 'Install app',
+    installHint: 'Install the site as an app on your computer or phone',
+    updateReady: 'A new version of the site is available.',
+    reload: 'Reload'
+  },
   chatbot: {
     open: 'Open help chat',
     close: 'Close chat',

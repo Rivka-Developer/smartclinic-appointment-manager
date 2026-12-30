@@ -7,6 +7,7 @@
 //   - לוגו + שם המערכת (לחיצה מנווטת לדף הבית המתאים)
 //   - תפריט ניווט: שונה ללקוחה ולמנהלת
 //   - שם המשתמשת המחוברת + כפתור התנתקות
+//   - כפתור "התקנת האפליקציה" (PWA), כשהדפדפן מאפשר התקנה
 //
 // במסך צר התפריט מתקפל לכפתור ☰ עם מגירה צדדית. המגירה נסגרת במעבר עמוד,
 // ב-Esc ובלחיצה על הרקע, ובזמן שהיא פתוחה הדף שמאחוריה לא נגלל.
@@ -21,6 +22,7 @@ import { filter } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { LangSwitchComponent } from '../lang-switch/lang-switch.component';
+import { PwaService } from '../../../core/services/pwa.service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,6 +37,8 @@ export class HeaderComponent {
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
   readonly t = this.i18n.t;
+  /** כפתור "התקנת האפליקציה" */
+  readonly pwa = inject(PwaService);
 
   private readonly doc = inject(DOCUMENT);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
