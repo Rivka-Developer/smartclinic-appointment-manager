@@ -47,6 +47,7 @@ export const he = {
     swapManagement: 'העברות תורים',
     settings: 'הגדרות',
     announcements: 'הודעות',
+    stats: 'סטטיסטיקות',
     greeting: 'שלום, {{name}}',
     logout: 'יציאה',
     openMenu: 'פתיחת התפריט',
@@ -440,7 +441,9 @@ export const he = {
     settingsTitle: 'הגדרות',
     settingsDesc: 'משכי תורים, הפסקות, זמן ביטול ופרטי העסק.',
     announcementsTitle: 'הודעות כלליות',
-    announcementsDesc: 'הודעה לכל הלקוחות באתר, ובמקרה דחוף גם במייל.'
+    announcementsDesc: 'הודעה לכל הלקוחות באתר, ובמקרה דחוף גם במייל.',
+    statsTitle: 'סטטיסטיקות',
+    statsDesc: 'תפוסה לפי ימים ושעות, ביטולים ולקוחות חדשות.'
   },
   adminCalendar: {
     title: 'יומן מנהלת',
@@ -682,6 +685,48 @@ export const he = {
       Cancelled: 'בוטלה'
     }
   },
+  stats: {
+    title: 'סטטיסטיקות',
+    subtitle: 'איך היומן מתמלא: באילו ימים ושעות, כמה מבטלות, וכמה לקוחות חדשות מגיעות.',
+    rangeLabel: 'טווח תאריכים',
+    presets: { month: 'חודש אחרון', quarter: '3 חודשים', half: 'חצי שנה', year: 'שנה' },
+    from: 'מתאריך',
+    to: 'עד תאריך',
+    show: 'הצגה',
+    rangeError: 'יש לבחור טווח של עד שנה, שבו תאריך ההתחלה לא אחרי תאריך הסיום.',
+    loading: 'טוען נתונים...',
+    loadFailed: 'לא הצלחנו לטעון את הנתונים.',
+    retry: 'לנסות שוב',
+    empty: 'אין משמרות ואין תורים בטווח הזה.',
+    appointments: 'תורים',
+    clientsCount: 'של {{count}} לקוחות',
+    occupancy: 'תפוסה',
+    hoursOf: '{{booked}} שעות תפוסות מתוך {{open}}',
+    cancellations: 'ביטולים',
+    cancelledOf: '{{count}} מתוך {{total}} תורים בוטלו',
+    heatTitle: 'תפוסה לפי יום ושעה',
+    heatHint: 'כמה מזמן המשמרות בכל שעה נתפס בתורים, בכל הטווח יחד. לא כולל את ההפסקה שבין תורים.',
+    day: 'יום',
+    dayTotal: 'כל היום',
+    closed: 'לא היו משמרות',
+    cellTitle: '{{day}} {{range}}: {{pct}}% תפוס ({{booked}} מתוך {{open}} שעות)',
+    noShifts: 'לא היו משמרות בטווח הזה.',
+    trendWeekly: 'תורים לפי שבוע',
+    trendMonthly: 'תורים לפי חודש',
+    tipAppointments: '{{count}} תורים',
+    tipCancelled: '{{count}} ביטולים',
+    tipOccupancy: 'תפוסה {{pct}}%',
+    tipNoShifts: 'לא היו משמרות',
+    clientsTitle: 'לקוחות חדשות וחוזרות',
+    newClients: 'חדשות',
+    returningClients: 'חוזרות',
+    clientsHint: 'חדשה = התור הראשון שלה אי פעם נמצא בטווח הזה.',
+    noClients: 'אין תורים בטווח הזה.',
+    weakTitle: 'שעות שלא מתמלאות',
+    weakHint: 'שעות שהיו פתוחות לפחות פעמיים, ופחות ממחציתן נתפסה.',
+    weakPct: '{{pct}}% תפוס מתוך {{hours}} שעות פתוחות',
+    noWeak: 'אין שעות שנשארו ריקות ברובן. כל הכבוד!'
+  },
   announcements: {
     // באנר ללקוחה
     bannerLabel: 'הודעות מהקליניקה',
@@ -891,6 +936,7 @@ export const he = {
     'Waitlist.HasAppointment': 'כבר יש לך תור ביום הזה.',
     'Waitlist.AlreadyJoined': 'כבר נרשמת לרשימת ההמתנה ליום הזה ולחלק היום הזה.',
     'Waitlist.TooManyDays': 'אפשר להמתין לעד {{max}} ימים בבת אחת.',
+    'Stats.InvalidRange': 'טווח התאריכים לא תקין (עד {{max}} ימים, ותאריך ההתחלה לפני הסיום).',
     'RateLimit': 'יותר מדי בקשות. נסי שוב בעוד רגע.'
   }
 };

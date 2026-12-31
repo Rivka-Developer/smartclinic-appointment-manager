@@ -1,0 +1,174 @@
+<!-- src/app/features/admin/stats/stats.component.html -->
+<!-- ─────────────────────────────────────────────────────────────────────────────
+  מסך הסטטיסטיקות: בחירת טווח, מספרים מהירים, מפת תפוסה, מגמה, לקוחות ושעות שלא מתמלאות.
+──────────────────────────────────────────────────────────────────────────────── -->
+<div class="page-wrapper">
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">{{ t().stats.title }}</h1>
+      <p class="page-sub">{{ t().stats.subtitle }}</p>
+    </div>
+  </div>
+
+  <!-- ═══════════ בחירת טווח ═══════════ -->
+  <div class="filters">
+    <div class="presets" role="group" [attr.aria-label]="t().stats.rangeLabel">
+      @for (p of presets; track p) {
+        <button type="button" class="pill" [class.active]="preset() === p" [attr.aria-pressed]="preset() === p"
+                (click)="choosePreset(p)">{{ t().stats.presets[p] }}</button>
+      }
+    </div>
+    <form class="custom" (ngSubmit)="applyCustom()">
+      <label>{{ t().stats.from }}
+        <input type="date" class="form-control" name="from" [max]="toStr()" [ngModel]="fromStr()" (ngModelChange)="fromStr.set($event)" />
+      </label>
+      <label>{{ t().stats.to }}
+        <input type="date" class="form-control" name="to" [min]="fromStr()" [ngModel]="toStr()" (ngModelChange)="toStr.set($event)" />
+      </label>
+      <button type="submit" class="btn btn-outline btn-sm">{{ t().stats.show }}</button>
+    </form>
+  </div>
+  @if (rangeError()) {
+    <p class="range-error" role="alert">{{ t().stats.rangeError }}</p>
+  }
+
+  <app-spinner [show]="loading()" [text]="t().stats.loading" />
+
+  @if (failed()) {
+    <div class="card load-failed" role="alert">
+      {{ t().stats.loadFailed }}
+      <button type="button" class="btn btn-ghost btn-sm" (click)="load()">{{ t().stats.retry }}</button>
+    </div>
+  } @else if (!loading() && stats(); as s) {
+    <p class="range-caption">{{ formatRange() }}</p>
+
+    @if (isEmpty()) {
+      <div class="card empty">{{ t().stats.empty }}</div>
+    } @else {
+
+      <!-- ═══════════ מספרים מהירים ═══════════ -->
+      <div class="kpis">
+        <div class="card kpi">
+          <span class="kpi-num">{{ s.summary.appointments }}</span>
+          <span class="kpi-label">{{ t().stats.appointments }}</span>
+          <span class="kpi-sub">{{ i18n.format(t().stats.clientsCount, { count: s.summary.uniqueClients }) }}</span>
+        </div>
+        <div class="card kpi">
+          <span class="kpi-num">{{ occupancyPct() === null ? '–' : occupancyPct() + '%' }}</span>
+          <span class="kpi-label">{{ t().stats.occupancy }}</span>
+          <span class="kpi-sub">{{ i18n.format(t().stats.hoursOf, { booked: bookedHours(), open: shiftHours() }) }}</span>
+        </div>
+        <div class="card kpi">
+          <span class="kpi-num">{{ cancelPct() === null ? '–' : cancelPct() + '%' }}</span>
+          <span class="kpi-label">{{ t().stats.cancellations }}</span>
+          <span class="kpi-sub">{{ i18n.format(t().stats.cancelledOf, { count: s.summary.cancelled, total: s.summary.appointments + s.summary.cancelled }) }}</span>
+        </div>
+      </div>
+
+      <!-- ═══════════ מפת תפוסה ═══════════ -->
+      <section class="card block" aria-labelledby="heat-title">
+        <h2 class="section-title" id="heat-title">{{ t().stats.heatTitle }}</h2>
+        <p class="hint">{{ t().stats.heatHint }}</p>
+
+        @if (hours().length === 0) {
+          <p class="muted">{{ t().stats.noShifts }}</p>
+        } @else {
+          <div class="heat-scroll">
+            <table class="heat">
+              <thead>
+                <tr>
+                  <th scope="col"><span class="sr-only">{{ t().stats.day }}</span></th>
+                  @for (h of hours(); track h) { <th scope="col" class="ltr">{{ h }}:00</th> }
+                  <th scope="col" class="total-col">{{ t().stats.dayTotal }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows(); track row.day) {
+                  <tr>
+                    <th scope="row">{{ row.name }}</th>
+                    @for (c of row.cells; track c.hour) {
+                      @if (c.pct === null) {
+                        <td class="closed" [title]="cellTitle(row, c)"><span class="sr-only">{{ t().stats.closed }}</span></td>
+                      } @else {
+                        <td [class]="'s' + c.step" [title]="cellTitle(row, c)">{{ c.pct }}%</td>
+                      }
+                    }
+                    <td class="total-col">{{ row.totalPct === null ? '–' : row.totalPct + '%' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="legend" aria-hidden="true">
+            <span>0%</span>
+            @for (st of legendSteps; track st) { <span [class]="'swatch s' + st"></span> }
+            <span>100%</span>
+            <span class="swatch closed"></span><span>{{ t().stats.closed }}</span>
+          </div>
+        }
+      </section>
+
+      <div class="two-col">
+        <!-- ═══════════ מגמה ═══════════ -->
+        <section class="card block" aria-labelledby="trend-title">
+          <h2 class="section-title" id="trend-title">
+            {{ s.trendUnit === 'week' ? t().stats.trendWeekly : t().stats.trendMonthly }}
+          </h2>
+          <div class="bars" role="list">
+            @for (p of trend(); track p.start) {
+              <div class="bar-col" role="listitem" tabindex="0" [class.tip-end]="$index >= trend().length - 3">
+                <span class="bar-val">{{ p.appointments }}</span>
+                <span class="bar" [style.height.%]="p.heightPct"></span>
+                <span class="bar-label">{{ p.label }}</span>
+                <span class="tip" role="tooltip">
+                  <strong>{{ p.label }}</strong><br />
+                  {{ i18n.format(t().stats.tipAppointments, { count: p.appointments }) }}<br />
+                  {{ i18n.format(t().stats.tipCancelled, { count: p.cancelled }) }}<br />
+                  {{ p.occupancyPct === null ? t().stats.tipNoShifts : i18n.format(t().stats.tipOccupancy, { pct: p.occupancyPct }) }}
+                </span>
+              </div>
+            }
+          </div>
+        </section>
+
+        <!-- ═══════════ לקוחות חדשות מול חוזרות ═══════════ -->
+        <section class="card block" aria-labelledby="clients-title">
+          <h2 class="section-title" id="clients-title">{{ t().stats.clientsTitle }}</h2>
+          @if (clientsTotal() === 0) {
+            <p class="muted">{{ t().stats.noClients }}</p>
+          } @else {
+            <div class="split" aria-hidden="true">
+              @if (s.clients.new > 0) { <span class="seg seg-new" [style.flex-grow]="s.clients.new"></span> }
+              @if (s.clients.returning > 0) { <span class="seg seg-ret" [style.flex-grow]="s.clients.returning"></span> }
+            </div>
+            <ul class="split-legend">
+              <li><span class="dot seg-new"></span>{{ t().stats.newClients }} <strong>{{ s.clients.new }}</strong> ({{ newPct() }}%)</li>
+              <li><span class="dot seg-ret"></span>{{ t().stats.returningClients }} <strong>{{ s.clients.returning }}</strong> ({{ 100 - newPct() }}%)</li>
+            </ul>
+            <p class="hint">{{ t().stats.clientsHint }}</p>
+          }
+        </section>
+      </div>
+
+      <!-- ═══════════ שעות שלא מתמלאות ═══════════ -->
+      <section class="card block" aria-labelledby="weak-title">
+        <h2 class="section-title" id="weak-title">{{ t().stats.weakTitle }}</h2>
+        @if (weakSlots().length === 0) {
+          <p class="muted">{{ t().stats.noWeak }}</p>
+        } @else {
+          <p class="hint">{{ t().stats.weakHint }}</p>
+          <ul class="weak-list">
+            @for (w of weakSlots(); track $index) {
+              <li>
+                <span class="weak-when">{{ w.day }} <span class="ltr">{{ w.range }}</span></span>
+                <span class="meter" aria-hidden="true"><span [style.width.%]="w.pct"></span></span>
+                <span class="weak-pct">{{ i18n.format(t().stats.weakPct, { pct: w.pct, hours: w.hours }) }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  }
+</div>

@@ -119,6 +119,11 @@ export const routes: Routes = [
         path: 'announcements',
         loadComponent: () => import('./features/admin/announcements/announcements.component')
           .then(m => m.AnnouncementsComponent) // הודעות כלליות לכל הלקוחות
+      },
+      {
+        path: 'stats',
+        loadComponent: () => import('./features/admin/stats/stats.component')
+          .then(m => m.StatsComponent) // סטטיסטיקות: תפוסה, ביטולים ולקוחות חדשות
       }
     ]
   },

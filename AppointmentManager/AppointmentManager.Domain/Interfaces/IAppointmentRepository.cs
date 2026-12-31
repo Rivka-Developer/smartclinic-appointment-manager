@@ -70,5 +70,17 @@ namespace AppointmentManager.Domain.Interfaces
         /// משמש לשליחת תזכורות במרחק ~24 שעות לפני התור.
         /// </summary>
         Task<IEnumerable<Appointment>> GetActiveAppointmentsByTimeRangeAsync(DateTime from, DateTime to);
+
+        /// <summary>
+        /// כל התורים שמתחילים בטווח [from, to), כולל תורים שבוטלו, בלי נתוני הלקוח ובלי מעקב שינויים.
+        /// משמש לסטטיסטיקות של המנהלת (אחוז ביטולים, תפוסה).
+        /// </summary>
+        Task<List<Appointment>> GetAllForStatsAsync(DateTime from, DateTime to);
+
+        /// <summary>
+        /// מתוך clientIds: הלקוחות שיש להן תור שלא בוטל לפני before.
+        /// משמש להבחנה בין לקוחה חדשה ללקוחה חוזרת בסטטיסטיקות.
+        /// </summary>
+        Task<HashSet<Guid>> GetClientsWithAppointmentsBeforeAsync(IReadOnlyCollection<Guid> clientIds, DateTime before);
     }
 }
